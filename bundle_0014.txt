@@ -1,0 +1,3030 @@
+<<<FILE_START>>>
+PATH: Scripts\9.2- ED-Ice\03- Icicle.Rune - [Insert].lua
+SIZE: 3588
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3158                                                       --~ Icicle Rune Rune_ID.
+Hotkey_Controller = 45                                               --~ {Insert_45.Button} {Registered.Hotkey}.
+Automaion_State = false                                              --~ Automatic Operation and Execution.
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Icicle Rune', function(Module)
+    if Automaion_State
+    and Self.TargetID() ~= 0
+    then
+        Self.UseItemWithTarget(Rune_ID)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Icicle Rune"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Icicle Rune")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Icicle Rune"
+                    HudUpdateState()
+                    print("OFF:  Icicle Rune")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}   --~ Green Color
+local colorD = {r=0, g=255, b=255} --~ Cyan Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Icicle Rune"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9.2- ED-Ice\04- Tera.Hur - [Home].lua
+SIZE: 4626
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Energy_Wave_Spell = "Exevo Tera Hur"                                  --~ Name of Energy_Wave_Spell to Cast.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun Amount of Mana Percentage Ratio to Cast
+Mana_Required = 170                                                  --~ Mana (Energy_Wave_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 36                                               --~ {Home_36.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Exevo Tera Hur', function(Module)
+    if  Automaion_State
+    and Self.CanCastSpell ("Exevo Tera Hur")
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    and not Self.isInPz()
+    then           
+        Self.Cast(Energy_Wave_Spell, Mana_Required)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Exevo Tera Hur"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Exevo Tera Hur")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Exevo Tera Hur"
+                    HudUpdateState()
+                    print("OFF:  Exevo Tera Hur")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Exevo Tera Hur"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 130, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 130, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9.2- ED-Ice\05- Gran.Frigo.Hur - [PageUp].lua
+SIZE: 4683
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Great_Fire_Wave_Spell = "Exevo Gran Frigo Hur"                         --~ Name of Great_Fire_Wave_Spell to Cast.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun Amount of Mana Percentage Ratio to Cast
+Mana_Required = 120                                                  --~ Mana (Great_Fire_Wave_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 33                                               --~ {PageUp_33.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Exevo Gran Frigo Hur', function(Module)
+    if  Automaion_State
+    and Self.CanCastSpell ("Exevo Gran Frigo Hur")
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    and not Self.isInPz()
+    then           
+        Self.Cast(Great_Fire_Wave_Spell, Mana_Required)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Exevo Gran Frigo Hur"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Exevo Gran Frigo Hur")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Exevo Gran Frigo Hur"
+                    HudUpdateState()
+                    print("OFF:  Exevo Gran Frigo Hur")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Exevo Gran Frigo Hur"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9.2- ED-Ice\06- Smart Advanced Sio - [PageDown].lua
+SIZE: 8909
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Options       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Sio_Health_Percent = 80                                    --~ Health Percent Amount.
+local White_List = {""}                                    -- Put your fixed friends list above
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+local Players_List = {}                                    --~ Fixed Local Input, Not to Edit or Change.
+local Various = Self.GetSpectators(false)                  --~ Fixed Local Input, Not to Edit or Change.
+Players_List[#Players_List + 1] = { Fixed_Name = ""}       --~ Put the friend name that you used to play with him Between "".
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 34                                     --~ {PageDown_34.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions & Modules |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+----------------------------------| Smart Advanced Sio [1] |----------------------------------------------------------------|
+Module.New ('Smart Advanced Sio [1]', function(Module)
+    for k,v in ipairs(Players_List)
+    do
+        local Player = Creature(v.Fixed_Name)
+
+        if Automaion_State
+            and Player:isOnScreen(false) --~ Mode: Multi Floor is off (Fixed)
+            and Player:HealthPercent() <= Sio_Health_Percent
+            and Self.CanCastSpell("Exura Sio \"" .. Self.Name(), 120)
+            and Self.Mana() >= 120
+            and Self.Level() >= 18
+            then
+                Self.Cast("Exura Sio \"" .. v.Fixed_Name, 120)
+            end
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+----------------------------------| Smart Advanced Sio [2] |----------------------------------------------------------------|
+Module.New ('Smart Advanced Sio [2]', function(Module)
+    for i = 1, #Various
+    do
+        if Automaion_State
+            and Various[i]:isPlayer()
+            then
+                Player_Name = Various[i]:Name()
+                Position = Various[i]:Position()
+
+                if Various[i]:isWarAlly()
+                    or Various[i]:isPartyMember()
+                    or table.find(White_List, Player_Name, false)
+                    then
+                        if Various[i]:HealthPercent() <= Sio_Health_Percent
+                            and (Self.DistanceFromPosition(Position.x, Position.y, Position.z) <= 7)
+                            and (Self.Position().z == Position.z)
+                            and Self.CanCastSpell("Exura Sio \"" .. Self.Name(), 120)
+                            and Self.Mana() >= 120
+                            and Self.Level() >= 18
+                            then
+                                Self.Cast("Exura Sio \""..Player_Name, 120)
+                            end
+                        end
+                    end
+                end
+            end, false)
+--__________________________________________________________________________________________________________________________|
+function onSpeak(channel, message)
+
+    channel:SendYellowMessage(Self.Name(), message)
+
+    if     (message == "on") -- Small
+        or (message == "On") -- Begnning
+        or (message == "ON") -- Capital
+        or (message == "1") -- #Number
+        then
+            print ("ON: (Party) and (WarAlly) Sio has been started")
+            Module.Start ('Smart Advanced Sio [2]')
+            channel:SendOrangeMessage("ON: (Party) and (WarAlly) sio")
+
+    elseif (message == "off") -- Small
+        or (message == "Off") -- Begnning
+        or (message == "OFF") -- Capital
+        or (message == "0")   -- #Number
+        then
+            print ("OFF: (Party) and (WarAlly) Sio has been stopped")
+            Module.Stop ('Smart Advanced Sio [2]')
+            channel:SendOrangeMessage("OF: (Party) and (WarAlly) sio")
+        else
+            Players_List[#Players_List + 1] = { Fixed_Name = message}
+            print ("Added [ " .. message .. " ] to the healing list.")
+            channel:SendOrangeMessage("Sio Channel", "Added [ " .. message .. " ] to the healing list.")
+        end
+    end
+ --__________________________________________________________________________________________________________________________| 
+function onClose(channel)
+    print('Sio channel has been Re-Opened')
+    local chat = Channel("Sio Channel", onSpeak, onClose)
+end
+ --__________________________________________________________________________________________________________________________| 
+Sio_Channel = Channel.Open('Sio Channel', onSpeak, onClose)
+function ProcessDebugMessage(speaker, message)
+    Sio_Channel:SendOrangeMessage(speaker, message)
+end
+
+ProcessDebugMessage('Sio Channel', 'Instructions and Available commands:\n'..
+                                                '[control]: {PageDown} - System.Hotkey\n'..
+                                                '[on] or [1]: Turn on (Party + WarAlly) System Modulation\n'..
+                                                '[off] or [0]: Turn off (Party + WarAlly) System Modulation\n'..
+                                                'Players: Put your friend name one by one by typing a player name directly inside the (Sio Channel)')
+--__________________________________________________________________________________________________________________________|
+------------------------------------| Hotkeys Register     |-----------------------------------------------------------------
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+------------------------------------|    Press Handler     |----------------------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Smart Advanced Sio"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Smart Advanced Sio")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Smart Advanced Sio"
+                    HudUpdateState()
+                    print("OFF:  Smart Advanced Sio")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Smart Advanced Sio"
+--__________________________________________________________________________________________________________________________|
+data.Active   = HUD.CreateTextDisplay(10, 170, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 170, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+--__________________________________________________________________________________________________________________________|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+--__________________________________________________________________________________________________________________________|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9.2- ED-Ice\07- HUD Lines Guide.lua
+SIZE: 857
+<<<CONTENT>>>
+local HUDText = HUD.CreateTextDisplay(1, 40, "-----------------------------", 128,128,128)
+local HUDText = HUD.CreateTextDisplay(1, 60, "-----------------------------", 128,128,128)
+local HUDText_3 = HUD.CreateTextDisplay(1, 80, "-----------------------------", 128,128,128)
+local HUDText_4 = HUD.CreateTextDisplay(1, 100, "-----------------------------", 128,128,128)
+local HUDText_5 = HUD.CreateTextDisplay(1, 120, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 140, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 160, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 180, "-----------------------------", 128,128,128)
+
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\ABC\Energy - Butterfly Ring.lua
+SIZE: 6699
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Alarm Sound          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Auto_Alarm     = true                                                --~ Auto Play Alarm Sound
+Hotkey_Enabled = 35                                                  --~ {END.Button} NO.35 {Registered.Hotkey}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|              Rings             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Normal_R_ID = 25698                                                  --~ Butterfly Ring
+-- - - - - - - - - -- ~--------------------: Special.Rings :---------|-~__________________________________________________|
+Energy_Ring  = true                                                  --~ Equip Energy Ring if HP% <= {HP_Equip}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Equip  = 55                                                       --~ HP% Percent to Equip Energy Ring
+HP_Dequip = 75                                                       --~ HP% Percent to Unequip Energy Ring
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Without setting {Energy_Ring_HP [Safer, Dequiper]} limits numbers, BOTH {Special_Rings} module won't be performed.
+--NOTE: Even if you won't use {Energy_Ring}, you'll also have to set the HP {Percent_Edge} of rings, for {Dwarven_Ring}.
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: Remove its module if you won't use rings.
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+---------------------------------------------------~ Hotkeys Register ~---------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Enabled)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Enabled .. ") is Valid")
+end
+---------------------------------------------------~ Hotkeys Register Function ~------------------------------------------|
+function pressHandler(key, control, shift)
+    if Auto_Alarm
+        then
+        print ("OFF ..  Auto Alarm & Energy Ring\nSpecial Anti Lure System")
+
+        Auto_Alarm = false
+
+    else
+        print ("ON ..  Auto Alarm & Energy Ring\nSpecial Anti Lure System")
+
+        Auto_Alarm = true
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Configuration      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count = 5,                                   --~ Number of monsters to play alarm
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters
+--____________________________________________________________|___________________________________________________________|
+      Monsters_List = {"Medusa", "Serpent Spawn", "Hydra", "Giant Spider", "Bonebeast"} --~ Names of Monsters_List to play sound alarm
+}
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Safer Energy Ring',    function(Module)
+    if Energy_Ring
+        and Creature:HealthPercent() <= HP_Equip
+        and Self.ItemCount (3051) > 0 --~ Energy Ring
+        and Self.Ring().id ~= 3088    --~ Equiped Energy Ring
+        then
+        print ("Safer { Energy Ring } Enabled ..")
+
+        Self.Equip (3051, "ring")     --~ Energy Ring
+
+    elseif Energy_Ring
+        and Creature:HealthPercent() >= HP_Dequip
+        and Self.ItemCount (Normal_R_ID) > 0
+        and Self.Ring().id ~= Normal_R_ID
+        then
+        Self.Equip (Normal_R_ID, "ring")
+    end
+    end)
+-----------------------------------------------| Anti Lure  |-------------------------------------------------------------|
+Module.New ('Special Anti Lure', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+
+    for name, creature in Creature.iMonsters()
+    do
+        if table.contains(Configuration.Monsters_List, name)
+        then
+
+            if  Auto_Alarm
+            and creature:isValid()
+            and creature:isAlive()
+            and Count >= Configuration.Creatures_Count
+            then
+            print ("Anti Lure ( WARNING! ) Death Alert\nEquipping Energy Ring for 1 Second ..")
+
+            Module.Stop ("Safer Energy Ring")
+
+            if Self.ItemCount (3051) > 0   --~ Energy Ring
+                and Self.Ring().id ~= 3088 --~ Equiped Energy Ring
+                then
+                print ("Safer { Energy Ring } Enabled ..")
+
+                Self.Equip (3051, "ring")  --~ Energy Ring
+            end
+
+            wait (1000)  --~ Wait 1 Second
+
+            Module.Start ("Safer Energy Ring")
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\ABC\VIP Island - Hunt AFK - Luring - EK.lua
+SIZE: 13848
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Ambient ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Monster_Range = 7                                                    --~ Range of Targetable Monsters which are in Screen
+Monster_Count = 3                                                    --~ Amount of Monsters which are Existed
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Stand.1 Spot ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Stand_1_X_Axis = 32620                                                --~ {X-Point} of the Stand Position Spot
+Stand_1_Y_Axis = 30906                                                --~ {Y-Point} of the Stand Position Spot
+Stand_1_Z_Axis = 11                                                   --~ {Z-Point} of the Stand Position Spot
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Stand.2 Spot ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Stand_2_X_Axis = 32621                                                --~ {X-Point} of the Stand Position Spot
+Stand_2_Y_Axis = 30906                                                --~ {Y-Point} of the Stand Position Spot
+Stand_2_Z_Axis = 11                                                   --~ {Z-Point} of the Stand Position Spot
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~-=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed Inputs ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Creature      = Creature.GetByID(Self.ID())                    --~ Fixed Local Input, Not to Edit or Change
+local Main_BP       = Container.GetFirst()                           --~ Fixed Local Input, Not to Edit or Change
+local Soft_Boots_ID = Item.GetID(Soft_Boots)                         --~ Fixed Local Input, Not to Edit or Change
+
+
+-- - - - - - - - - -- ~--------------------~ Settings ~--------------|-~__________________________________________________|
+Targeting.Start()                                                    --~ Set Targeting Option Enabled, else set to .Stop
+Walker.Start()                                                       --~ Set Walker    Option Enabled, else set to .Stop
+Looter.Stop()                                                        --~ Set Looter    Option Enabled, else set to .Stop
+
+
+-- - - - - - - - - -- ~--------------------~ Registration ~----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+------------~ P <--------------~ Start ~---------------------------------
+    if Label == "Start"
+        then
+        print ("Back to the stack Position ..")
+------------> F ~--------------~ CH Monster ~----------------------------
+        elseif Label == "CH Monster"
+            then
+            if (#Self.GetTargets(Monster_Range) < 1 )
+                then
+                print ("No Monsters Found, Start Luring ..")
+
+                Module.Start ('Lurer')
+
+                wait (100)
+
+                Walker.Start()
+            end
+
+            if (#Self.GetTargets(Monster_Range) >= Monster_Count)
+                then
+                print ("Monsters Here, Wait for killing ..")
+
+
+                Walker.Stop()
+            end
+        end
+    end
+
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+---------------------------------------------------~ Stand Position ~-----------------------------------------------------|
+Module.New ('Stand Position',     function(Module)
+    if Self.Position().x == Stand_1_X_Axis and Self.Position().y == Stand_1_Y_Axis and Self.Position().z == Stand_1_Z_Axis
+        then
+        Module.Stop ('Lurer')
+        if(#Self.GetTargets(Monster_Range) >= 1 )
+            then
+            Walker.Stop()
+        end
+
+        if (#Self.GetTargets(Monster_Range) < 1 )
+            then
+            Walker.Start()
+        end
+    else
+        Module.Start ('Lurer')
+    end
+end)
+---------------------------------------------------~ Stand Position ~-----------------------------------------------------|
+Module.New ('Stand Position',     function(Module)
+    if Self.Position().x == Stand_1_X_Axis and Self.Position().y == Stand_1_Y_Axis and Self.Position().z == Stand_1_Z_Axis
+        then
+        Module.Stop ('Lurer')
+        if(#Self.GetTargets(Monster_Range) >= 1 )
+            then
+            Walker.Stop()
+        end
+
+        if (#Self.GetTargets(Monster_Range) < 1 )
+            then
+            Walker.Start()
+        end
+    else
+        Module.Start ('Lurer')
+    end
+end)
+---------------------------------------------------~ Lurer ~--------------------------------------------------------------|
+Module.New ('Lurer',              function(Module)
+    if (#Self.GetTargets(Monster_Range) >= Monster_Count)
+        then
+        Walker.Stop()
+        gotoLabel ("Start")
+        Walker.Start()
+    end
+    Module:Delay (1500)
+end)
+---------------------------------------------------~ Anti Stuck ~---------------------------------------------------------|
+Module.New ('Anti Stuck',         function(Module)
+    print ("Anti Walker Stuck System Enabled, Moving..")
+
+    Walker.Start()
+
+    Module:Delay (30000)
+end)
+---------------------------------------------------~ Turner ~-------------------------------------------------------------|
+Module.New ('Turner',             function(Module)
+    if Self.Position().x == Stand_1_X_Axis and Self.Position().y == Stand_1_Y_Axis and Self.Position().z == Stand_1_Z_Axis
+        or Self.Position().x == Stand_2_X_Axis and Self.Position().y == Stand_2_Y_Axis and Self.Position().z == Stand_2_Z_Axis
+        then
+        Self.Turn(NORTH)
+    end
+end)
+---------------------------------------------------~ Anti Red-Skull ~-----------------------------------------------------|
+Module.New ('Anti Red-Skull',     function(Module)
+    GenericTextMessageProxy.OnReceive("", function(proxy, message)
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "not justified"))
+            then
+            Self.Say (Frags_Checker)
+
+            wait (100)
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..Running_Away_Frags.." unjustified"))
+            then
+            Self.Say ("lol, Running Away ..")  
+            
+            wait (2000)
+            
+            Self.Say ("Fucking noobs, Filho Da Puta")
+            
+            wait (100)
+
+            Looter.Stop()
+            wait (100)
+            Targeting.Stop()
+            wait (100)
+
+            Module.Stop  ('Haster')
+            wait (100)
+            Module.Start ('Runner')
+            wait (100)
+            Module.Stop  ('Speller')
+            
+            wait (60000)
+
+            Looter.Start()
+            wait (100)
+            Targeting.Start()
+            wait (100)
+
+            Module.Start ('Haster')
+            wait (100)
+            Module.Stop  ('Runner')
+            wait (100)
+            Module.Start ('Speller')
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..Leave_Hunt_Frags.." unjustified"))
+            then
+            Self.Say ("Really ?, Aha oki I am Leaving Hunt")
+            
+            wait (2000)
+
+            Self.Say ("Fucking noobs, Filho Da Puta")
+            
+            wait (100)
+
+            Looter.Stop()
+            wait (100)
+            Targeting.Stop()
+            wait (100)
+
+            gotoLabel ("Leave_Hunt")
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..EXIT_Tibia_Frags.." unjustified"))
+            then
+            Self.Say ("Anti Red-Skull System Enabled, Exiting Tibia")
+            
+            wait (2000)
+
+            Self.Say ("Bye.., Son of Bitch, Kurwa Skurwysyn , Filho Da Puta")
+
+            os.exit()
+        end
+    end)
+    Module:Delay (1000)
+end)
+---------------------------------------------------~ Always Wearing ~-----------------------------------------------------|
+Module.New ('Always Wearing',     function(Module)
+
+    if Always_Wearing
+        and not Self.isInPz()
+        and Self.ItemCount (6529) > 0 -- OFF_ID
+        and Self.Feet().id ~= 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        wait (1000) --~ Dealy, Elasticity
+
+        Self.Equip(6529, "feet") -- OFF_ID
+
+        print ("The { Soft_Boots } was equipped Successfully")
+    end
+
+    if Always_Wearing
+        and Self.ItemCount (6529) <= 0 -- OFF_ID
+        and Self.ItemCount (3549) <= 0 -- ON_ID
+        and Self.ItemCount (Normal_Boots_ID) >= 0
+        or  Self.Feet().id == 6530 -- Worn
+        or  Self.isInPz()
+        then
+        Self.Equip(Normal_Boots_ID, "feet")
+    end
+
+    if  Always_Wearing
+        and Self.isInPz()
+        and Self.Feet().id == 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        print ("The { Soft_Boots } was dequipped Successfully")
+    end
+end)
+---------------------------------------------------~ Self Say Repair ~----------------------------------------------------|
+Module.New ('Self Say Repair',    function(Module)
+    if Self_Say_Repair
+        and Self.ItemCount (6530) > 0
+        then
+        print ("{ Soft_Boots } is worn, Self-Repairing..")
+        wait (1500)
+        
+        Self.Say (Self_Repair_Spell)
+
+        print ("{ Soft_Boots } was repaired Successfully")
+    end
+end)
+---------------------------------------------------~ Inst Soft Dequiper ~-------------------------------------------------|
+Module.New ('Inst Soft Dequiper', function(Module)
+    if Inst_Soft_Dequiper
+        and Self.ItemCount (6529) > 0
+        and Self.Feet().id ~= 3549
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        print ("{ Soft_Boots }, Instantaneous Dequiper ..")
+        
+        Self.Equip (6529, "feet")
+    end
+    Module:Delay (120000)
+end)
+
+--[[
+---------------------------------------------------~ Surround Stand Position ~-----------------------------------------------------|
+Module.New ('Surround Stand Position', function(Module)
+    if Self.Position().x == Stand_1_X_Axis - 1 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().x == Stand_1_X_Axis - 2 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().x == Stand_1_X_Axis - 3 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    --------------------------------------------------------------------------------------------------------------------------
+    if Self.Position().x == Stand_1_X_Axis + 1 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().x == Stand_1_X_Axis + 2 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().x == Stand_1_X_Axis + 3 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    --======================================================================================================================--
+    if Self.Position().y == Stand_1_Y_Axis - 1 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().y == Stand_1_Y_Axis - 2 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().y == Stand_1_Y_Axis - 3 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    --======================================================================================================================--
+    if Self.Position().y == Stand_1_Y_Axis + 1 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().y == Stand_1_Y_Axis + 2 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    if Self.Position().y == Stand_1_Y_Axis + 3 then gotoLabel ("CH Monster") wait (100) Walker.Start() end
+    Module:Delay (1000)
+end)
+]]
+
+--[[
+---------------------------------------------------~ Stand Position ~-----------------------------------------------------|
+Module.New ('Lure System', function(Module)
+    if Self.Position().x == Stand_1_X_Axis and Self.Position().y == Stand_1_Y_Axis and Self.Position().z == Stand_1_Z_Axis
+        and (#Self.GetTargets(Monster_Range) < Monster_Count)
+        then
+        --print ("No Monsters Found, Start Luring ..")
+        Walker.Start()
+        end
+
+    if Self.Position().x == Stand_1_X_Axis and Self.Position().y == Stand_1_Y_Axis and Self.Position().z == Stand_1_Z_Axis
+        and (#Self.GetTargets(Monster_Range) >= Monster_Count)
+        then
+
+        Walker.Stop()
+        --print ("Waiting for kill ..")
+    end
+end)
+]]<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\00- Safer Magic Shield - [Delete].lua
+SIZE: 4657
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Magic_Shield = 65                                                 --~ HP% Percent to Cast M.Shield (Utamo Vita)
+HP_Exana_Shield = 95                                                 --~ HP% Percent to Cast Cancel M.Shield (Exana Vita)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 46                                               --~ {Delete_46.Button} {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+-----------------------------------------------| Safer Magic Shield |-----------------------------------------------------|
+Module.New ('Safer Magic Shield', function(Module)
+    if Automaion_State
+        and Creature:HealthPercent() <= HP_Magic_Shield
+        and Self.CanCastSpell ("Utamo Vita")
+        and not Self.isManaShielded()
+        then
+        Self.Cast ("Utamo Vita", 50)
+
+    elseif Automaion_State
+        and Creature:HealthPercent() >= HP_Exana_Shield
+        and Self.CanCastSpell ("Exana Vita")
+        and Self.isManaShielded()
+        and Self.isInFight()
+        and not Self.isInPz()
+        then
+        Self.Cast ("Exana Vita", 50)
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Safer Magic Shield"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Safer Magic Shield")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Safer Magic Shield"
+                    HudUpdateState()
+                    print("OFF:  Safer Magic Shield")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Safer Magic Shield"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 70, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 70, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\01- Magic Shield - [End].lua
+SIZE: 3341
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 35                                               --~ {End_35.Button} {Registered.Hotkey}
+Automaion_State = true                                               --~ Automatic Operation and Execution of Module
+-----------------------------------------------| Magic Shield |-----------------------------------------------------------|
+Module.New ('Magic Shield', function(Module)
+    if Automaion_State
+        and Self.CanCastSpell ("Utamo Vita")
+        and not Self.isManaShielded()
+        and not Self.isInPz()
+        then
+        Self.Cast ("Utamo Vita", 50)
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Magic Shield"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Magic Shield")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Magic Shield"
+                    HudUpdateState()
+                    print("OFF:  Magic Shield")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = "ON:  Magic Shield"
+data.DeActive_State = ""
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 90, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 90, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\02- Advanced Mage Healer.H.lua
+SIZE: 3195
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell = "Exura Vita"                                         --~ Name of Healing_Spell to Cast.
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage = 95                                              --~ Health Percentage to Cast (Healing_Spell).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required = 160                                                  --~ Mana (Healing_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 23373                                                      --~ Mana Potion ID, (Ultimate Mana Potion).
+Mana_Percentage = 40                                                 --~ Mana Percentage to Heal.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Cast Healing         |---------------------------------------------|
+Module.New("Cast Healing", function(Module)
+	if     Self.HealthPercent() <= Healing_Percentage
+		and Self.Mana() >= Mana_Required
+		then
+		Self.Cast(Healing_Spell, Mana_Required)
+	end
+end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+	if     Self.ManaPercent() <= Mana_Percentage
+		and Self.ItemCount(Mana_ID) >= 1
+		then
+		Self.UseItemWithMe(Mana_ID)
+	end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 50, "ON: Advanced Mage Healer.H", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Advanced Mage Healer.H")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\03- SD.Rune - [Insert].lua
+SIZE: 3634
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3155                                                       --~ Sudden Death Rune Rune_ID.
+Hotkey_Controller = 45                                               --~ {Insert_45.Button} {Registered.Hotkey}.
+Automaion_State = false                                              --~ Automatic Operation and Execution.
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Sudden Death Rune', function(Module)
+    if Automaion_State
+    and Self.TargetID() ~= 0
+    then
+        Self.UseItemWithTarget(Rune_ID)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Sudden Death Rune"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Sudden Death Rune")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Sudden Death Rune"
+                    HudUpdateState()
+                    print("OFF:  Sudden Death Rune")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}     --~ Green Color
+local colorD = {r=160, g=160, b=160} --~ Gray Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Sudden Death Rune"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\04- Tera.Hur - [Home].lua
+SIZE: 4626
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Energy_Wave_Spell = "Exevo Tera Hur"                                  --~ Name of Energy_Wave_Spell to Cast.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun Amount of Mana Percentage Ratio to Cast
+Mana_Required = 170                                                  --~ Mana (Energy_Wave_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 36                                               --~ {Home_36.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Exevo Tera Hur', function(Module)
+    if  Automaion_State
+    and Self.CanCastSpell ("Exevo Tera Hur")
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    and not Self.isInPz()
+    then           
+        Self.Cast(Energy_Wave_Spell, Mana_Required)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Exevo Tera Hur"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Exevo Tera Hur")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Exevo Tera Hur"
+                    HudUpdateState()
+                    print("OFF:  Exevo Tera Hur")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Exevo Tera Hur"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 130, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 130, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\05- Gran.Frigo.Hur - [PageUp].lua
+SIZE: 4683
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Great_Fire_Wave_Spell = "Exevo Gran Frigo Hur"                         --~ Name of Great_Fire_Wave_Spell to Cast.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun Amount of Mana Percentage Ratio to Cast
+Mana_Required = 120                                                  --~ Mana (Great_Fire_Wave_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 33                                               --~ {PageUp_33.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Exevo Gran Frigo Hur', function(Module)
+    if  Automaion_State
+    and Self.CanCastSpell ("Exevo Gran Frigo Hur")
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    and not Self.isInPz()
+    then           
+        Self.Cast(Great_Fire_Wave_Spell, Mana_Required)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Exevo Gran Frigo Hur"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Exevo Gran Frigo Hur")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Exevo Gran Frigo Hur"
+                    HudUpdateState()
+                    print("OFF:  Exevo Gran Frigo Hur")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Exevo Gran Frigo Hur"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\06- Smart Advanced Sio - [PageDown].lua
+SIZE: 8909
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Options       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Sio_Health_Percent = 80                                    --~ Health Percent Amount.
+local White_List = {""}                                    -- Put your fixed friends list above
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+local Players_List = {}                                    --~ Fixed Local Input, Not to Edit or Change.
+local Various = Self.GetSpectators(false)                  --~ Fixed Local Input, Not to Edit or Change.
+Players_List[#Players_List + 1] = { Fixed_Name = ""}       --~ Put the friend name that you used to play with him Between "".
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 34                                     --~ {PageDown_34.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions & Modules |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+----------------------------------| Smart Advanced Sio [1] |----------------------------------------------------------------|
+Module.New ('Smart Advanced Sio [1]', function(Module)
+    for k,v in ipairs(Players_List)
+    do
+        local Player = Creature(v.Fixed_Name)
+
+        if Automaion_State
+            and Player:isOnScreen(false) --~ Mode: Multi Floor is off (Fixed)
+            and Player:HealthPercent() <= Sio_Health_Percent
+            and Self.CanCastSpell("Exura Sio \"" .. Self.Name(), 120)
+            and Self.Mana() >= 120
+            and Self.Level() >= 18
+            then
+                Self.Cast("Exura Sio \"" .. v.Fixed_Name, 120)
+            end
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+----------------------------------| Smart Advanced Sio [2] |----------------------------------------------------------------|
+Module.New ('Smart Advanced Sio [2]', function(Module)
+    for i = 1, #Various
+    do
+        if Automaion_State
+            and Various[i]:isPlayer()
+            then
+                Player_Name = Various[i]:Name()
+                Position = Various[i]:Position()
+
+                if Various[i]:isWarAlly()
+                    or Various[i]:isPartyMember()
+                    or table.find(White_List, Player_Name, false)
+                    then
+                        if Various[i]:HealthPercent() <= Sio_Health_Percent
+                            and (Self.DistanceFromPosition(Position.x, Position.y, Position.z) <= 7)
+                            and (Self.Position().z == Position.z)
+                            and Self.CanCastSpell("Exura Sio \"" .. Self.Name(), 120)
+                            and Self.Mana() >= 120
+                            and Self.Level() >= 18
+                            then
+                                Self.Cast("Exura Sio \""..Player_Name, 120)
+                            end
+                        end
+                    end
+                end
+            end, false)
+--__________________________________________________________________________________________________________________________|
+function onSpeak(channel, message)
+
+    channel:SendYellowMessage(Self.Name(), message)
+
+    if     (message == "on") -- Small
+        or (message == "On") -- Begnning
+        or (message == "ON") -- Capital
+        or (message == "1") -- #Number
+        then
+            print ("ON: (Party) and (WarAlly) Sio has been started")
+            Module.Start ('Smart Advanced Sio [2]')
+            channel:SendOrangeMessage("ON: (Party) and (WarAlly) sio")
+
+    elseif (message == "off") -- Small
+        or (message == "Off") -- Begnning
+        or (message == "OFF") -- Capital
+        or (message == "0")   -- #Number
+        then
+            print ("OFF: (Party) and (WarAlly) Sio has been stopped")
+            Module.Stop ('Smart Advanced Sio [2]')
+            channel:SendOrangeMessage("OF: (Party) and (WarAlly) sio")
+        else
+            Players_List[#Players_List + 1] = { Fixed_Name = message}
+            print ("Added [ " .. message .. " ] to the healing list.")
+            channel:SendOrangeMessage("Sio Channel", "Added [ " .. message .. " ] to the healing list.")
+        end
+    end
+ --__________________________________________________________________________________________________________________________| 
+function onClose(channel)
+    print('Sio channel has been Re-Opened')
+    local chat = Channel("Sio Channel", onSpeak, onClose)
+end
+ --__________________________________________________________________________________________________________________________| 
+Sio_Channel = Channel.Open('Sio Channel', onSpeak, onClose)
+function ProcessDebugMessage(speaker, message)
+    Sio_Channel:SendOrangeMessage(speaker, message)
+end
+
+ProcessDebugMessage('Sio Channel', 'Instructions and Available commands:\n'..
+                                                '[control]: {PageDown} - System.Hotkey\n'..
+                                                '[on] or [1]: Turn on (Party + WarAlly) System Modulation\n'..
+                                                '[off] or [0]: Turn off (Party + WarAlly) System Modulation\n'..
+                                                'Players: Put your friend name one by one by typing a player name directly inside the (Sio Channel)')
+--__________________________________________________________________________________________________________________________|
+------------------------------------| Hotkeys Register     |-----------------------------------------------------------------
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+------------------------------------|    Press Handler     |----------------------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Smart Advanced Sio"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Smart Advanced Sio")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Smart Advanced Sio"
+                    HudUpdateState()
+                    print("OFF:  Smart Advanced Sio")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Smart Advanced Sio"
+--__________________________________________________________________________________________________________________________|
+data.Active   = HUD.CreateTextDisplay(10, 170, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 170, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+--__________________________________________________________________________________________________________________________|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+--__________________________________________________________________________________________________________________________|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\07- HUD Lines Guide.lua
+SIZE: 857
+<<<CONTENT>>>
+local HUDText = HUD.CreateTextDisplay(1, 40, "-----------------------------", 128,128,128)
+local HUDText = HUD.CreateTextDisplay(1, 60, "-----------------------------", 128,128,128)
+local HUDText_3 = HUD.CreateTextDisplay(1, 80, "-----------------------------", 128,128,128)
+local HUDText_4 = HUD.CreateTextDisplay(1, 100, "-----------------------------", 128,128,128)
+local HUDText_5 = HUD.CreateTextDisplay(1, 120, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 140, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 160, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 180, "-----------------------------", 128,128,128)
+
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ab'Dendriel Druid\08- Targeting Shooter.lua
+SIZE: 5545
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Targeting List      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Target_1 = "Wine Cask"                                   --~ Target_1 to attack (High)
+local Target_2 = "Liqour Spirit"                               --~ Target_2 to attack (Very High)
+local Target_3 = "Ravennous Hunger"                            --~ Target_3 to attack (Super High)
+--________________________________________________________________________________________________________________________|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+Module.New ("Wine Cask Targeting",        function(module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i)
+
+        if creature:isOnScreen()
+            and creature:ID() ~= Self.ID()
+            then
+                local name = creature:Name()
+
+                if creature:DistanceFromSelf() >= 1
+                    then
+                        if name == Target_1
+                            then
+                                creature:Attack()
+                                Self.Cast ("ExorI Moe Ico", 20)
+                            end
+                        end
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+Module.New ("Liqour Spirit Targeting",    function(module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i)
+
+        if creature:isValid()
+            and creature:ID() ~= Self.ID()
+            then
+
+                if creature:isOnScreen()
+                    and creature:isVisible()
+                    and creature:isAlive()
+                    then
+
+                        local name = creature:Name()
+
+                        if creature:DistanceFromSelf() >= 1
+                            then
+                                if name == Target_2
+                                    then
+                                        Targeting.Stop()
+                                        creature:Attack()
+                                        Self.UseItemWithTarget(3155)
+                                        Module.Stop ("Wine Cask Targeting")
+                                    else
+                                        Targeting.Start()
+                                    end
+                                end
+
+                        if not creature:isOnScreen()
+                            and not creature:isVisible()
+                            and not creature:isAlive()
+                            then
+                                Targeting.Start()
+                                local name = creature:Name()
+                                Module.Start ("Wine Cask Targeting")
+                            end
+                        end
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+Module.New ("Ravennous Hunger Targeting", function(module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i)
+
+        if creature:isOnScreen()
+            and creature:ID() ~= Self.ID()
+            then
+                local name = creature:Name()
+
+                if creature:DistanceFromSelf() >= 1
+                    then
+                        if name == Target_3
+                            then
+                                creature:Attack()
+                                Module.Stop ("Wine Cask Targeting")
+                                Module.Stop ("Liqour Spirit Targeting")
+                            end
+                        end
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+Module.New ("Module's Execution",         function(module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i)
+
+        if creature:isValid()
+            and creature:ID() ~= Self.ID()
+            then
+
+                if not creature:isOnScreen()
+                    then
+
+                        local name = creature:Name()
+
+                        if name == Target_3
+                            then
+
+                                if not creature:isOnScreen()
+                                    and not creature:isVisible()
+                                    and not creature:isAlive()
+                                    then
+
+                                    local name = creature:Name()
+                                    Module.Start ("Liqour Spirit Targeting")
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Amulets\Collar Of Red Plasma.lua
+SIZE: 1632
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Amulets & Necklaces      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Equip_Amulet  = true                                                 --~ Equip Amulets ?
+Normal_A_ID   = 31631                                                --~ The Cobra Amulet
+-- - - - - - - - - -- ~--------------------: Amulet.IDs :------------|-~__________________________________________________|
+Amulet_ID     = 23544                                                --~ Collar of Red Plasma
+Equipped_A_ID = 23528                                                --~ Collar of Red Plasma {Equipped_A_ID}
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Amulet Equiper       |---------------------------------------------|
+Module.New ('Amulet Equiper',       function(Module)
+    if Equip_Amulet
+        and Self.ItemCount (Amulet_ID) > 0
+        and Self.Amulet().id ~= Equipped_A_ID
+        and Self.isInFight()
+        and not Self.isInPz()
+        then
+        Self.Equip (Amulet_ID, "amulet")
+
+        print ("The [Collar of Red Plasma] Was Equipped Successfully")
+        
+    elseif Equip_Amulet
+        and Self.ItemCount (Amulet_ID) <= 0
+        and Self.Amulet().id ~= Equipped_A_ID
+        or not Self.isInFight()
+        or Self.isInPz()
+        then
+        Self.Equip (Normal_A_ID, "amulet")
+    end
+    end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Amulets\Terra Amulet.lua
+SIZE: 1586
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Amulets & Necklaces      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Equip_Amulet  = true                                                 --~ Equip Amulets ?
+Normal_A_ID   = 31631                                                --~ The Cobra Amulet
+-- - - - - - - - - -- ~--------------------: Amulet.IDs :------------|-~__________________________________________________|
+Amulet_ID     = 814                                                  --~ Terra Amulet
+Equipped_A_ID = 814                                                  --~ Terra Amulet
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Amulet Equiper       |---------------------------------------------|
+Module.New ('Amulet Equiper', function(Module)
+    if Equip_Amulet
+        and Self.ItemCount (Amulet_ID) > 0
+        and Self.Amulet().id ~= Equipped_A_ID
+        and Self.isInFight()
+        and not Self.isInPz()
+        then
+        Self.Equip (Amulet_ID, "amulet")
+
+        print ("The [Terra Amulet] Was Equipped Successfully")
+        
+    elseif Equip_Amulet
+        and Self.ItemCount (Amulet_ID) <= 0
+        and Self.Amulet().id ~= Equipped_A_ID
+        or not Self.isInFight()
+        or Self.isInPz()
+        then
+        Self.Equip (Normal_A_ID, "amulet")
+    end
+    end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ank.First Dragon\01- Advanced Healer.lua
+SIZE: 6063
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Index              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Cast_Healing  = true                                                 --~ Auto Casting Healing Spell.
+Mana_Potion   = true                                                 --~ Auto Healing Mana Potion.
+Health_Potion = true                                                 --~ Auto Healing Health Potion.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell_1 = "Exura Ico"                                        --~ Name of Spell_1 (Lower).
+Healing_Spell_2 = "Exura Gran Ico"                                   --~ Name of Spell_2 (Higher).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage_1 = 80                                            --~ Health Percentage to Cast (Healing_Spell_1).
+Healing_Percentage_2 = 35                                            --~ Health Percentage to Cast (Healing_Spell_1).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required_1 = 40                                                 --~ Mana (Healing_Spell_1) Needed to Cast Spell.
+Mana_Required_2 = 200                                                --~ Mana (Healing_Spell_2) Needed to Cast Spell.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Health Potion         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Health_ID = 7643                                                     --~ Health Potion ID , (Ultimate Health Potion).
+Health_Percentage = 50                                               --~ Health Percentage to Start Heal.
+HP_Safe_Percentage = 90                                              --~ Health Percentage to Start (Mana Potion) Module.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 237                                                        --~ Mana Potion ID, (Strong Mana Potion).
+Mana_Percentage = 20                                                 --~ Mana Percentage to Heal.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+-----------------------------------------------------| Cast Healing_1       |---------------------------------------------|
+Module.New("Cast Healing_1", function(Module)
+	if Cast_Healing == true
+		and Self.HealthPercent() <= Healing_Percentage_1
+		and Self.Mana() >= Mana_Required_1
+		then
+		Self.Say(Healing_Spell_1)
+	end
+end)
+-----------------------------------------------------| Cast Healing_2       |---------------------------------------------|
+Module.New("Cast Healing_2", function(Module)
+	if Cast_Healing == true
+		and Self.HealthPercent() <= Healing_Percentage_2
+		and Self.Mana() >= Mana_Required_2
+		then
+		Self.Say(Healing_Spell_2)
+	end
+end)
+-----------------------------------------------------| Health Potion        |---------------------------------------------|
+Module.New("Health Potion", function(Module)
+	if Health_Potion == true
+		and Self.HealthPercent() <= Health_Percentage
+		and Self.ItemCount(Health_ID) >= 1
+		then
+		Module.Stop ("Mana Potion")
+		Self.UseItemWithMe(Health_ID)
+	end
+
+	if Self.HealthPercent() >= HP_Safe_Percentage
+		then
+		Module.Start ("Mana Potion")
+	end
+end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+	if Mana_Potion == true
+		and Self.ManaPercent() <= Mana_Percentage
+		and Self.ItemCount(Mana_ID) >= 1
+		then
+		Self.UseItemWithMe(Mana_ID)
+	end
+end)
+
+
+--[[
+______________________________________________________________|
+Modification Date :
+__________________|
+
+XenoBot DataBase Scripting..
+
+Editied on:
+-----------
+Sunday, April 4, 2021 6:30 PM
+
+Version_Code: 10.5 Parallel_ADVANCED Modulation.
+
+
+______________________________________________________________|
+Personal Contacts :
+__________________|
+
+Facebook : /Hassan.El3tar
+Twitter  : /HassanEl3tar
+Instagram: /Hassan.El3tar
+Google+  : +HassanEl3tar
+Linkedin : /in/HassanEl3tar
+
+WhatsApp : +2001092072254
+
+Yahoo    : Hassan.El3tar@yahoo.com
+Gmail    : Hassan.Al3tar@Gmail.com
+OutLook  : Hassan.El3tar@OutLook.com
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+_____________________:\>
+
+© 2016-2018 Hassan El3tar (Samoxx), ALL RIGHTS RESERVED,
+            FOR PERSONAL USE ONLY, NO OTHER PERMISSIONS GRANTED.
+
+--]]
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ank.First Dragon\02- Index.lua
+SIZE: 33365
+<<<CONTENT>>>
+--[[
+
+Supplies Index:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Mana Potions          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Mana   = 1300                                                    --~ Amount of Manas to Buy
+Mana_ID    = 237                                                     --~ Strong Mana Potion
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Health Potions         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Health = 300                                                     --~ Amount of Healths to Buy
+Health_ID  = 7643                                                    --~ Ultimate Health Potion
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature = Creature.GetByID(Self.ID())                         --~ Fixed Local Input, Not to Edit or Change
+local Main_BP  = Container.GetFirst()                                --~ Fixed Local Input, Not to Edit or Change
+local Soft_Boots_ID = Item.GetID(Soft_Boots)                         --~ Fixed Local Input, Not to Edit or Change
+Self.HealthPercent = function()                                      --~ Fixed Local Input, Not to Edit or Change
+return math.abs(Self.Health()/(Self.MaxHealth()*0.01)) end           --~ Fixed Local Input, Not to Edit or Change
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Targeting.Stop()                                                     --~ Set {Targeting} Option Enabled, else set to .Stop
+Walker.Stop()                                                        --~ Set {Walker}    Option Enabled, else set to .Stop
+Looter.Stop()                                                        --~ Set {Looter}    Option Enabled, else set to .Stop
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Various Inputs         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~--------------------: Frags Speller :---------|-~__________________________________________________|
+Frags_Checker   = "!frags"                                           --~ Say This Spell to Check, How Many of Your Frags ?
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Spots & Directions       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Temple.Spot :-----------|-~__________________________________________________|
+Temple_X_Axis = 33194                                                --~ {X-Point} of the Temple Teleport Position Spot
+Temple_Y_Axis = 32853                                                --~ {Y-Point} of the Temple Teleport Position Spot
+Temple_Z_Axis = 8                                                    --~ {Z-Point} of the Temple Teleport Position Spot
+-- - - - - - - - - -- ~--------------------: Temple.Direction :------|-~__________________________________________________|
+Temple_Step_Direction  = "NORTH"                                     --~ Self.Step Direction {NORTH, SOUTH, EAST, WEST}
+-- - - - - - - - - -- ~--------------------: Lose PZ :---------------|-~__________________________________________________|
+Lose_PZ_Turn_Direction = "EAST"                                      --~ Self.Turn Direction {NORTH, SOUTH, EAST, WEST}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Auto Blesser          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Self_Blessing = false                                                --~ Do {Self_Blesser_Spell} Every {Blesser_Time_Delay}
+-- - - - - - - - - -- ~--------------------: Settings :--------------|-~__________________________________________________|
+Self_Blesser_Spell = "!bless"                                        --~ Perform Blessing by Casting This Spell
+Blesser_Time_Delay = 60000                                           --~ Every 1 Minute
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Special VIP Boots       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+VIP_Boots    = false                                                 --~ Permanent Equipping of {VIP_Boots_ID}
+VIP_Boots_ID = 00000                                                 --~ Undefined Boots
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: If you turned this option true, Then you'll have to turn all the below {Soft Boots} options to OFFset {False}.
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Soft Boots           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Always_Wearing     = true                                            --~ Equip.Soft if {Not.in.PZ} / Equip.Normal if {In.PZ}
+Normal_Boots_ID    = 3079                                            --~ Boots of Haste
+-- - - - - - - - - -- ~--------------------: Method :----------------|-~__________________________________________________|
+Traveling_Repair   = true                                            --~ Recharge Soft Boots by Travelling Through Boat
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+NPC_Reharge_Spell  = "soft"                                          --~ {NPC_Soft_Boots} Charging Conversation Word
+Cash_Withdrawing_2 = "10000"                                         --~ Amount of Cash Money to withdraw for Charging
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Gold Changer          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Gold_Changer  = true                                                 --~ Perform Auto Gold Changer, Enabled By Default
+Gold_Coins_ID = { [3031] = true, [3035] = true }                     --~ Is Set as Gold & Platinum Coins to Change
+-- - - - - - - - - - - - - |                                         --~--------------------------------------------------|
+Hotkey_1 = 45                                                        --~ {Insert.Button} NO.45 {Registered.Hotkey} Enabled
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Utura Gran           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Utura_Gran = true                                                    --~ Auto Casting {Intense Recovery} Spell
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = "Expedition Backpack"                                      --~ A1_:  Main
+A2_BP   = "Dragon Backpack"                                          --~ A2_:  Loot
+A3_BP   = "Jewelled Backpack"                                        --~ A3_:  Stackable
+A4_BP   = "Glooth Backpack"                                          --~ A4_: Potions
+Num_BPs = 4                                                          --~ Number of Backpacks
+-- - - - - - - - - -- ~--------------------: Next.Backpack.Opener :--|-~__________________________________________________|
+Next_Backpack_Opener = true                                          --~ Auto Open Next Backpacks {Loot, Stackable} ?
+Next_Opener_In_PZ    = false                                         --~ Auto Open Next Backpack in Protection Zone Too ?
+-- - - - - - - - - - - - - |                                         --~--------------------------------------------------|
+Hotkey_2 = 46                                                        --~ {Delete.Button} NO.46 {Registered.Hotkey} Enabled
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+	if #Container.GetAll() < Num_BPs
+		then
+		Module.Stop ('Equipments')
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true},
+        {A4_BP, true})
+
+        wait (200, 500)
+
+        elseif #Container.GetAll() >= Num_BPs
+        	then
+        	Module.Start ('Equipments')
+        end
+        end)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Intro Functions       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+print("Ankrahmun First Dragon Lair [EK.130+]"
+.. "\n-----------------------"
+.. "\n\nMain     = "..Main_BP..""
+.. "\nLoot       = "..A2_BP..""
+.. "\nStackable  = "..A3_BP..""
+.. "\nPotions    = "..A4_BP.."")
+
+Self.Say (Self_Blesser_Spell)
+Self.Say (Frags_Checker)
+
+if  #Container.GetAll() >= Num_BPs
+	then
+	print ("Backpacks were opened Successfully")
+else
+end
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| Temple          |----------------------|
+	if Label == "Temple"
+		then
+		Self.Say (Self_Blesser_Spell)
+
+		print ("Temeple Teleport\nYou have got full blessing now..")
+		wait (500)
+------------~ P <--------------| Depot           |----------------------|
+        elseif Label == "Depot"
+        	then
+        	print ("Trying to reach a depot")
+            wait (500)
+------------~ P <--------------| Reach_Depot     |----------------------|
+        elseif Label == "Reach_Depot"
+        	then
+        	print ("Attempt to Reach a Depot\nSuccessfully ..")
+            wait (500)
+------------> F ~--------------| Set_Backpacks   |----------------------|
+        elseif Label == "Set_Backpacks"
+        	then
+        	Self.CloseContainers()
+        	
+        	print ("Resetting your Backpacks, Please wait..")
+            wait (500)
+------------~ P <--------------| Deposit_Items   |----------------------|
+        elseif Label == "Deposit_Items"
+        	then
+            print ("Depositing your items, Please wait..")
+            wait (500)
+------------> F ~--------------| Soft Boots      |----------------------|
+        elseif Label == "Soft Boots"
+        	then
+        	print ("Checking your Soft Boots")
+        	wait (500)
+
+        	if Traveling_Repair
+        		and Self.ItemCount (6530) > 0
+        		then
+                print ("Soft Boots is worn, Going to Recharge")
+                wait (500)
+
+                gotoLabel ("Way to Boat")
+
+                print ("On way to the Boat, Going ..")
+
+            else
+            	print ("Skipped Soft Boots Charging")
+            	wait(500)
+
+            	gotoLabel ("CH Supplies")
+            end
+--_______________________________________________________________________--
+------------> F ~--------------| CH Supplies &_2 |----------------------|
+        elseif Label == "CH Supplies"
+            or Label == "CH Supplies_2"
+            then
+            print ("Checking your Supplies, Please wait..")
+            wait (500)
+
+            Walker.Stop()
+
+            if Self.ItemCount (Mana_ID) < (Buy_Mana - 10)
+            	or Self.ItemCount (Health_ID) < (Buy_Health - 10)
+            	then
+            	print ("Low Potions, Going back to buy Potions")
+                wait (500)
+
+                gotoLabel ("Way to NPC_P")
+
+                print ("On way to the NPC Potions, Going ..")
+
+                Walker.Start()
+
+                    else
+                    	print ("Sufficient Supplies, Skipped Refilling")
+                    	wait (500)
+
+                    	gotoLabel("Way to Hunt")
+
+                    	print ("On way to the Hunting now, Going ..")
+
+                    	Walker.Start()
+                    end
+------------> F ~--------------| CH Soft Boots   |----------------------|
+        elseif Label == "CH Soft Boots"
+        	then
+        	print ("Checking for Another Soft Boots ..")
+        	wait (500)
+
+        	Walker.Stop()
+
+        	if Self.ItemCount (6530) > 0
+        		then
+        		print ("Found a worn Soft Boots, Recharging ..")
+                wait (500)
+
+                gotoLabel ("NPC_Soft_Boots")
+
+            else
+            	print ("Done Charging\nOn way back to the Boat, Going ..")
+            end
+
+            Walker.Start() 
+--_______________________________________________________________________--
+------------> F ~--------------| NPC_Potions     |----------------------|
+        elseif Label == "NPC_Potions"
+            then
+            print ("Buying Potions now, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (40000)
+
+            local Items_List = {Vials= {"Empty Potion Flask"}}
+
+            if (Self.ItemCount(283) > 0)
+                or (Self.ItemCount(284) > 0)
+                or (Self.ItemCount(285) > 0)
+                then
+
+                Self.SayToNpc ({"hi", "trade"}, 100)
+
+                for i = 1, #Items_List.Vials
+                    do
+                    wait(150, 200)
+                    Self.ShopSellAllItems(283)
+                    wait(150, 200)
+                    Self.ShopSellAllItems(284)
+                    wait(150, 200)
+                    Self.ShopSellAllItems(285)
+                end
+            end
+
+            if     (Self.ItemCount(Mana_ID)   < Buy_Mana)
+                or (Self.ItemCount(Health_ID) < Buy_Health)
+                then
+                Self.SayToNpc ({"hi", "trade"}, 100)
+                
+                wait(2000)
+
+                while (Self.ItemCount(Mana_ID) < Buy_Mana)
+                    do
+                    Self.ShopBuyItemsUpTo(Mana_ID, Buy_Mana)
+
+                    wait(500,800)
+                end
+
+                while (Self.ItemCount(Health_ID) < Buy_Health)
+                    do
+                    Self.ShopBuyItemsUpTo(Health_ID, Buy_Health)
+
+                    wait(500,800)
+                end
+
+                wait(200, 500)
+            end
+
+            Walker.Start()
+------------> F ~--------------| NPC_Soft_Boots  |----------------------|
+        elseif Label == "NPC_Soft_Boots"
+            then
+            print ("Charging Soft Boots now, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (10000)
+
+            Self.SayToNpc ({"hi", NPC_Reharge_Spell, "yes"}, 100)
+
+            Walker.Start()
+------------> F ~--------------| NPC_Bank        |----------------------|
+        elseif Label == "NPC_Bank"
+        	then
+        	print ("Depositing Gold now, Please wait..")
+
+        	Walker.Stop()
+        	--Walker.Delay (10000)
+
+        	Self.SayToNpc ({"hi", "Deposit All", "yes"}, 100)
+
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+
+            Module.Stop  ('Dwarven Ring')
+            Module.Start ('Executor')
+            Module.Start ('Safer Energy Ring')
+--_______________________________________________________________________--
+------------~ P <--------------| Entering Spawn  |----------------------|
+        elseif Label == "Entering Spawn"        	
+        	then
+        	print ("Entering Hunt Spawn ..")
+------------~ P <--------------| Exiting Spawn   |~---------------------|
+        elseif Label == "Exiting Spawn" 	
+        	then
+            print ("Leaving Hunt Spawn ..")
+--_______________________________________________________________________--
+------------> F ~--------------| End_Hunt        |----------------------|
+        elseif Label == "End_Hunt"
+        	then
+        	print ("End point of the Hunting Cave, Rounding..")
+            wait (500)
+
+            Walker.Stop()
+
+            gotoLabel ("Start_Hunt")
+
+            Walker.Start()
+--_______________________________________________________________________--
+------------> F ~--------------| Delay           |----------------------|
+
+        elseif Label == "Delay"
+        	then
+            print ("Anti-Deviation\nDelay the Bot for 1 Second ..")
+
+            Targeting.Stop()
+            Looter.Stop()
+            Walker.Stop()
+
+            wait (1000)
+
+            Targeting.Start()
+            Looter.Start()
+            Walker.Start()
+--_______________________________________________________________________--
+------------~ P <--------------| Way to Bank     |----------------------|
+        elseif Label == "Way to Bank"
+        	then
+        	print ("On way to the Bank, Going ..")
+--_______________________________________________________________________--
+------------> F ~--------------| Pathfinder F    |----------------------|
+        elseif Label == "Pathfinder F"
+        	then
+        	loadSettings ("Pathfinder Clear", "Pathfinder")
+        	loadSettings ("Pathfinder Field", "Pathfinder")
+------------> F ~--------------| Pathfinder M    |----------------------|
+        elseif Label == "Pathfinder M"
+        	then
+        	loadSettings ("Pathfinder Clear", "Pathfinder")
+        	loadSettings ("Pathfinder Map", "Pathfinder")
+
+--_______________________________________________________________________--
+------------> F ~--------------| Lose PZ         |----------------------|
+        elseif Label == "Lose PZ"
+        	then
+        	print ("Losing PZ, Please wait..")
+            wait (500)
+
+            if Self.isPzLocked()
+            	then
+            	Targeting.Stop()
+            	Looter.Stop()
+            	Walker.Stop()
+
+            	Self.Turn (Lose_PZ_Turn_Direction)
+
+            	if #Container.GetAll() >= Num_BPs
+            		then
+
+            		if Imbued_Equipments
+            			or Preset_1
+            			or Preset_2
+            			or Preset_3
+            			then
+
+            			while Self.Weapon().id == Weapon_ID_1 or Self.Weapon().id == Weapon_ID_2 or Self.Weapon().id == Weapon_ID_3
+            				do Self.Dequip ("weapon", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Weapon } ..") end
+
+            				while Self.Shield().id == Shield_ID_1 or Self.Shield().id == Shield_ID_2 or Self.Shield().id == Shield_ID_3
+            					do Self.Dequip ("shield", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Shield } ..") end
+
+            					while Self.Armor().id == Armor_ID_1 or Self.Armor().id == Armor_ID_2 or Self.Armor().id == Armor_ID_3
+            						do Self.Dequip ("armor", Main_BP)  wait (100) print ("Dequip Imbued Presets\n{ Armor } ..")  end
+
+            						while Self.Head().id == Helmet_ID_1 or Self.Head().id == Helmet_ID_2 or Self.Head().id == Helmet_ID_3
+            							do Self.Dequip ("head", Main_BP)   wait (100) print ("Dequip Imbued Presets\n{ Helmet } ..") end
+            						end
+            					end
+
+            	if Self.isDrowning()
+            		then
+
+            		if Self.Head().id ~= 13995
+            			and Self.ItemCount (13995) > 0
+            			then
+            			Self.Equip (13995, "head")
+            			wait (100)
+
+            			print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            			elseif Self.Head().id ~= 14258
+            				and Self.ItemCount (14258) > 0
+            				then
+            				Self.Equip (14258, "head")
+            				wait (100)
+
+            				print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            				elseif Self.Head().id ~= 5460
+            					and Self.ItemCount (5460) > 0
+            					then
+            					Self.Equip (5460,  "head")
+            					wait (100)
+
+            					print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+            				end
+            			end
+
+                if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox")
+                	then
+                	Self.Cast ("Exana Pox", 30)
+                end
+
+                wait (2000)
+
+                if Self.isBleeding() and Self.CanCastSpell ("Exana Kor")
+                	then
+                	Self.Cast ("Exana Kor", 30)
+                end
+
+                wait (5000)
+
+                if Self.isCursed() and Self.CanCastSpell ("Exana Mort")
+                	then
+                	Self.Cast ("Exana Mort", 40)
+                end
+
+                wait (5000)
+
+                if Self.isBurning() and Self.CanCastSpell ("Exana Flam")
+                	then
+                	Self.Cast ("Exana Flam", 30)
+                end
+
+                wait (5000)
+
+                if Self.isElectrified() and Self.CanCastSpell ("Exana ViS")
+                	then
+                	Self.Cast ("Exana Vis", 30)
+                end
+
+                wait (80000)
+
+                if Self.isPzLocked()
+                	then
+                	print ("Failed to lose PZ, Retrying Again ..")
+                	wait (1500)
+
+                	gotoLabel ("Lose PZ_2")
+
+                	Walker.Start()
+
+                else
+                	gotoLabel ("Lost")
+
+                	Walker.Start()
+                end
+
+            else
+            	print ("Skipped Losing PZ, Going ..")
+            	wait (500)
+
+            	print ("Lost PZ Successfully, Going ..")
+
+            	gotoLabel ("Lost")
+
+            	Walker.Start()
+            end
+------------> F ~--------------| Lose PZ_2       |----------------------|
+        elseif Label == "Lose PZ_2"
+        	then
+            print ("Retrying to lose PZ, Please wait..")
+            wait (500)
+
+            Walker.Stop()
+
+            Self.Turn (Lose_PZ_Turn_Direction)
+
+            if #Container.GetAll() >= Num_BPs
+            		then
+
+            		if Imbued_Equipments
+            			or Preset_1
+            			or Preset_2
+            			or Preset_3
+            			then
+
+            			while Self.Weapon().id == Weapon_ID_1 or Self.Weapon().id == Weapon_ID_2 or Self.Weapon().id == Weapon_ID_3
+            				do Self.Dequip ("weapon", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Weapon } ..") end
+
+            				while Self.Shield().id == Shield_ID_1 or Self.Shield().id == Shield_ID_2 or Self.Shield().id == Shield_ID_3
+            					do Self.Dequip ("shield", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Shield } ..") end
+
+            					while Self.Armor().id == Armor_ID_1 or Self.Armor().id == Armor_ID_2 or Self.Armor().id == Armor_ID_3
+            						do Self.Dequip ("armor", Main_BP)  wait (100) print ("Dequip Imbued Presets\n{ Armor } ..")  end
+
+            						while Self.Head().id == Helmet_ID_1 or Self.Head().id == Helmet_ID_2 or Self.Head().id == Helmet_ID_3
+            							do Self.Dequip ("head", Main_BP)   wait (100) print ("Dequip Imbued Presets\n{ Helmet } ..") end
+            						end
+            					end
+
+            if Self.isDrowning()
+            		then
+
+            		if Self.Head().id ~= 13995
+            			and Self.ItemCount (13995) > 0
+            			then
+            			Self.Equip (13995, "head")
+            			wait (100)
+
+            			print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            			elseif Self.Head().id ~= 14258
+            				and Self.ItemCount (14258) > 0
+            				then
+            				Self.Equip (14258, "head")
+            				wait (100)
+
+            				print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            				elseif Self.Head().id ~= 5460
+            					and Self.ItemCount (5460) > 0
+            					then
+            					Self.Equip (5460,  "head")
+            					wait (100)
+
+            					print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+            				end
+            			end
+
+            if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox")
+            	then
+            	Self.Cast ("Exana Pox", 30)
+            end
+
+            wait (2000)
+
+            if Self.isBleeding() and Self.CanCastSpell ("Exana Kor")
+            	then
+            	Self.Cast ("Exana Kor", 30)
+            end
+
+            wait (5000)
+
+            if Self.isCursed() and Self.CanCastSpell ("Exana Mort")
+            	then
+            	Self.Cast ("Exana Mort", 40)
+            end
+
+            wait (5000)
+
+            if Self.isBurning() and Self.CanCastSpell ("Exana Flam")
+            	then
+            	Self.Cast ("Exana Flam", 30)
+            end
+
+            wait (5000)
+
+            if Self.isElectrified() and Self.CanCastSpell ("Exana ViS")
+            	then
+            	Self.Cast ("Exana Vis", 30)
+            end
+
+            wait (80000)
+
+            if (Self.isPzLocked() )
+            	then
+            	print ("Failed to lose PZ, Retrying Again ..")
+            	wait (1500)
+
+            	gotoLabel ("Lose PZ")
+
+            	Walker.Start()
+
+            else
+            	print ("Lost PZ Successfully, Going ..")
+
+            	gotoLabel ("Lost")
+
+            	Walker.Start()
+            end
+        end
+    end
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| Scripts |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_1) or not Hotkeys.Register(Hotkey_2)
+    then
+    print ("XenoBot couldn't enable hotkey\nPlease make sure that\n[ (".. Hotkey_1 ..") or (".. Hotkey_2 ..") ] are valid hotkeys")
+end
+-----------------------------------------------------| Press Handler        |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_1
+        then
+
+        if Gold_Changer
+            then
+            print ("Pause ..  'Gold Changer'")
+
+            Gold_Changer = false
+
+        else
+            print ("Start ..  'Gold Changer'")
+
+            Gold_Changer = true
+        end
+    end
+
+    if key == Hotkey_2
+        then
+
+        if Open_Next_BP
+            then
+            print ("Pause ..  'Next Backpack Opener'")
+
+            Open_Next_BP = false
+
+        else
+            print ("Start ..  'Next Backpack Opener'")
+
+            Open_Next_BP = true
+        end
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------------| Blesser              |---------------------------------------------|
+Module.New ('Blesser',              function(Module)
+    if Self_Blessing
+        then
+        Self.Say (Self_Blesser_Spell)
+    end
+    Module:Delay (Blesser_Time_Delay)
+    end)
+-----------------------------------------------------| Special VIP Boots    |---------------------------------------------|
+Module.New ('VIP Boots',            function(Module)
+    if VIP_Boots
+        and Self.ItemCount (VIP_Boots_ID) > 0
+        and Self.Feet().id ~= VIP_Boots_ID
+        then
+        Self.Equip (VIP_Boots_ID, "feet")
+
+        print ("Special { VIP_Boots } was equipped Successfully")
+        end
+        end)
+-----------------------------------------------------| Soft Boots           |---------------------------------------------|
+Module.New ('Soft Boots',           function(Module)
+
+    if Always_Wearing
+        and not Self.isInPz()
+        and Self.ItemCount (6529) > 0 -- OFF_ID
+        and Self.Feet().id ~= 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+        Self.Equip(6529, "feet") -- OFF_ID
+
+        print ("The [Soft Boots] was equipped Successfully")
+    end
+
+    if Always_Wearing
+        and Self.ItemCount (6529) <= 0 -- OFF_ID
+        and Self.ItemCount (3549) <= 0 -- ON_ID
+        and Self.ItemCount (Normal_Boots_ID) >= 0
+        or  Self.Feet().id == 6530 -- Worn
+        or  Self.isInPz()
+        then
+        Self.Equip(Normal_Boots_ID, "feet")
+    end
+
+    if  Always_Wearing
+        and Self.isInPz()
+        and Self.Feet().id == 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        print ("The [Soft Boots] was equipped Successfully")
+    end
+    end)
+-----------------------------------------------------| Temple Spot          |---------------------------------------------|
+Module.New ('Temple Spot',          function(Module)
+    if      Self.Position().x == Temple_X_Axis
+    	and Self.Position().y == Temple_Y_Axis
+    	and Self.Position().z == Temple_Z_Axis
+    	then
+    	Self.Say (Self_Blesser_Spell)
+        gotoLabel("Temple")
+        Self.Step (Temple_Step_Direction)
+        Walker.Start()
+    end
+    end)
+-----------------------------------------------------| Gold Changer         |---------------------------------------------|
+Module.New ("Gold Changer",         function(Module)
+    for index, container in Container.iContainers()
+        do
+        for slot, item in container:iItems()
+            do
+            if Gold_Coins_ID[item.id] and Gold_Changer
+                then
+
+                if item.count == 100
+                    then
+                    container:UseItem(slot)
+                    return
+                end
+            end
+        end
+    end
+    Module:Delay (1000)
+    end)
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+    for c = 0, #Container.GetAll()-1
+    	do
+    	cont = Container.New(c)
+
+    	if Next_Backpack_Opener
+            and Next_Opener_In_PZ
+            and Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id)) 
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+
+            print("Opening Next Backpack in Container #" .. c .. ".")
+
+        elseif  Next_Backpack_Opener
+            and not Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id))
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+
+            print("Opening Next Backpack in Container #" .. c .. ".")
+        end
+        end
+        end)
+-----------------------------------------------------| Potions Sorter       |---------------------------------------------|
+Module.New ("Potions Sorter",       function(Module)
+    local items = {Mana_ID, Health_ID}
+    local Main_Backpack = Container(Main_BP)
+
+    for spot, item in Main_Backpack:iItems()
+    	do
+
+        if (table.contains(items, item.id))
+        	then
+            Main_Backpack:MoveItemToContainer(spot, Container.New(A4_BP):Index())
+            break
+        end
+    end
+    Module:Delay (500) --~ Dealy, Elasticity
+    end)
+-----------------------------------------------------| Utura Gran           |---------------------------------------------|
+Module.New ('Intense Recovery',     function(Module)
+    if Utura_Gran
+        and not Self.isInPz()
+        and Self.CanCastSpell ("Utura Gran")
+        then
+        Self.Cast ("Utura Gran", 165)
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ank.First Dragon\03- Checker.lua
+SIZE: 15219
+<<<CONTENT>>>
+--[[
+
+Supplies Index:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Mana Potions          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Mana   = 10                                                    --~ Amount of Manas to Leave
+Mana_ID      = 237                                                   --~ Strong Mana Potion
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Health Potions         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Health = 20                                                    --~ Amount of Healths to Leave
+Health_ID    = 7643                                                  --~ Ultimate Health Potion
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature = Creature.GetByID(Self.ID())                         --~ Fixed Local Input, Not to Edit or Change
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Various Inputs         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~--------------------: Stamina :---------------|-~__________________________________________________|
+Leave_Stamina = 14 * 60                                              --~ Amount of Stamina to Leave Hunting {<= 15 Hours}
+-- - - - - - - - - -- ~--------------------: Capacity :--------------|-~__________________________________________________|
+Leave_Capacity   = 1                                                 --~ Set it only if you are not using {CH Modules_2}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: You have to choose only one option from the above two inputs, Total_Capacity will be choosed for {CH Modules_2}.
+--Total_Capacity =  {Nunmber.of.Supplies} × {Capacity Per.1x.Supply}, Set it only if you're going to use {CH Modules_2}.
+--Leave_Capacity = Set it only if you aren't using {CH Modules_2}, Then set it as your wanted amount of capacity to leave.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Offline Training        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Names_List ={
+{Training_Axe   = '', '', '',},                                      --~ Chracters' Names of Offline Training { Axe   }
+{Training_Sword = 'Samoxx', 'Samox', 'Mini Samoxx',},                --~ Chracters' Names of Offline Training { Sword }
+{Training_Club  = '', '', '',},                                      --~ Chracters' Names of Offline Training { Club  }
+{Training_Pally = '', '', '',},                                      --~ Chracters' Names of Offline Training { Pally }
+{Training_Magic = '', '', '',}}                                      --~ Chracters' Names of Offline Training { Magic }
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Anti Red-Skull         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Anti_Red_Skull = true                                                --~ Perform {Anti_Red_Skull} System
+Frags_Checker  = "!frags"                                            --~ Say This Spell to Check, How Many of Your Frags ?
+-- - - - - - - - - -- ~--------------------: Procedure :-------------|-~__________________________________________________|
+Running_Away_Frags = 0                                               --~ Stop Hunting and Run Away, for 1 Minute
+Leave_Hunt_Frags   = 0                                               --~ Stop Hunting and Goto Label {Leave_Hunt}
+EXIT_Tibia_Frags   = 0                                               --~ Exit Tibia Game if you Reached this NO. of Frags
+EXIT_Directly      = true                                            --~ Exit Game Once you Have Got a Frag, {Recommended}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Every function process will be executed when its number of frags exist, else set it to ZERO.
+--NOTE: MAKE SURE THAT {YOUR NUMBER OF FRAGS} lower than THOSE ABOVE SETTINGS FRAGS, ELSE THE SCRIPT WON'T BE PERFORMED.
+--NOTE: You can also apply the {EXIT_Directly} option, Which will exit the game directly once you have got any frag.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Haster, Runner & Speller    |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Haster  = false                                                      --~ Do {Haster_Spell} if < {Monster_Count} on Hunting
+Runner  = false                                                      --~ Do {Runner_Spell} on Leave Hunting
+Speller = false                                                      --~ Do {Speller_Spell} if >= Monster Count
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+Haster_Spell  = "Utani Hur"                                          --~ Haste
+Runner_Spell  = "Utani Tempo Hur"                                    --~ Charge
+Speller_Spell = "Utito Tempo"                                        --~ Blood Rage
+Speller_Spell_Time_Delay = 10000                                     --~ 10 Seconds {Speller_Spell_Time_Delay} to wait
+-- - - - - - - - - -- ~--------------------: Spells' Manas :---------|-~__________________________________________________|
+Haster_Mana  = 60                                                    --~ 60 Amount of {Haster_Mana} Needed to Cast
+Runner_Mana  = 100                                                   --~ 100 Amount of {Runner_Mana} Needed to Cast
+Speller_Mana = 290                                                   --~ Undefined Amount of {Speller_Mana} Needed to Cast
+-- - - - - - - - - -- ~--------------------: Ambient :---------------|-~__________________________________________________|
+Monster_Range = 7                                                    --~ Range of Targetable Monsters which are in Screen
+Monster_Count = 1                                                    --~ Amount of Monsters which are Existed
+-- - - - - - - - - -- ~--------------------: Cure :------------------|-~__________________________________________________|
+Cure_In_PZ  = true                                                   --~ Cast Self.Cure Spells {If}     in PZ
+Cure_Out_PZ = false                                                  --~ Cast Self.Cure Spells {If.Not} in PZ
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| CH Stamina     |-----------------------|
+    if Label == "CH Stamina"
+        then
+        print ("Checking your Stamina ..")
+        wait (500)
+
+        if Self.Stamina() <= (Leave_Stamina)
+            then
+            print ("No more hunt, Due to your Low Stamina")
+            wait (500)
+
+            for _, name in ipairs(Names_List)
+                do
+
+                if Self.Name() == name.Training_Axe
+                    then
+                    print ("On way to Axe offline Training and Exit")
+                    
+                    gotoLabel("Training Axe")
+
+                    elseif Self.Name() == name.Training_Sword
+                        then
+                        print ("On way to Sword offline Training and Exit")
+                        
+                        gotoLabel("Training Sword")
+
+                        elseif Self.Name() == name.Training_Club
+                            then
+                            print ("On way to Club offline Training and Exit")
+                            
+                            gotoLabel("Training Club")
+
+                            elseif Self.Name() == name.Training_Pally
+                                then
+                                print ("On way to Pally offline Training and Exit")
+                                
+                                gotoLabel("Training Pally")
+
+                                elseif Self.Name() == name.Training_Magic
+                                    then
+                                    print ("On way to Magic offline Training and Exit")
+                                    
+                                    gotoLabel("Training Magic")
+                                end
+                            end
+
+                        else
+                            print ("Good Stamina, Restart a New Hunting Round")
+                            wait(500)
+                            
+                            gotoLabel ("Depot")
+                        end
+--_______________________________________________________________________--
+------------> F ~--------------| Checker_1      |-----------------------|
+        elseif Label == "Checker_1"
+            then
+            print ("Checker_1\nOf all your modules, Please wait..")
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+                gotoLabel ("Leaving_1")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+                            gotoLabel ("Leaving_1")
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                Targeting.Stop()
+                                Looter.Stop()
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+                                gotoLabel ("Leaving_1")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+--_______________________________________________________________________--
+------------~ P <--------------~ Leaving_X      |-----------------------|
+        elseif Label == "Leaving_1"
+            then
+            print ("Leaving_(X) Drain, Redirect path ..")
+------------> F ~--------------| Leaving_X_Func |-----------------------|
+        elseif Label == "Leaving_1_Func"
+            then
+            print ("Transfer to (Leave_Hunt) Label ..")
+
+            gotoLabel ("Leave_Hunt")
+--_______________________________________________________________________--
+------------> F ~--------------| Start_Hunt     |-----------------------|
+        elseif Label == "Start_Hunt"
+            or Label == "Start_Reverse"
+            then
+            print ("Start Hunting  or  The Reverse ..")
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+            Module.Start ('Haster')
+            Module.Stop  ('Runner')
+            Module.Start ('Speller')
+------------> F ~--------------| Leave_Hunt     |-----------------------|
+        elseif Label == "Leave_Hunt"
+            then
+            print ("Stop Hunting, On way back to the City")
+            Module.Stop  ('Haster')
+            Module.Start ('Runner')
+            Module.Stop  ('Speller')
+        end
+    end
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| A.Red-Skull |------------------------------------------------------------|
+Module.New ('Anti Red-Skull', function(Module)
+    GenericTextMessageProxy.OnReceive("", function(proxy, message)
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "not justified"))
+            then
+                alert()
+                os.exit()
+            end
+        end)
+    end)
+-----------------------------------------------| Haster      |------------------------------------------------------------|
+Module.New ('Haster',         function(Module)
+    if Haster
+        and not Self.isInPz()
+        and not Self.isHasted()
+        and Self.CanCastSpell (Haster_Spell)
+        and (#Self.GetTargets(Monster_Range) < Monster_Count)
+        then
+        Self.Cast (Haster_Spell, Haster_Mana)
+        end
+end, false)
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Runner',         function(Module)
+    if Runner
+        and not Self.isInPz()
+        and not Self.isHasted() 
+        and Self.CanCastSpell (Runner_Spell)
+        then
+        Self.Cast (Runner_Spell, Runner_Mana)
+    end
+    end)
+-----------------------------------------------| Speller     |------------------------------------------------------------|
+Module.New ('Speller',        function(Module)
+    if Speller
+        and not Self.isInPz()
+        and Self.CanCastSpell (Speller_Spell)
+        and (#Self.GetTargets(Monster_Range) >= Monster_Count)
+        then
+        Self.Cast (Speller_Spell, Speller_Mana)
+
+        wait (Speller_Spell_Time_Delay)
+    end
+end, false)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Ank.First Dragon\04- Traveling.lua
+SIZE: 9265
+<<<CONTENT>>>
+--[[
+
+Travelling Modules:
+____________________||
+______________________________________________[ Variable ]_____________________________________________________________________________|
+Illustration:
+____________|
+
+City_Variable, Variable_X_Axis, Variable_Y_Axis, Variable_Z_Axis = "---------", 00000, 00000, 0      --~ { City Index By Letters }
+
+--~ A City Name, (X-Point), (Y-Point), (Z-Point) of stand point belong to NPC_Ship on City_Variable ]]
+--============================================[ A ]=================================|==================================================|
+City_A_1, A_X_Axis_1, A_Y_Axis_1, A_Z_Axis_1 = "Ankrahmun", 32955, 32022, 6         --~ { Ankrahmun, Ab'Dendriel }
+City_A_2, A_X_Axis_2, A_Y_Axis_2, A_Z_Axis_2 = "Ankrahmun", 32955, 32021, 6         --~ { Ankrahmun, Ab'Dendriel }
+--=====================================================================================================================================|
+--============================================[ T ]=================================|==================================================|
+City_T_1, T_X_Axis_1, T_Y_Axis_1, T_Z_Axis_1 = "Thais", 32955, 32023, 6             --~ { Thais, Tibia, Tyrsung, Transport }
+--=====================================================================================================================================|
+--============================================[ V ]=================================|==================================================|
+City_V_1, V_X_Axis_1, V_Y_Axis_1, V_Z_Axis_1 = "Venore", 33092, 32884, 6            --~ { Venore, Vengoth, Vega }
+City_V_2, V_X_Axis_2, V_Y_Axis_2, V_Z_Axis_2 = "Venore", 33091, 32884, 6            --~ { Venore, Vengoth, Vega }
+City_V_3, V_X_Axis_3, V_Y_Axis_3, V_Z_Axis_3 = "Venore", 32310, 32209, 6            --~ { Venore, Vengoth, Vega }
+--=====================================================================================================================================|
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to A |----------------------------|
+    if Label == "Travel to A"
+        then
+        print ("Traveling to "..City_A_1.." City ..")
+
+        Walker.Stop()
+
+        Self.SayToNpc ({"hi",City_A_1, "yes"}, 300)
+
+        gotoLabel("CH Travel to A")
+
+        Walker.Start()
+------------> F ~--------------| Travel to T |----------------------------|
+        elseif Label == "Travel to T"
+            then
+            print ("Traveling to "..City_T_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_T_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to T")
+
+            Walker.Start()
+------------> F ~--------------| Travel to V |----------------------------|
+        elseif Label == "Travel to V"
+            then
+            print ("Traveling to "..City_V_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to V")
+
+            Walker.Start()
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to A_2 |--------------------------|
+        elseif Label == "Travel to A_2"
+            then
+            print ("Traveling to "..City_A_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_A_2, "yes"}, 300)
+
+            gotoLabel("CH T to A_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to V_2 |--------------------------|
+        elseif Label == "Travel to V_2"
+            then
+            print ("Traveling to "..City_V_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V_2, "yes"}, 300)
+
+            gotoLabel("CH T to V_2")
+
+            Walker.Start()
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to V_3 |--------------------------|
+        elseif Label == "Travel to V_3"
+            then
+            print ("Traveling to "..City_V_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V_3, "yes"}, 300)
+
+            gotoLabel("CH T to V_3")
+
+            Walker.Start()
+--_________________________________________________________________________--
+------------> F ~--------------| CH Travel to A |-------------------------|
+        elseif Label == "CH Travel to A"
+            then
+            print ("Checking Travel to "..City_A_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == A_X_Axis_1 and Self.Position().y == A_Y_Axis_1 and Self.Position().z == A_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_A_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to A")
+
+            else
+                print ("Travelled to "..City_A_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to T |-------------------------|
+        elseif Label == "CH Travel to T"
+            then
+            print ("Checking Travel to "..City_T_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == T_X_Axis_1 and Self.Position().y == T_Y_Axis_1 and Self.Position().z == T_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_T_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to T")
+
+            else
+                print ("Travelled to "..City_T_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to V |-------------------------|
+        elseif Label == "CH Travel to V"
+            then
+            print ("Checking Travel to "..City_V_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == V_X_Axis_1 and Self.Position().y == V_Y_Axis_1 and Self.Position().z == V_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_V_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to V")
+
+            else
+                print ("Travelled to "..City_V_1.." City Successfully")
+            end
+
+            Walker.Start()
+--_________________________________________________________________________--
+------------> F ~--------------| CH T to A_2    |-------------------------|
+        elseif Label == "CH T to A_2"
+            then
+            print ("Checking Travel to "..City_A_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == A_X_Axis_2 and Self.Position().y == A_Y_Axis_2 and Self.Position().z == A_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_A_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to A_2")
+
+            else
+                print ("Travelled to "..City_A_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to V_2    |-------------------------|
+        elseif Label == "CH T to V_2"
+            then
+            print ("Checking Travel to "..City_V_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == V_X_Axis_2 and Self.Position().y == V_Y_Axis_2 and Self.Position().z == V_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_V_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to V_2")
+
+            else
+                print ("Travelled to "..City_V_2.." City Successfully")
+            end
+
+            Walker.Start()
+--_________________________________________________________________________--
+------------> F ~--------------| CH T to V_3    |-------------------------|
+        elseif Label == "CH T to V_3"
+            then
+            print ("Checking Travel to "..City_V_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == V_X_Axis_3 and Self.Position().y == V_Y_Axis_3 and Self.Position().z == V_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_V_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to V_3")
+
+            else
+                print ("Travelled to "..City_V_3.." City Successfully")
+            end
+
+            Walker.Start()
+        end
+    end
+<<<FILE_END>>>

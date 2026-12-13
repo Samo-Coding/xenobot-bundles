@@ -1,0 +1,3464 @@
+<<<FILE_START>>>
+PATH: Scripts\Netherworld\06- Traveling.lua
+SIZE: 103442
+<<<CONTENT>>>
+--[[
+
+Travelling Modules:
+____________________||
+______________________________________________[ Variable ]_____________________________________________________________________________|
+Illustration:
+____________|
+
+City_Variable, Variable_X_Axis, Variable_Y_Axis, Variable_Z_Axis = "---------", 00000, 00000, 0      --~ { City Index By Letters }
+
+--~ A City Name, (X-Point), (Y-Point), (Z-Point) of stand point belong to NPC_Ship on City_Variable ]]
+
+
+--============================================[ A ]=================================|==================================================|
+City_A_1, A_X_Axis_1, A_Y_Axis_1, A_Z_Axis_1 = "Ankrahmun", 00000, 00000, 0         --~ { Ankrahmun, Ab'Dendriel }
+City_A_2, A_X_Axis_2, A_Y_Axis_2, A_Z_Axis_2 = "Ankrahmun", 00000, 00000, 0         --~ { Ankrahmun, Ab'Dendriel }
+City_A_3, A_X_Axis_3, A_Y_Axis_3, A_Z_Axis_3 = "Ankrahmun", 00000, 00000, 0         --~ { Ankrahmun, Ab'Dendriel }
+--=====================================================================================================================================|
+
+
+--============================================[ B ]=================================|==================================================|
+City_B_1, B_X_Axis_1, B_Y_Axis_1, B_Z_Axis_1 = "Banuta", 00000, 00000, 0            --~ { Banuta }
+City_B_2, B_X_Axis_2, B_Y_Axis_2, B_Z_Axis_2 = "Banuta", 00000, 00000, 0            --~ { Banuta }
+City_B_3, B_X_Axis_3, B_Y_Axis_3, B_Z_Axis_3 = "Banuta", 00000, 00000, 0            --~ { Banuta }
+--=====================================================================================================================================|
+
+
+--============================================[ C ]=================================|==================================================|
+City_C_1, C_X_Axis_1, C_Y_Axis_1, C_Z_Axis_1 = "Carlin", 00000, 00000, 0            --~ { Carlin, Cormaya, Calassa, Chor, Centre }
+City_C_2, C_X_Axis_2, C_Y_Axis_2, C_Z_Axis_2 = "Carlin", 00000, 00000, 0            --~ { Carlin, Cormaya, Calassa, Chor, Centre }
+City_C_3, C_X_Axis_3, C_Y_Axis_3, C_Z_Axis_3 = "Carlin", 00000, 00000, 0            --~ { Carlin, Cormaya, Calassa, Chor, Centre }
+--=====================================================================================================================================|
+
+
+--============================================[ D ]=================================|==================================================|
+City_D_1, D_X_Axis_1, D_Y_Axis_1, D_Z_Axis_1 = "Darashia", 00000, 00000, 0          --~ { Darashia, Darama }
+City_D_2, D_X_Axis_2, D_Y_Axis_2, D_Z_Axis_2 = "Darashia", 00000, 00000, 0          --~ { Darashia, Darama }
+City_D_3, D_X_Axis_3, D_Y_Axis_3, D_Z_Axis_3 = "Darashia", 00000, 00000, 0          --~ { Darashia, Darama }
+--=====================================================================================================================================|
+
+
+--============================================[ E ]=================================|==================================================|
+City_E_1, E_X_Axis_1, E_Y_Axis_1, E_Z_Axis_1 = "Edron", 00000, 00000, 0             --~ { Edron, Eremo, East }
+City_E_2, E_X_Axis_2, E_Y_Axis_2, E_Z_Axis_2 = "Edron", 00000, 00000, 0             --~ { Edron, Eremo, East }
+City_E_3, E_X_Axis_3, E_Y_Axis_3, E_Z_Axis_3 = "Edron", 00000, 00000, 0             --~ { Edron, Eremo, East }
+--=====================================================================================================================================|
+
+
+--============================================[ F ]=================================|==================================================|
+City_F_1, F_X_Axis_1, F_Y_Axis_1, F_Z_Axis_1 = "Farmine", 00000, 00000, 0           --~ { Farmine, Fenrock, Fibula, Folda, Femur Hills }
+City_F_2, F_X_Axis_2, F_Y_Axis_2, F_Z_Axis_2 = "Farmine", 00000, 00000, 0           --~ { Farmine, Fenrock, Fibula, Folda, Femur Hills }
+City_F_3, F_X_Axis_3, F_Y_Axis_3, F_Z_Axis_3 = "Farmine", 00000, 00000, 0           --~ { Farmine, Fenrock, Fibula, Folda, Femur Hills }
+--=====================================================================================================================================|
+
+
+--============================================[ G ]=================================|==================================================|
+City_G_1, G_X_Axis_1, G_Y_Axis_1, G_Z_Axis_1 = "Goroma", 00000, 00000, 0            --~ { Goroma, Gray Island }
+City_G_2, G_X_Axis_2, G_Y_Axis_2, G_Z_Axis_2 = "Goroma", 00000, 00000, 0            --~ { Goroma, Gray Island }
+City_G_3, G_X_Axis_3, G_Y_Axis_3, G_Z_Axis_3 = "Goroma", 00000, 00000, 0            --~ { Goroma, Gray Island }
+--=====================================================================================================================================|
+
+
+--============================================[ H ]=================================|==================================================|
+City_H_1, H_X_Axis_1, H_Y_Axis_1, H_Z_Axis_1 = "Helheim", 00000, 00000, 0           --~ { Helheim }
+City_H_2, H_X_Axis_2, H_Y_Axis_2, H_Z_Axis_2 = "Helheim", 00000, 00000, 0           --~ { Helheim }
+City_H_3, H_X_Axis_3, H_Y_Axis_3, H_Z_Axis_3 = "Helheim", 00000, 00000, 0           --~ { Helheim }
+--=====================================================================================================================================|
+
+
+--============================================[ I ]=================================|==================================================|
+City_I_1, I_X_Axis_1, I_Y_Axis_1, I_Z_Axis_1 = "Isle of the Kings", 00000, 00000, 0 --~ { Isle of the Kings, Island of Destiny, Issavi }
+City_I_2, I_X_Axis_2, I_Y_Axis_2, I_Z_Axis_2 = "Isle of the Kings", 00000, 00000, 0 --~ { Isle of the Kings, Island of Destiny, Issavi }
+City_I_3, I_X_Axis_3, I_Y_Axis_3, I_Z_Axis_3 = "Isle of the Kings", 00000, 00000, 0 --~ { Isle of the Kings, Island of Destiny, Issavi }
+--=====================================================================================================================================|
+
+
+--============================================[ J ]=================================|==================================================|
+City_J_1, J_X_Axis_1, J_Y_Axis_1, J_Z_Axis_1 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_J_2, J_X_Axis_2, J_Y_Axis_2, J_Z_Axis_2 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_J_3, J_X_Axis_3, J_Y_Axis_3, J_Z_Axis_3 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+--=====================================================================================================================================|
+
+
+--============================================[ K ]=================================|==================================================|
+City_K_1, K_X_Axis_1, K_Y_Axis_1, K_Z_Axis_1 = "Krailos", 00000, 00000, 0           --~ { Krailos, Kazordoon }
+City_K_2, K_X_Axis_2, K_Y_Axis_2, K_Z_Axis_2 = "Krailos", 00000, 00000, 0           --~ { Krailos, Kazordoon }
+City_K_3, K_X_Axis_3, K_Y_Axis_3, K_Z_Axis_3 = "Krailos", 00000, 00000, 0           --~ { Krailos, Kazordoon }
+--=====================================================================================================================================|
+
+
+--============================================[ L ]=================================|==================================================|
+City_L_1, L_X_Axis_1, L_Y_Axis_1, L_Z_Axis_1 = "Liberty Bay", 00000, 00000, 0       --~ { Liberty Bay }
+City_L_2, L_X_Axis_2, L_Y_Axis_2, L_Z_Axis_2 = "Liberty Bay", 00000, 00000, 0       --~ { Liberty Bay }
+City_L_3, L_X_Axis_3, L_Y_Axis_3, L_Z_Axis_3 = "Liberty Bay", 00000, 00000, 0       --~ { Liberty Bay }
+--=====================================================================================================================================|
+
+
+--============================================[ M ]=================================|==================================================|
+City_M_1, M_X_Axis_1, M_Y_Axis_1, M_Z_Axis_1 = "Mistrock", 00000, 00000, 0          --~ { Mistrock, Meriana, Meluna }
+City_M_2, M_X_Axis_2, M_Y_Axis_2, M_Z_Axis_2 = "Mistrock", 00000, 00000, 0          --~ { Mistrock, Meriana, Meluna }
+City_M_3, M_X_Axis_3, M_Y_Axis_3, M_Z_Axis_3 = "Mistrock", 00000, 00000, 0          --~ { Mistrock, Meriana, Meluna }
+--=====================================================================================================================================|
+
+
+--============================================[ N ]=================================|==================================================|
+City_N_1, N_X_Axis_1, N_Y_Axis_1, N_Z_Axis_1 = "Nargor", 00000, 00000, 0            --~ { Nargor, Nibelor }
+City_N_2, N_X_Axis_2, N_Y_Axis_2, N_Z_Axis_2 = "Nargor", 00000, 00000, 0            --~ { Nargor, Nibelor }
+City_N_3, N_X_Axis_3, N_Y_Axis_3, N_Z_Axis_3 = "Nargor", 00000, 00000, 0            --~ { Nargor, Nibelor }
+--=====================================================================================================================================|
+
+
+--============================================[ O ]=================================|==================================================|
+City_O_1, O_X_Axis_1, O_Y_Axis_1, O_Z_Axis_1 = "Oramond", 00000, 00000, 0           --~ { Oramond, Okolnir }
+City_O_2, O_X_Axis_2, O_Y_Axis_2, O_Z_Axis_2 = "Oramond", 00000, 00000, 0           --~ { Oramond, Okolnir }
+City_O_3, O_X_Axis_3, O_Y_Axis_3, O_Z_Axis_3 = "Oramond", 00000, 00000, 0           --~ { Oramond, Okolnir }
+--=====================================================================================================================================|
+
+
+--============================================[ P ]=================================|==================================================|
+City_P_1, P_X_Axis_1, P_Y_Axis_1, P_Z_Axis_1 = "Port Hope", 00000, 00000, 0         --~ { Port Hope, Peg Leg, Passage }
+City_P_2, P_X_Axis_2, P_Y_Axis_2, P_Z_Axis_2 = "Port Hope", 00000, 00000, 0         --~ { Port Hope, Peg Leg, Passage }
+City_P_3, P_X_Axis_3, P_Y_Axis_3, P_Z_Axis_3 = "Port Hope", 00000, 00000, 0         --~ { Port Hope, Peg Leg, Passage }
+--=====================================================================================================================================|
+
+
+--============================================[ Q ]=================================|==================================================|
+City_Q_1, Q_X_Axis_1, Q_Y_Axis_1, Q_Z_Axis_1 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_Q_2, Q_X_Axis_2, Q_Y_Axis_2, Q_Z_Axis_2 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_Q_3, Q_X_Axis_3, Q_Y_Axis_3, Q_Z_Axis_3 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+--=====================================================================================================================================|
+
+
+--============================================[ R ]=================================|==================================================|
+City_R_1, R_X_Axis_1, R_Y_Axis_1, R_Z_Axis_1 = "Roshamuul", 00000, 00000, 0         --~ { Roshamuul, Raider Camp }
+City_R_2, R_X_Axis_2, R_Y_Axis_2, R_Z_Axis_2 = "Roshamuul", 00000, 00000, 0         --~ { Roshamuul, Raider Camp }
+City_R_3, R_X_Axis_3, R_Y_Axis_3, R_Z_Axis_3 = "Roshamuul", 00000, 00000, 0         --~ { Roshamuul, Raider Camp }
+--=====================================================================================================================================|
+
+
+--============================================[ S ]=================================|==================================================|
+City_S_1, S_X_Axis_1, S_Y_Axis_1, S_Z_Axis_1 = "Svargrond", 00000, 00000, 0         --~ { Svargrond, Senja }
+City_S_2, S_X_Axis_2, S_Y_Axis_2, S_Z_Axis_2 = "Svargrond", 00000, 00000, 0         --~ { Svargrond, Senja }
+City_S_3, S_X_Axis_3, S_Y_Axis_3, S_Z_Axis_3 = "Svargrond", 00000, 00000, 0         --~ { Svargrond, Senja }
+--=====================================================================================================================================|
+
+
+--============================================[ T ]=================================|==================================================|
+City_T_1, T_X_Axis_1, T_Y_Axis_1, T_Z_Axis_1 = "Thais", 00000, 00000, 0             --~ { Thais, Tibia, Tyrsung, Transport }
+City_T_2, T_X_Axis_2, T_Y_Axis_2, T_Z_Axis_2 = "Thais", 00000, 00000, 0             --~ { Thais, Tibia, Tyrsung, Transport }
+City_T_3, T_X_Axis_3, T_Y_Axis_3, T_Z_Axis_3 = "Thais", 00000, 00000, 0             --~ { Thais, Tibia, Tyrsung, Transport }
+--=====================================================================================================================================|
+
+
+--============================================[ U ]=================================|==================================================|
+City_U_1, U_X_Axis_1, U_Y_Axis_1, U_Z_Axis_1 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_U_2, U_X_Axis_2, U_Y_Axis_2, U_Z_Axis_2 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_U_3, U_X_Axis_3, U_Y_Axis_3, U_Z_Axis_3 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+--=====================================================================================================================================|
+
+
+--============================================[ V ]=================================|==================================================|
+City_V_1, V_X_Axis_1, V_Y_Axis_1, V_Z_Axis_1 = "Venore", 00000, 00000, 0            --~ { Venore, Vengoth, Vega }
+City_V_2, V_X_Axis_2, V_Y_Axis_2, V_Z_Axis_2 = "Venore", 00000, 00000, 0            --~ { Venore, Vengoth, Vega }
+City_V_3, V_X_Axis_3, V_Y_Axis_3, V_Z_Axis_3 = "Venore", 00000, 00000, 0            --~ { Venore, Vengoth, Vega }
+--=====================================================================================================================================|
+
+
+--============================================[ W ]=================================|==================================================|
+City_W_1, W_X_Axis_1, W_Y_Axis_1, W_Z_Axis_1 = "West", 00000, 00000, 0              --~ { West }
+City_W_2, W_X_Axis_2, W_Y_Axis_2, W_Z_Axis_2 = "West", 00000, 00000, 0              --~ { West }
+City_W_3, W_X_Axis_3, W_Y_Axis_3, W_Z_Axis_3 = "West", 00000, 00000, 0              --~ { West }
+--=====================================================================================================================================|
+
+
+--============================================[ X ]=================================|==================================================|
+City_X_1, X_X_Axis_1, X_Y_Axis_1, X_Z_Axis_1 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_X_2, X_X_Axis_2, X_Y_Axis_2, X_Z_Axis_2 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_X_3, X_X_Axis_3, X_Y_Axis_3, X_Z_Axis_3 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+--=====================================================================================================================================|
+
+
+--============================================[ Y ]=================================|==================================================|
+City_Y_1, Y_X_Axis_1, Y_Y_Axis_1, Y_Z_Axis_1 = "Yalahar", 00000, 00000, 0           --~ { Yalahar }
+City_Y_2, Y_X_Axis_2, Y_Y_Axis_2, Y_Z_Axis_2 = "Yalahar", 00000, 00000, 0           --~ { Yalahar }
+City_Y_3, Y_X_Axis_3, Y_Y_Axis_3, Y_Z_Axis_3 = "Yalahar", 00000, 00000, 0           --~ { Yalahar }
+--=====================================================================================================================================|
+
+
+--============================================[ Z ]=================================|==================================================|
+City_Z_1, Z_X_Axis_1, Z_Y_Axis_1, Z_Z_Axis_1 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_Z_2, Z_X_Axis_2, Z_Y_Axis_2, Z_Z_Axis_2 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+City_Z_3, Z_X_Axis_3, Z_Y_Axis_3, Z_Z_Axis_3 = "---------", 00000, 00000, 0         --~ An Additional City Name ( Undefined )
+--=====================================================================================================================================|
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to A |----------------------------|
+    if Label == "Travel to A"
+        then
+        print ("Traveling to "..City_A_1.." City ..")
+
+        Walker.Stop()
+
+        Self.SayToNpc ({"hi",City_A_1, "yes"}, 300)
+
+        gotoLabel("CH Travel to A")
+
+        Walker.Start()
+------------> F ~--------------| Travel to B |----------------------------|
+        elseif Label == "Travel to B"
+            then
+            print ("Traveling to "..City_B_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_B_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to B")
+
+            Walker.Start()
+------------> F ~--------------| Travel to C |----------------------------|
+        elseif Label == "Travel to C"
+            then
+            print ("Traveling to "..City_C_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_C_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to C")
+
+            Walker.Start()
+------------> F ~--------------| Travel to D |----------------------------|
+        elseif Label == "Travel to D"
+            then
+            print ("Traveling to "..City_D_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_D_1, "yes", "yes"}, 300)
+
+            gotoLabel("CH Travel to D")
+
+            Walker.Start()
+------------> F ~--------------| Travel to E |----------------------------|
+        elseif Label == "Travel to E"
+            then
+            print ("Traveling to "..City_E_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_E_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to E")
+
+            Walker.Start()
+------------> F ~--------------| Travel to F |----------------------------|
+        elseif Label == "Travel to F"
+            then
+            print ("Traveling to "..City_F_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_F_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to F")
+
+            Walker.Start()
+------------> F ~--------------| Travel to G |----------------------------|
+        elseif Label == "Travel to G"
+            then
+            print ("Traveling to "..City_G_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_G_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to G")
+
+            Walker.Start()
+------------> F ~--------------| Travel to H |----------------------------|
+        elseif Label == "Travel to H"
+            then
+            print ("Traveling to "..City_H_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_H_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to H")
+
+            Walker.Start()
+------------> F ~--------------| Travel to I |----------------------------|
+        elseif Label == "Travel to I"
+            then
+            print ("Traveling to "..City_I_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_I_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to I")
+
+            Walker.Start()
+------------> F ~--------------| Travel to J |----------------------------|
+        elseif Label == "Travel to J"
+            then
+            print ("Traveling to "..City_J_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_J_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to J")
+
+            Walker.Start()
+------------> F ~--------------| Travel to K |----------------------------|
+        elseif Label == "Travel to K"
+            then
+            print ("Traveling to "..City_K_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_K_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to K")
+
+            Walker.Start()
+------------> F ~--------------| Travel to L |----------------------------|
+        elseif Label == "Travel to L"
+            then
+            print ("Traveling to "..City_L_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_L_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to L")
+
+            Walker.Start()
+------------> F ~--------------| Travel to M |----------------------------|
+        elseif Label == "Travel to M"
+            then
+            print ("Traveling to "..City_M_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_M_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to M")
+
+            Walker.Start()
+------------> F ~--------------| Travel to N |----------------------------|
+        elseif Label == "Travel to N"
+        	then
+        	print ("Traveling to "..City_N_1.." City ..")
+
+        	Walker.Stop()
+
+        	Self.SayToNpc ({"hi",City_N_1, "yes"}, 300)
+
+        	gotoLabel("CH Travel to N")
+
+        	Walker.Start()
+------------> F ~--------------| Travel to O |----------------------------|
+        elseif Label == "Travel to O"
+            then
+            print ("Traveling to "..City_O_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_O_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to O")
+
+            Walker.Start()
+------------> F ~--------------| Travel to P |----------------------------|
+        elseif Label == "Travel to P"
+            then
+            print ("Traveling to "..City_P_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_P_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to P")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Q |----------------------------|
+        elseif Label == "Travel to Q"
+            then
+            print ("Traveling to "..City_Q_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Q_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to Q")
+
+            Walker.Start()
+------------> F ~--------------| Travel to R |----------------------------|
+        elseif Label == "Travel to R"
+            then
+            print ("Traveling to "..City_R_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_R_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to R")
+
+            Walker.Start()
+------------> F ~--------------| Travel to S |----------------------------|
+        elseif Label == "Travel to S"
+            then
+            print ("Traveling to "..City_S_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_S_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to S")
+
+            Walker.Start()
+------------> F ~--------------| Travel to T |----------------------------|
+        elseif Label == "Travel to T"
+            then
+            print ("Traveling to "..City_T_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_T_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to T")
+
+            Walker.Start()
+------------> F ~--------------| Travel to U |----------------------------|
+        elseif Label == "Travel to U"
+            then
+            print ("Traveling to "..City_U_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_U_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to U")
+
+            Walker.Start()
+------------> F ~--------------| Travel to V |----------------------------|
+        elseif Label == "Travel to V"
+            then
+            print ("Traveling to "..City_V_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to V")
+
+            Walker.Start()
+------------> F ~--------------| Travel to W |----------------------------|
+        elseif Label == "Travel to W"
+            then
+            print ("Traveling to "..City_W_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_W_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to W")
+
+            Walker.Start()
+------------> F ~--------------| Travel to X |----------------------------|
+        elseif Label == "Travel to X"
+            then
+            print ("Traveling to "..City_X_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_X_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to X")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Y |----------------------------|
+        elseif Label == "Travel to Y"
+            then
+            print ("Traveling to "..City_Y_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Y_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to Y")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Z |----------------------------|
+        elseif Label == "Travel to Z"
+            then
+            print ("Traveling to "..City_Z_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Z_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to Z")
+
+            Walker.Start()
+
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to A_2 |--------------------------|
+        elseif Label == "Travel to A_2"
+            then
+            print ("Traveling to "..City_A_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_A_2, "yes"}, 300)
+
+            gotoLabel("CH T to A_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to B_2 |--------------------------|
+        elseif Label == "Travel to B_2"
+            then
+            print ("Traveling to "..City_B_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_B_2, "yes"}, 300)
+
+            gotoLabel("CH T to B_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to C_2 |--------------------------|
+        elseif Label == "Travel to C_2"
+            then
+            print ("Traveling to "..City_C_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_C_2, "yes"}, 300)
+
+            gotoLabel("CH T to C_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to D_2 |--------------------------|
+        elseif Label == "Travel to D_2"
+            then
+            print ("Traveling to "..City_D_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_D_2, "yes", "yes"}, 300)
+
+            gotoLabel("CH T to D_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to E_2 |--------------------------|
+        elseif Label == "Travel to E_2"
+            then
+            print ("Traveling to "..City_E_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_E_2, "yes"}, 300)
+
+            gotoLabel("CH T to E_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to F_2 |--------------------------|
+        elseif Label == "Travel to F_2"
+            then
+            print ("Traveling to "..City_F_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_F_2, "yes"}, 300)
+
+            gotoLabel("CH T to F_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to G_2 |--------------------------|
+        elseif Label == "Travel to G_2"
+            then
+            print ("Traveling to "..City_G_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_G_2, "yes"}, 300)
+
+            gotoLabel("CH T to G_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to H_2 |--------------------------|
+        elseif Label == "Travel to H_2"
+            then
+            print ("Traveling to "..City_H_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_H_2, "yes"}, 300)
+
+            gotoLabel("CH T to H_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to I_2 |--------------------------|
+        elseif Label == "Travel to I_2"
+            then
+            print ("Traveling to "..City_I_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_I_2, "yes"}, 300)
+
+            gotoLabel("CH T to I_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to J_2 |--------------------------|
+        elseif Label == "Travel to J_2"
+            then
+            print ("Traveling to "..City_J_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_J_2, "yes"}, 300)
+
+            gotoLabel("CH T to J_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to K_2 |--------------------------|
+        elseif Label == "Travel to K_2"
+            then
+            print ("Traveling to "..City_K_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_K_2, "yes"}, 300)
+
+            gotoLabel("CH T to K_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to L_2 |--------------------------|
+        elseif Label == "Travel to L_2"
+            then
+            print ("Traveling to "..City_L_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_L_2, "yes"}, 300)
+
+            gotoLabel("CH T to L_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to M_2 |--------------------------|
+        elseif Label == "Travel to M_2"
+            then
+            print ("Traveling to "..City_M_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_M_2, "yes"}, 300)
+
+            gotoLabel("CH T to M_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to N_2 |--------------------------|
+        elseif Label == "Travel to N_2"
+            then
+            print ("Traveling to "..City_N_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_N_2, "yes"}, 300)
+
+            gotoLabel("CH T to N_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to O_2 |--------------------------|
+        elseif Label == "Travel to O_2"
+            then
+            print ("Traveling to "..City_O_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_O_2, "yes"}, 300)
+
+            gotoLabel("CH T to O_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to P_2 |--------------------------|
+        elseif Label == "Travel to P_2"
+            then
+            print ("Traveling to "..City_P_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_P_2, "yes"}, 300)
+
+            gotoLabel("CH T to P_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Q_2 |--------------------------|
+        elseif Label == "Travel to Q_2"
+            then
+            print ("Traveling to "..City_Q_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Q_2, "yes"}, 300)
+
+            gotoLabel("CH T to Q_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to R_2 |--------------------------|
+        elseif Label == "Travel to R_2"
+            then
+            print ("Traveling to "..City_R_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_R_2, "yes"}, 300)
+
+            gotoLabel("CH T to R_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to S_2 |--------------------------|
+        elseif Label == "Travel to S_2"
+            then
+            print ("Traveling to "..City_S_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_S_2, "yes"}, 300)
+
+            gotoLabel("CH T to S_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to T_2 |--------------------------|
+        elseif Label == "Travel to T_2"
+            then
+            print ("Traveling to "..City_T_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_T_2, "yes"}, 300)
+
+            gotoLabel("CH T to T_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to U_2 |--------------------------|
+        elseif Label == "Travel to U_2"
+            then
+            print ("Traveling to "..City_U_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_U_2, "yes"}, 300)
+
+            gotoLabel("CH T to U_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to V_2 |--------------------------|
+        elseif Label == "Travel to V_2"
+            then
+            print ("Traveling to "..City_V_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V_2, "yes"}, 300)
+
+            gotoLabel("CH T to V_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to W_2 |--------------------------|
+        elseif Label == "Travel to W_2"
+            then
+            print ("Traveling to "..City_W_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_W_2, "yes"}, 300)
+
+            gotoLabel("CH T to W_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to X_2 |--------------------------|
+        elseif Label == "Travel to X_2"
+            then
+            print ("Traveling to "..City_X_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_X_2, "yes"}, 300)
+
+            gotoLabel("CH T to X_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Y_2 |--------------------------|
+        elseif Label == "Travel to Y_2"
+            then
+            print ("Traveling to "..City_Y_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Y_2, "yes"}, 300)
+
+            gotoLabel("CH T to Y_2")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Z_2 |--------------------------|
+        elseif Label == "Travel to Z_2"
+            then
+            print ("Traveling to "..City_Z_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Z_2, "yes"}, 300)
+
+            gotoLabel("CH T to Z_2")
+
+            Walker.Start()
+
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to A_3 |--------------------------|
+        elseif Label == "Travel to A_3"
+            then
+            print ("Traveling to "..City_A_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_A_3, "yes"}, 300)
+
+            gotoLabel("CH T to A_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to B_3 |--------------------------|
+        elseif Label == "Travel to B_3"
+            then
+            print ("Traveling to "..City_B_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_B_3, "yes"}, 300)
+
+            gotoLabel("CH T to B_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to C_3 |--------------------------|
+        elseif Label == "Travel to C_3"
+            then
+            print ("Traveling to "..City_C_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_C_3, "yes"}, 300)
+
+            gotoLabel("CH T to C_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to D_3 |--------------------------|
+        elseif Label == "Travel to D_3"
+            then
+            print ("Traveling to "..City_D_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_D_3, "yes", "yes"}, 300)
+
+            gotoLabel("CH T to D_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to E_3 |--------------------------|
+        elseif Label == "Travel to E_3"
+            then
+            print ("Traveling to "..City_E_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_E_3, "yes"}, 300)
+
+            gotoLabel("CH T to E_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to F_3 |--------------------------|
+        elseif Label == "Travel to F_3"
+            then
+            print ("Traveling to "..City_F_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_F_3, "yes"}, 300)
+
+            gotoLabel("CH T to F_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to G_3 |--------------------------|
+        elseif Label == "Travel to G_3"
+            then
+            print ("Traveling to "..City_G_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_G_3, "yes"}, 300)
+
+            gotoLabel("CH T to G_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to H_3 |--------------------------|
+        elseif Label == "Travel to H_3"
+            then
+            print ("Traveling to "..City_H_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_H_3, "yes"}, 300)
+
+            gotoLabel("CH T to H_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to I_3 |--------------------------|
+        elseif Label == "Travel to I_3"
+            then
+            print ("Traveling to "..City_I_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_I_3, "yes"}, 300)
+
+            gotoLabel("CH T to I_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to J_3 |--------------------------|
+        elseif Label == "Travel to J_3"
+            then
+            print ("Traveling to "..City_J_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_J_3, "yes"}, 300)
+
+            gotoLabel("CH T to J_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to K_3 |--------------------------|
+        elseif Label == "Travel to K_3"
+            then
+            print ("Traveling to "..City_K_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_K_3, "yes"}, 300)
+
+            gotoLabel("CH T to K_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to L_3 |--------------------------|
+        elseif Label == "Travel to L_3"
+            then
+            print ("Traveling to "..City_L_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_L_3, "yes"}, 300)
+
+            gotoLabel("CH T to L_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to M_3 |--------------------------|
+        elseif Label == "Travel to M_3"
+            then
+            print ("Traveling to "..City_M_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_M_3, "yes"}, 300)
+
+            gotoLabel("CH T to M_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to N_3 |--------------------------|
+        elseif Label == "Travel to N_3"
+            then
+            print ("Traveling to "..City_N_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_N_3, "yes"}, 300)
+
+            gotoLabel("CH T to N_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to O_3 |--------------------------|
+        elseif Label == "Travel to O_3"
+            then
+            print ("Traveling to "..City_O_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_O_3, "yes"}, 300)
+
+            gotoLabel("CH T to O_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to P_3 |--------------------------|
+        elseif Label == "Travel to P_3"
+            then
+            print ("Traveling to "..City_P_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_P_3, "yes"}, 300)
+
+            gotoLabel("CH T to P_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Q_3 |--------------------------|
+        elseif Label == "Travel to Q_3"
+            then
+            print ("Traveling to "..City_Q_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Q_3, "yes"}, 300)
+
+            gotoLabel("CH T to Q_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to R_3 |--------------------------|
+        elseif Label == "Travel to R_3"
+            then
+            print ("Traveling to "..City_R_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_R_3, "yes"}, 300)
+
+            gotoLabel("CH T to R_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to S_3 |--------------------------|
+        elseif Label == "Travel to S_3"
+            then
+            print ("Traveling to "..City_S_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_S_3, "yes"}, 300)
+
+            gotoLabel("CH T to S_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to T_3 |--------------------------|
+        elseif Label == "Travel to T_3"
+            then
+            print ("Traveling to "..City_T_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_T_3, "yes"}, 300)
+
+            gotoLabel("CH T to T_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to U_3 |--------------------------|
+        elseif Label == "Travel to U_3"
+            then
+            print ("Traveling to "..City_U_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_U_3, "yes"}, 300)
+
+            gotoLabel("CH T to U_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to V_3 |--------------------------|
+        elseif Label == "Travel to V_3"
+            then
+            print ("Traveling to "..City_V_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V_3, "yes"}, 300)
+
+            gotoLabel("CH T to V_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to W_3 |--------------------------|
+        elseif Label == "Travel to W_3"
+            then
+            print ("Traveling to "..City_W_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_W_3, "yes"}, 300)
+
+            gotoLabel("CH T to W_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to X_3 |--------------------------|
+        elseif Label == "Travel to X_3"
+            then
+            print ("Traveling to "..City_X_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_X_3, "yes"}, 300)
+
+            gotoLabel("CH T to X_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Y_3 |--------------------------|
+        elseif Label == "Travel to Y_3"
+            then
+            print ("Traveling to "..City_Y_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Y_3, "yes"}, 300)
+
+            gotoLabel("CH T to Y_3")
+
+            Walker.Start()
+------------> F ~--------------| Travel to Z_3 |--------------------------|
+        elseif Label == "Travel to Z_3"
+            then
+            print ("Traveling to "..City_Z_3.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Z_3, "yes"}, 300)
+
+            gotoLabel("CH T to Z_3")
+
+            Walker.Start()
+
+--_________________________________________________________________________--
+------------> F ~--------------| CH Travel to A |-------------------------|
+        elseif Label == "CH Travel to A"
+            then
+            print ("Checking Travel to "..City_A_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == A_X_Axis_1 and Self.Position().y == A_Y_Axis_1 and Self.Position().z == A_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_A_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to A")
+
+            else
+                print ("Travelled to "..City_A_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to B |-------------------------|
+        elseif Label == "CH Travel to B"
+            then
+            print ("Checking Travel to "..City_B_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == B_X_Axis_1 and Self.Position().y == B_Y_Axis_1 and Self.Position().z == B_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_B_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to B")
+
+            else
+                print ("Travelled to "..City_B_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to C |-------------------------|
+        elseif Label == "CH Travel to C"
+            then
+            print ("Checking Travel to "..City_C_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == C_X_Axis_1 and Self.Position().y == C_Y_Axis_1 and Self.Position().z == C_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_C_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to C")
+
+            else
+                print ("Travelled to "..City_C_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to D |-------------------------|
+        elseif Label == "CH Travel to D"
+            then
+            print ("Checking Travel to "..City_D_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == D_X_Axis_1 and Self.Position().y == D_Y_Axis_1 and Self.Position().z == D_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_D_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to D")
+
+            else
+                print ("Travelled to "..City_D_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to E |-------------------------|
+        elseif Label == "CH Travel to E"
+            then
+            print ("Checking Travel to "..City_E_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == E_X_Axis_1 and Self.Position().y == E_Y_Axis_1 and Self.Position().z == E_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_E_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to E")
+
+            else
+                print ("Travelled to "..City_E_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to F |-------------------------|
+        elseif Label == "CH Travel to F"
+            then
+            print ("Checking Travel to "..City_F_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == F_X_Axis_1 and Self.Position().y == F_Y_Axis_1 and Self.Position().z == F_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_F_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to F")
+
+            else
+                print ("Travelled to "..City_F_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to G |-------------------------|
+        elseif Label == "CH Travel to G"
+            then
+            print ("Checking Travel to "..City_G_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == G_X_Axis_1 and Self.Position().y == G_Y_Axis_1 and Self.Position().z == G_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_G_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to G")
+
+            else
+                print ("Travelled to "..City_G_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to H |-------------------------|
+        elseif Label == "CH Travel to H"
+            then
+            print ("Checking Travel to "..City_H_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == H_X_Axis_1 and Self.Position().y == H_Y_Axis_1 and Self.Position().z == H_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_H_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to H")
+
+            else
+                print ("Travelled to "..City_H_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to I |-------------------------|
+        elseif Label == "CH Travel to I"
+            then
+            print ("Checking Travel to "..City_I_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == I_X_Axis_1 and Self.Position().y == I_Y_Axis_1 and Self.Position().z == I_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_I_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to I")
+
+            else
+                print ("Travelled to "..City_I_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to J |-------------------------|
+        elseif Label == "CH Travel to J"
+            then
+            print ("Checking Travel to "..City_J_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == J_X_Axis_1 and Self.Position().y == J_Y_Axis_1 and Self.Position().z == J_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_J_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to J")
+
+            else
+                print ("Travelled to "..City_J_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to K |-------------------------|
+        elseif Label == "CH Travel to K"
+            then
+            print ("Checking Travel to "..City_K_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == K_X_Axis_1 and Self.Position().y == K_Y_Axis_1 and Self.Position().z == K_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_K_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to K")
+
+            else
+                print ("Travelled to "..City_K_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to L |-------------------------|
+        elseif Label == "CH Travel to L"
+            then
+            print ("Checking Travel to "..City_L_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == L_X_Axis_1 and Self.Position().y == L_Y_Axis_1 and Self.Position().z == L_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_L_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to L")
+
+            else
+                print ("Travelled to "..City_L_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to M |-------------------------|
+        elseif Label == "CH Travel to M"
+            then
+            print ("Checking Travel to "..City_M_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == M_X_Axis_1 and Self.Position().y == M_Y_Axis_1 and Self.Position().z == M_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_M_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to M")
+
+            else
+                print ("Travelled to "..City_M_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to N |-------------------------|
+        elseif Label == "CH Travel to N"
+            then
+            print ("Checking Travel to "..City_N_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == N_X_Axis_1 and Self.Position().y == N_Y_Axis_1 and Self.Position().z == N_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_N_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to N")
+
+            else
+                print ("Travelled to "..City_N_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to O |-------------------------|
+        elseif Label == "CH Travel to O"
+            then
+            print ("Checking Travel to "..City_O_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == O_X_Axis_1 and Self.Position().y == O_Y_Axis_1 and Self.Position().z == O_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_O_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to O")
+            else
+                print ("Travelled to "..City_O_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to P |-------------------------|
+        elseif Label == "CH Travel to P"
+            then
+            print ("Checking Travel to "..City_P_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == P_X_Axis_1 and Self.Position().y == P_Y_Axis_1 and Self.Position().z == P_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_P_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to P")
+
+            else
+                print ("Travelled to "..City_P_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to Q |-------------------------|
+        elseif Label == "CH Travel to Q"
+            then
+            print ("Checking Travel to "..City_Q_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Q_X_Axis_1 and Self.Position().y == Q_Y_Axis_1 and Self.Position().z == Q_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_Q_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Q")
+
+            else
+                print ("Travelled to "..City_Q_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to R |-------------------------|
+        elseif Label == "CH Travel to R"
+            then
+            print ("Checking Travel to "..City_R_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == R_X_Axis_1 and Self.Position().y == R_Y_Axis_1 and Self.Position().z == R_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_R_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to R")
+
+            else
+                print ("Travelled to "..City_R_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to S |-------------------------|
+        elseif Label == "CH Travel to S"
+            then
+            print ("Checking Travel to "..City_S_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == S_X_Axis_1 and Self.Position().y == S_Y_Axis_1 and Self.Position().z == S_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_S_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to S")
+
+            else
+                print ("Travelled to "..City_S_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to T |-------------------------|
+        elseif Label == "CH Travel to T"
+            then
+            print ("Checking Travel to "..City_T_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == T_X_Axis_1 and Self.Position().y == T_Y_Axis_1 and Self.Position().z == T_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_T_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to T")
+
+            else
+                print ("Travelled to "..City_T_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to U |-------------------------|
+        elseif Label == "CH Travel to U"
+            then
+            print ("Checking Travel to "..City_U_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == U_X_Axis_1 and Self.Position().y == U_Y_Axis_1 and Self.Position().z == U_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_U_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to U")
+
+            else
+                print ("Travelled to "..City_U_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to V |-------------------------|
+        elseif Label == "CH Travel to V"
+            then
+            print ("Checking Travel to "..City_V_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == V_X_Axis_1 and Self.Position().y == V_Y_Axis_1 and Self.Position().z == V_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_V_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to V")
+
+            else
+                print ("Travelled to "..City_V_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to W |-------------------------|
+        elseif Label == "CH Travel to W"
+            then
+            print ("Checking Travel to "..City_W_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == W_X_Axis_1 and Self.Position().y == W_Y_Axis_1 and Self.Position().z == W_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_W_1.." City ..")
+                wait (500)
+                gotoLabel ("Travel to W")
+
+            else
+                print ("Travelled to "..City_W_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to X |-------------------------|
+        elseif Label == "CH Travel to X"
+            then
+            print ("Checking Travel to "..City_X_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == X_X_Axis_1 and Self.Position().y == X_Y_Axis_1 and Self.Position().z == X_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_X_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to X")
+            else
+                print ("Travelled to "..City_X_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to Y |-------------------------|
+        elseif Label == "CH Travel to Y"
+            then
+            print ("Checking Travel to "..City_Y_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Y_X_Axis_1 and Self.Position().y == Y_Y_Axis_1 and Self.Position().z == Y_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_Y_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Y")
+
+            else
+                print ("Travelled to "..City_Y_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to Z |-------------------------|
+        elseif Label == "CH Travel to Z"
+            then
+            print ("Checking Travel to "..City_Z_1.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Z_X_Axis_1 and Self.Position().y == Z_Y_Axis_1 and Self.Position().z == Z_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_Z_1.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Z")
+
+            else
+                print ("Travelled to "..City_Z_1.." City Successfully")
+            end
+
+            Walker.Start()
+
+--_________________________________________________________________________--
+------------> F ~--------------| CH T to A_2    |-------------------------|
+        elseif Label == "CH T to A_2"
+            then
+            print ("Checking Travel to "..City_A_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == A_X_Axis_2 and Self.Position().y == A_Y_Axis_2 and Self.Position().z == A_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_A_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to A_2")
+
+            else
+                print ("Travelled to "..City_A_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to B_2    |-------------------------|
+        elseif Label == "CH T to B_2"
+            then
+            print ("Checking Travel to "..City_B_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == B_X_Axis_2 and Self.Position().y == B_Y_Axis_2 and Self.Position().z == B_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_B_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to B_2")
+
+            else
+                print ("Travelled to "..City_B_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to C_2    |-------------------------|
+        elseif Label == "CH T to C_2"
+            then
+            print ("Checking Travel to "..City_C_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == C_X_Axis_2 and Self.Position().y == C_Y_Axis_2 and Self.Position().z == C_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_C_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to C_2")
+
+            else
+                print ("Travelled to "..City_C_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to D_2    |-------------------------|
+        elseif Label == "CH T to D_2"
+            then
+            print ("Checking Travel to "..City_D_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == D_X_Axis_2 and Self.Position().y == D_Y_Axis_2 and Self.Position().z == D_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_D_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to D_2")
+
+            else
+                print ("Travelled to "..City_D_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to E_2    |-------------------------|
+        elseif Label == "CH T to E_2"
+            then
+            print ("Checking Travel to "..City_E_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == E_X_Axis_2 and Self.Position().y == E_Y_Axis_2 and Self.Position().z == E_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_E_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to E_2")
+
+            else
+                print ("Travelled to "..City_E_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to F_2    |-------------------------|
+        elseif Label == "CH T to F_2"
+            then
+            print ("Checking Travel to "..City_F_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == F_X_Axis_2 and Self.Position().y == F_Y_Axis_2 and Self.Position().z == F_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_F_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to F_2")
+
+            else
+                print ("Travelled to "..City_F_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to G_2    |-------------------------|
+        elseif Label == "CH T to G_2"
+            then
+            print ("Checking Travel to "..City_G_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == G_X_Axis_2 and Self.Position().y == G_Y_Axis_2 and Self.Position().z == G_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_G_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to G_2")
+
+            else
+                print ("Travelled to "..City_G_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to H_2    |-------------------------|
+        elseif Label == "CH T to H_2"
+            then
+            print ("Checking Travel to "..City_H_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == H_X_Axis_2 and Self.Position().y == H_Y_Axis_2 and Self.Position().z == H_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_H_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to H_2")
+
+            else
+                print ("Travelled to "..City_H_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to I_2    |-------------------------|
+        elseif Label == "CH T to I_2"
+            then
+            print ("Checking Travel to "..City_I_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == I_X_Axis_2 and Self.Position().y == I_Y_Axis_2 and Self.Position().z == I_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_I_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to I_2")
+
+            else
+                print ("Travelled to "..City_I_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to J_2    |-------------------------|
+        elseif Label == "CH T to J_2"
+            then
+            print ("Checking Travel to "..City_J_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == J_X_Axis_2 and Self.Position().y == J_Y_Axis_2 and Self.Position().z == J_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_J_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to J_2")
+
+            else
+                print ("Travelled to "..City_J_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to K_2    |-------------------------|
+        elseif Label == "CH T to K_2"
+            then
+            print ("Checking Travel to "..City_K_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == K_X_Axis_2 and Self.Position().y == K_Y_Axis_2 and Self.Position().z == K_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_K_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to K_2")
+
+            else
+                print ("Travelled to "..City_K_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to L_2    |-------------------------|
+        elseif Label == "CH T to L_2"
+            then
+            print ("Checking Travel to "..City_L_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == L_X_Axis_2 and Self.Position().y == L_Y_Axis_2 and Self.Position().z == L_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_L_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to L_2")
+
+            else
+                print ("Travelled to "..City_L_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to M_2    |-------------------------|
+        elseif Label == "CH T to M_2"
+            then
+            print ("Checking Travel to "..City_M_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == M_X_Axis_2 and Self.Position().y == M_Y_Axis_2 and Self.Position().z == M_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_M_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to M_2")
+
+            else
+                print ("Travelled to "..City_M_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to N_2    |-------------------------|
+        elseif Label == "CH T to N_2"
+            then
+            print ("Checking Travel to "..City_N_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == N_X_Axis_2 and Self.Position().y == N_Y_Axis_2 and Self.Position().z == N_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_N_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to N_2")
+
+            else
+                print ("Travelled to "..City_N_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to O_2    |-------------------------|
+        elseif Label == "CH T to O_2"
+            then
+            print ("Checking Travel to "..City_O_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == O_X_Axis_2 and Self.Position().y == O_Y_Axis_2 and Self.Position().z == O_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_O_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to O_2")
+
+            else
+                print ("Travelled to "..City_O_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to P_2    |-------------------------|
+        elseif Label == "CH T to P_2"
+            then
+            print ("Checking Travel to "..City_P_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == P_X_Axis_2 and Self.Position().y == P_Y_Axis_2 and Self.Position().z == P_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_P_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to P_2")
+
+            else
+                print ("Travelled to "..City_P_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to Q_2    |-------------------------|
+        elseif Label == "CH T to Q_2"
+            then
+            print ("Checking Travel to "..City_Q_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Q_X_Axis_2 and Self.Position().y == Q_Y_Axis_2 and Self.Position().z == Q_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_Q_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Q_2")
+
+            else
+                print ("Travelled to "..City_Q_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to R_2    |-------------------------|
+        elseif Label == "CH T to R_2"
+            then
+            print ("Checking Travel to "..City_R_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == R_X_Axis_2 and Self.Position().y == R_Y_Axis_2 and Self.Position().z == R_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_R_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to R_2")
+
+            else
+                print ("Travelled to "..City_R_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to S_2    |-------------------------|
+        elseif Label == "CH T to S_2"
+            then
+            print ("Checking Travel to "..City_S_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == S_X_Axis_2 and Self.Position().y == S_Y_Axis_2 and Self.Position().z == S_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_S_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to S_2")
+
+            else
+                print ("Travelled to "..City_S_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to T_2    |-------------------------|
+        elseif Label == "CH T to T_2"
+            then
+            print ("Checking Travel to "..City_T_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == T_X_Axis_2 and Self.Position().y == T_Y_Axis_2 and Self.Position().z == T_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_T_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to T_2")
+
+            else
+                print ("Travelled to "..City_T_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to U_2    |-------------------------|
+        elseif Label == "CH T to U_2"
+            then
+            print ("Checking Travel to "..City_U_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == U_X_Axis_2 and Self.Position().y == U_Y_Axis_2 and Self.Position().z == U_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_U_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to U_2")
+
+            else
+                print ("Travelled to "..City_U_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to V_2    |-------------------------|
+        elseif Label == "CH T to V_2"
+            then
+            print ("Checking Travel to "..City_V_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == V_X_Axis_2 and Self.Position().y == V_Y_Axis_2 and Self.Position().z == V_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_V_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to V_2")
+
+            else
+                print ("Travelled to "..City_V_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to W_2    |-------------------------|
+        elseif Label == "CH T to W_2"
+            then
+            print ("Checking Travel to "..City_W_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == W_X_Axis_2 and Self.Position().y == W_Y_Axis_2 and Self.Position().z == W_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_W_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to W_2")
+
+            else
+                print ("Travelled to "..City_W_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to X_2    |-------------------------|
+        elseif Label == "CH T to X_2"
+            then
+            print ("Checking Travel to "..City_X_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == X_X_Axis_2 and Self.Position().y == X_Y_Axis_2 and Self.Position().z == X_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_X_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to X_2")
+
+            else
+                print ("Travelled to "..City_X_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to Y_2    |-------------------------|
+        elseif Label == "CH T to Y_2"
+            then
+            print ("Checking Travel to "..City_Y_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Y_X_Axis_2 and Self.Position().y == Y_Y_Axis_2 and Self.Position().z == Y_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_Y_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Y_2")
+
+            else
+                print ("Travelled to "..City_Y_2.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to Z_2    |-------------------------|
+        elseif Label == "CH T to Z_2"
+            then
+            print ("Checking Travel to "..City_Z_2.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Z_X_Axis_2 and Self.Position().y == Z_Y_Axis_2 and Self.Position().z == Z_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_Z_2.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Z_2")
+
+            else
+                print ("Travelled to "..City_Z_2.." City Successfully")
+            end
+
+            Walker.Start()
+
+--_________________________________________________________________________--
+------------> F ~--------------| CH T to A_3    |-------------------------|
+        elseif Label == "CH T to A_3"
+            then
+            print ("Checking Travel to "..City_A_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == A_X_Axis_3 and Self.Position().y == A_Y_Axis_3 and Self.Position().z == A_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_A_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to A_3")
+
+            else
+                print ("Travelled to "..City_A_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to B_3    |-------------------------|
+        elseif Label == "CH T to B_3"
+            then
+            print ("Checking Travel to "..City_B_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == B_X_Axis_3 and Self.Position().y == B_Y_Axis_3 and Self.Position().z == B_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_B_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to B_3")
+
+            else
+                print ("Travelled to "..City_B_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to C_3    |-------------------------|
+        elseif Label == "CH T to C_3"
+            then
+            print ("Checking Travel to "..City_C_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == C_X_Axis_3 and Self.Position().y == C_Y_Axis_3 and Self.Position().z == C_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_C_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to C_3")
+
+            else
+                print ("Travelled to "..City_C_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to D_3    |-------------------------|
+        elseif Label == "CH T to D_3"
+            then
+            print ("Checking Travel to "..City_D_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == D_X_Axis_3 and Self.Position().y == D_Y_Axis_3 and Self.Position().z == D_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_D_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to D_3")
+
+            else
+                print ("Travelled to "..City_D_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to E_3    |-------------------------|
+        elseif Label == "CH T to E_3"
+            then
+            print ("Checking Travel to "..City_E_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == E_X_Axis_3 and Self.Position().y == E_Y_Axis_3 and Self.Position().z == E_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_E_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to E_3")
+
+            else
+                print ("Travelled to "..City_E_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to F_3    |-------------------------|
+        elseif Label == "CH T to F_3"
+            then
+            print ("Checking Travel to "..City_F_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == F_X_Axis_3 and Self.Position().y == F_Y_Axis_3 and Self.Position().z == F_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_F_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to F_3")
+
+            else
+                print ("Travelled to "..City_F_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to G_3    |-------------------------|
+        elseif Label == "CH T to G_3"
+            then
+            print ("Checking Travel to "..City_G_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == G_X_Axis_3 and Self.Position().y == G_Y_Axis_3 and Self.Position().z == G_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_G_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to G_3")
+
+            else
+                print ("Travelled to "..City_G_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to H_3    |-------------------------|
+        elseif Label == "CH T to H_3"
+            then
+            print ("Checking Travel to "..City_H_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == H_X_Axis_3 and Self.Position().y == H_Y_Axis_3 and Self.Position().z == H_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_H_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to H_3")
+
+            else
+                print ("Travelled to "..City_H_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to I_3    |-------------------------|
+        elseif Label == "CH T to I_3"
+            then
+            print ("Checking Travel to "..City_I_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == I_X_Axis_3 and Self.Position().y == I_Y_Axis_3 and Self.Position().z == I_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_I_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to I_3")
+
+            else
+                print ("Travelled to "..City_I_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to J_3    |-------------------------|
+        elseif Label == "CH T to J_3"
+            then
+            print ("Checking Travel to "..City_J_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == J_X_Axis_3 and Self.Position().y == J_Y_Axis_3 and Self.Position().z == J_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_J_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to J_3")
+
+            else
+                print ("Travelled to "..City_J_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to K_3    |-------------------------|
+        elseif Label == "CH T to K_3"
+            then
+            print ("Checking Travel to "..City_K_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == K_X_Axis_3 and Self.Position().y == K_Y_Axis_3 and Self.Position().z == K_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_K_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to K_3")
+
+            else
+                print ("Travelled to "..City_K_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to L_3    |-------------------------|
+        elseif Label == "CH T to L_3"
+            then
+            print ("Checking Travel to "..City_L_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == L_X_Axis_3 and Self.Position().y == L_Y_Axis_3 and Self.Position().z == L_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_L_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to L_3")
+
+            else
+                print ("Travelled to "..City_L_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to M_3    |-------------------------|
+        elseif Label == "CH T to M_3"
+            then
+            print ("Checking Travel to "..City_M_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == M_X_Axis_3 and Self.Position().y == M_Y_Axis_3 and Self.Position().z == M_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_M_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to M_3")
+
+            else
+                print ("Travelled to "..City_M_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to N_3    |-------------------------|
+        elseif Label == "CH T to N_3"
+            then
+            print ("Checking Travel to "..City_N_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == N_X_Axis_3 and Self.Position().y == N_Y_Axis_3 and Self.Position().z == N_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_N_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to N_3")
+
+            else
+                print ("Travelled to "..City_N_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to O_3    |-------------------------|
+        elseif Label == "CH T to O_3"
+            then
+            print ("Checking Travel to "..City_O_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == O_X_Axis_3 and Self.Position().y == O_Y_Axis_3 and Self.Position().z == O_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_O_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to O_3")
+
+            else
+                print ("Travelled to "..City_O_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to P_3    |-------------------------|
+        elseif Label == "CH T to P_3"
+            then
+            print ("Checking Travel to "..City_P_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == P_X_Axis_3 and Self.Position().y == P_Y_Axis_3 and Self.Position().z == P_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_P_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to P_3")
+
+            else
+                print ("Travelled to "..City_P_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to Q_3    |-------------------------|
+        elseif Label == "CH T to O_3"
+            then
+            print ("Checking Travel to "..City_O_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == O_X_Axis_3 and Self.Position().y == O_Y_Axis_3 and Self.Position().z == O_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_O_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to O_3")
+
+            else
+                print ("Travelled to "..City_O_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to R_3    |-------------------------|
+        elseif Label == "CH T to R_3"
+            then
+            print ("Checking Travel to "..City_R_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == R_X_Axis_3 and Self.Position().y == R_Y_Axis_3 and Self.Position().z == R_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_R_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to R_3")
+
+            else
+                print ("Travelled to "..City_R_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to S_3    |-------------------------|
+        elseif Label == "CH T to S_3"
+            then
+            print ("Checking Travel to "..City_S_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == S_X_Axis_3 and Self.Position().y == S_Y_Axis_3 and Self.Position().z == S_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_S_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to S_3")
+
+            else
+                print ("Travelled to "..City_S_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to T_3    |-------------------------|
+        elseif Label == "CH T to T_3"
+            then
+            print ("Checking Travel to "..City_T_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == T_X_Axis_3 and Self.Position().y == T_Y_Axis_3 and Self.Position().z == T_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_T_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to T_3")
+
+            else
+                print ("Travelled to "..City_T_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to U_3    |-------------------------|
+        elseif Label == "CH T to U_3"
+            then
+            print ("Checking Travel to "..City_U_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == U_X_Axis_3 and Self.Position().y == U_Y_Axis_3 and Self.Position().z == U_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_U_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to U_3")
+
+            else
+                print ("Travelled to "..City_U_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to V_3    |-------------------------|
+        elseif Label == "CH T to V_3"
+            then
+            print ("Checking Travel to "..City_V_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == V_X_Axis_3 and Self.Position().y == V_Y_Axis_3 and Self.Position().z == V_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_V_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to V_3")
+
+            else
+                print ("Travelled to "..City_V_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to W_3    |-------------------------|
+        elseif Label == "CH T to W_3"
+            then
+            print ("Checking Travel to "..City_W_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == W_X_Axis_3 and Self.Position().y == W_Y_Axis_3 and Self.Position().z == W_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_W_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to W_3")
+
+            else
+                print ("Travelled to "..City_W_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to X_3    |-------------------------|
+        elseif Label == "CH T to X_3"
+            then
+            print ("Checking Travel to "..City_X_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == X_X_Axis_3 and Self.Position().y == X_Y_Axis_3 and Self.Position().z == X_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_X_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to X_3")
+
+            else
+                print ("Travelled to "..City_X_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to Y_3    |-------------------------|
+        elseif Label == "CH T to Y_3"
+            then
+            print ("Checking Travel to "..City_Y_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Y_X_Axis_3 and Self.Position().y == Y_Y_Axis_3 and Self.Position().z == Y_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_Y_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Y_3")
+
+            else
+                print ("Travelled to "..City_Y_3.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH T to Z_3    |-------------------------|
+        elseif Label == "CH T to Z_3"
+            then
+            print ("Checking Travel to "..City_Z_3.." City ..")
+            wait (500)
+
+            if (Self.Position().x == Z_X_Axis_3 and Self.Position().y == Z_Y_Axis_3 and Self.Position().z == Z_Z_Axis_3)
+                then
+                print ("Failed to Travel to "..City_Z_3.." City ..")
+                wait (500)
+                
+                gotoLabel ("Travel to Z_3")
+
+            else
+                print ("Travelled to "..City_Z_3.." City Successfully")
+            end
+
+            Walker.Start()
+        end
+    end
+
+--[[
+__________________________________________________________________________________________________________________________|
+
+_--------------------------------------------------| Index Labels list |--------------------------------------------------|
+__________________________________________________________________________________________________________________________|
+
+Here is a list with available Labels that can be used in this LUA. :
+___________________________________________________________________|
+
+___________________
+Travel to A
+Travel to B
+Travel to C
+Travel to D
+Travel to E
+Travel to F
+Travel to G
+Travel to H
+Travel to I
+Travel to J
+Travel to K
+Travel to L
+Travel to M
+Travel to N
+Travel to O
+Travel to P
+Travel to Q
+Travel to R
+Travel to S
+Travel to T
+Travel to U
+Travel to V
+Travel to W
+Travel to X
+Travel to Y
+Travel to Z
+
+___________________
+Travel to A_2
+Travel to B_2
+Travel to C_2
+Travel to D_2
+Travel to E_2
+Travel to F_2
+Travel to G_2
+Travel to H_2
+Travel to I_2
+Travel to J_2
+Travel to K_2
+Travel to L_2
+Travel to M_2
+Travel to N_2
+Travel to O_2
+Travel to P_2
+Travel to Q_2
+Travel to R_2
+Travel to S_2
+Travel to T_2
+Travel to U_2
+Travel to V_2
+Travel to W_2
+Travel to X_2
+Travel to Y_2
+Travel to Z_2
+
+___________________
+Travel to A_3
+Travel to B_3
+Travel to C_3
+Travel to D_3
+Travel to E_3
+Travel to F_3
+Travel to G_3
+Travel to H_3
+Travel to I_3
+Travel to J_3
+Travel to K_3
+Travel to L_3
+Travel to M_3
+Travel to N_3
+Travel to O_3
+Travel to P_3
+Travel to Q_3
+Travel to R_3
+Travel to S_3
+Travel to T_3
+Travel to U_3
+Travel to V_3
+Travel to W_3
+Travel to X_3
+Travel to Y_3
+Travel to Z_3
+
+___________________
+CH Travel to A
+CH Travel to B
+CH Travel to C
+CH Travel to D
+CH Travel to E
+CH Travel to F
+CH Travel to G
+CH Travel to H
+CH Travel to I
+CH Travel to J
+CH Travel to K
+CH Travel to L
+CH Travel to M
+CH Travel to N
+CH Travel to O
+CH Travel to P
+CH Travel to Q
+CH Travel to R
+CH Travel to S
+CH Travel to T
+CH Travel to U
+CH Travel to V
+CH Travel to W
+CH Travel to X
+CH Travel to Y
+CH Travel to Z
+
+___________________
+CH T to A_2
+CH T to B_2
+CH T to C_2
+CH T to D_2
+CH T to E_2
+CH T to F_2
+CH T to G_2
+CH T to H_2
+CH T to I_2
+CH T to J_2
+CH T to K_2
+CH T to L_2
+CH T to M_2
+CH T to N_2
+CH T to O_2
+CH T to P_2
+CH T to Q_2
+CH T to R_2
+CH T to S_2
+CH T to T_2
+CH T to U_2
+CH T to V_2
+CH T to W_2
+CH T to X_2
+CH T to Y_2
+CH T to Z_2
+
+___________________
+CH T to A_3
+CH T to B_3
+CH T to C_3
+CH T to D_3
+CH T to E_3
+CH T to F_3
+CH T to G_3
+CH T to H_3
+CH T to I_3
+CH T to J_3
+CH T to K_3
+CH T to L_3
+CH T to M_3
+CH T to N_3
+CH T to O_3
+CH T to P_3
+CH T to Q_3
+CH T to R_3
+CH T to S_3
+CH T to T_3
+CH T to U_3
+CH T to V_3
+CH T to W_3
+CH T to X_3
+CH T to Y_3
+CH T to Z_3
+
+__________________________________________________________________________________________________________________________|
+
+Cities & Islands Names Reference Guide & Index:
+______________________________________________|
+
+
+___________________
+[A]
+----------
+Ankrahmun
+Ab'Dendriel
+
+___________________
+[B]
+----------
+Banuta
+
+___________________
+[C]
+----------
+Carlin
+Cormaya
+Calassa
+Centre
+Chor
+
+___________________
+[D]
+----------
+Darashia
+Darama
+
+___________________
+[E]
+----------
+Edron
+Eremo
+East
+
+___________________
+[F]
+----------
+Farmine
+Fenrock
+Fibula
+Folda
+Femur Hills
+
+___________________
+[G]
+----------
+Goroma
+Gray Island
+
+___________________
+[H]
+----------
+Helheim
+
+___________________
+[I]
+----------
+Isle of the Kings
+Island of Destiny
+Issavi
+
+___________________
+[K]
+----------
+Krailos
+Kazordoon
+
+___________________
+[L]
+----------
+Liberty Bay
+
+___________________
+[M]
+----------
+Mistrock
+Meriana
+Meluna
+
+___________________
+[N]
+----------
+Nargor
+Nibelor
+
+___________________
+[O]
+----------
+Oramond
+Okolnir
+
+___________________
+[P]
+----------
+Port Hope
+Peg Leg
+Passage
+
+___________________
+[R]
+----------
+Roshamuul
+Raider Camp
+
+___________________
+[S]
+----------
+Senja
+Svargrond
+
+___________________
+[T]
+----------
+Thais
+Tibia
+Tyrsung
+Transport
+
+___________________
+[V]
+----------
+Venore
+Vengoth
+Vega
+
+___________________
+[W]
+----------
+West
+
+___________________
+[Y]
+----------
+Yalahar
+
+
+______________________________________
+Reserved Unused Index:
+_____________________|
+
+ [J] - [Q] - [U] - [X] - [Z]
+
+
+______________________________________________________________|
+Modification Date :
+__________________|
+
+XenoBot DataBase Scripting..
+
+Editied on:
+-----------
+Sunday, April 4, 2021 6:30 PM
+
+Version_Code: 10.5 Parallel_ADVANCED Modulation.
+
+
+______________________________________________________________|
+Personal Contacts :
+__________________|
+
+Facebook : /Hassan.El3tar
+Twitter  : /HassanEl3tar
+Instagram: /Hassan.El3tar
+Google+  : +HassanEl3tar
+Linkedin : /in/HassanEl3tar
+
+WhatsApp : +2001092072254
+
+Yahoo    : Hassan.El3tar@yahoo.com
+Gmail    : Hassan.Al3tar@Gmail.com
+OutLook  : Hassan.El3tar@OutLook.com
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+_____________________:\>
+
+© 2016-2018 Hassan El3tar (Samoxx), ALL RIGHTS RESERVED,
+            FOR PERSONAL USE ONLY, NO OTHER PERMISSIONS GRANTED.
+
+--]]
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Netherworld\07- Loot Seller.lua
+SIZE: 12592
+<<<CONTENT>>>
+--[[
+
+Loot Seller:
+____________________]]
+--____________________________________________[ Index ]________________________________________________________________________________________]]
+
+local Items_List =
+{
+	Green_Djinn = {"Ancient Shield", "Black Shield", "Bonebreaker", "Dark Armor", "Dark Helmet", "Dragon Hammer", "Dreaded Cleaver", "Earth Knight Axe", "Energy Knight Axe", "Fiery Knight Axe", "Giant Sword", "Haunted Blade", "Icy Knight Axe", "Knight Armor", "Knight Axe", "Knight Legs", "Mystic Turban", "Onyx Flail", "Poison Dagger", "Scimitar", "Serpent Sword", "Skull Staff", "Strange Helmet", "Titan Axe", "Tower Shield", "Vampire Shield", "Warrior Helmet", "Hailstorm Rod", "Moonlight Rod", "Mysterious Fetish", "Necrotic Rod", "Northwind Rod", "Snakebite Rod", "Springsprout Rod", "Strange Talisman", "Terra Rod", "Underworld Rod"},
+    Blue_Djinn  = {"Magic Light Wand", "Orb", "Wand of Cosmic Energy", "Stealth Ring", "Wand of Decay", "Wand of Draconia", "Wand of Dragonbreath", "Wand of Inferno", "Wand of Starstorm", "Wand of Voodoo", "Wand of Vortex", "Angelic Axe", "Blue Robe", "Bonelord Shield", "Boots of Haste", "Broadsword", "Butcher's Axe", "Crown Armor", "Crown Helmet", "Crown Legs", "Crown Shield", "Crusader Helmet", "Dragon Lance", "Dragon Shield", "Earth Spike Sword", "Earth War Hammer", "Energy Spike Sword", "Energy War Hammer", "Fiery Spike Sword", "Fiery War Hammer", "Fire Axe", "Fire Sword", "Glorious Axe", "Guardian Shield", "Ice Rapier", "Icy Spike Sword", "Icy War Hammer", "Noble Armor", "Obsidian Lance", "Queen's Sceptre", "Royal Helmet", "Shadow Sceptre", "Spike Sword", "Thaian Sword", "War Hammer"},
+    Rashid      = {"Abyss Hammer", "Amber Staff", "Ancient Amulet", "Assassin Dagger", "Bandana", "Beastslayer Axe", "Beetle Necklace", "Berserker", "Blacksteel Sword", "Blessed Sceptre", "Bone Shield", "Bonelord Helmet", "Buckle", "Brutetamer's Staff", "Castle Shield", "Chaos Mace", "Coconut Shoes", "Composite Hornbow", "Cranial Basher", "Crocodile Boots", "Crystal Mace", "Crystal Necklace", "Crystal Ring", "Crystal Sword", "Crystalline Armor", "Daramanian Mace", "Daramanian Waraxe", "Dark Shield", "Death Ring", "Demon Shield", "Demonbone Amulet", "Demonrage Sword", "Devil Helmet", "Diamond Sceptre", "Doll", "Dragon Scale Mail", "Dragon Slayer", "Dragonbone Staff", "Dreaded Cleaver", "Earth Cranial Basher", "Earth Dragon Slayer", "Earth Heroic Axe", "Earth Mystic Blade", "Earth Relic Sword", "Earth War Axe", "Elvish Bow", "Emerald Bangle", "Energy Cranial Basher", "Energy Dragon Slayer", "Energy Heroic Axe", "Energy Mystic Blade", "Energy Relic Sword", "Energy War Axe", "Epee", "Fiery Cranial Basher", "Fiery Dragon Slayer", "Fiery Heroic Axe", "Fiery Mystic Blade", "Fiery Relic Sword", "Fiery War Axe", "Flower Dress", "Flower Wreath", "Fur Boots", "Furry Club", "Glacier Amulet", "Glacier Kilt", "Glacier Mask", "Glacier Robe", "Glacier Shoes", "Gold Ring", "Golden Armor", "Golden Legs", "Guardian Halberd", "Hammer of Wrath", "Heavy Mace", "Heavy Machete", "Heavy Trident", "Heroic Axe", "Helmet of the Lost", "Hibiscus Dress", "Icy Cranial Basher", "Icy Dragon Slayer", "Icy Heroic Axe", "Icy Mystic Blade", "Icy Relic Sword", "Icy War Axe", "Jade Hammer", "Krimhorn Helmet", "Leaf Legs", "Leopard Armor", "Leviathan's Amulet", "Light Shovel", "Lightning Boots", "Lightning Headband", "Lightning Legs", "Lightning Pendant", "Lightning Robe", "Lunar Staff", "Magic Plate Armor", "Magma Amulet", "Magma Boots", "Magma Coat", "Magma Legs", "Magma Monocle", "Mammoth Fur Cape", "Mammoth Fur Shorts", "Mammoth Whopper", "Mastermind Shield", "Medusa Shield", "Mercenary Sword", "Mystic Blade", "Naginata", "Nightmare Blade", "Noble Axe", "Norse Shield", "Orcish Maul", "Paladin Armor", "Pair of Iron Fists", "Pirate Boots", "Pirate Hat", "Pirate Knee Breeches", "Pirate Shirt", "Pirate Voodoo Doll", "Platinum Amulet", "Ragnir Helmet", "Relic Sword", "Ring of the Sky", "Ruby Necklace", "Ruthless Axe", "Sacred Tree Amulet", "Sapphire Hammer", "Scarab Amulet", "Scarab Shield", "Shockwave Amulet", "Silver Brooch", "Silver Dagger", "Skull Helmet", "Skullcracker Armor", "Spiked Squelcher", "Steel Boots", "Swamplair Armor", "Taurus Mace", "Terra Amulet", "Terra Boots", "Terra Hood", "Terra Legs", "Terra Mantle", "The Justice Seeker", "Tortoise Shield", "Vile Axe", "Voodoo Doll", "War Axe", "War Horn", "Witch Hat", "Wyvern Fang"},
+    Esrik       = {"Sai"},
+    Yasir       = {},
+    Odemara     = {"Ancient Coin", "Black Pearl", "Blue Crystal Shard", "Blue Crystal Splinter", "Brown Crystal Splinter", "Coral Brooch", "Crunor Idol", "Cyan Crystal Fragment", "Dragon Figurine", "Gemmed Figurine", "Giant Emerald", "Giant Ruby", "Giant Sapphire", "Giant Shimmering Pearl (Brown)", "Giant Shimmering Pearl (Green)", "Gold Ingot", "Gold Nugget", "Green Crystal Fragment", "Green Crystal Shard", "Green Crystal Splinter", "Onyx Chip", "Opal", "Ornate Locket", "Prismatic Quartz", "Rainbow Quartz", "Red Crystal Fragment", "Small Amethyst", "Small Diamond", "Small Emerald", "Small Enchanted Amethyst", "Small Enchanted Emerald", "Small Enchanted Ruby", "Small Enchanted Sapphire", "Small Ruby", "Small Sapphire", "Small Topaz", "Tiger Eye", "Unicorn Figurine", "Violet Crystal Shard", "Wedding Ring", "White Pearl"},
+    Alexander   = {"Spellbook of Mind Control", "Spellbook of Warding", "Spellbook of Lost Souls", "Spellbook of Enlightenment", "Mind Stone", "Life Crystal", "Crystal Ball"}
+}
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| Alesar    |-----------------------------|
+    if Label == "Alesar"
+    	then
+
+    	if Self.ItemCount(Items_List.Green_Djinn[i])
+    		then
+    		print ("Trading with NPC: Alesar\nPlease wait ..")
+
+    		Walker.Stop()
+
+    		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+    		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+    		for i = 1, #Items_List.Green_Djinn
+    			do
+    			wait(150, 200)
+
+    			Self.ShopSellAllItems(Items_List.Green_Djinn[i])
+    		end
+    	end
+
+    	Walker.Start()
+------------> F ~--------------| Yaman     |-----------------------------|
+        elseif Label == "Yaman"
+        	then
+
+        	if Self.ItemCount(Items_List.Green_Djinn[i])
+        		then
+        		print ("Trading with NPC: Yaman\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Green_Djinn
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Green_Djinn[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Haroun    |-----------------------------|
+        elseif Label == "Haroun"
+        	then
+
+        	if Self.ItemCount(Items_List.Blue_Djinn[i])
+        		then
+        		print ("Trading with NPC: Haroun\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Blue_Djinn
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Blue_Djinn[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Nah_Bob   |-----------------------------|
+        elseif Label == "Nah_Bob"
+        	then
+
+        	if Self.ItemCount(Items_List.Blue_Djinn[i])
+        		then
+        		print ("Trading with NPC: Nah'Bob\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Blue_Djinn
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Blue_Djinn[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Rashid    |-----------------------------|
+        elseif Label == "Rashid"
+        	then
+
+        	if Self.ItemCount(Items_List.Rashid[i])
+        		then
+        		print ("Trading with NPC: Rashid\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Rashid
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Rashid[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Esrik     |-----------------------------|
+        elseif Label == "Esrik"
+        	then
+
+        	if Self.ItemCount(Items_List.Esrik[i])
+        		then
+        		print ("Trading with NPC: Esrik\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Esrik
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Esrik[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Yasir     |-----------------------------|
+        elseif Label == "Yasir"
+        	then
+
+        	if Self.ItemCount(Items_List.Yasir[i])
+        		then
+        		print ("Trading with NPC: Yasir\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Yasir
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Yasir[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Odemara   |-----------------------------|
+        elseif Label == "Odemara"
+        	then
+
+        	if Self.ItemCount(Items_List.Odemara[i])
+        		then
+        		print ("Trading with NPC: Odemara\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Odemara
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Odemara[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Alexander |-----------------------------|
+        elseif Label == "Alexander"
+        	then
+
+        	if Self.ItemCount(Items_List.Alexander[i])
+        		then
+        		print ("Trading with NPC: Alexander\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Alexander
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Alexander[i])
+        		end
+        	end
+
+        	Walker.Start()
+        end
+    end
+
+
+--[[
+______________________________________________________________|
+Modification Date :
+__________________|
+
+XenoBot DataBase Scripting..
+
+Editied on:
+-----------
+Sunday, April 4, 2021 6:30 PM
+
+Version_Code: 10.5 Parallel_ADVANCED Modulation.
+
+
+______________________________________________________________|
+Personal Contacts :
+__________________|
+
+Facebook : /Hassan.El3tar
+Twitter  : /HassanEl3tar
+Instagram: /Hassan.El3tar
+Google+  : +HassanEl3tar
+Linkedin : /in/HassanEl3tar
+
+WhatsApp : +2001092072254
+
+Yahoo    : Hassan.El3tar@yahoo.com
+Gmail    : Hassan.Al3tar@Gmail.com
+OutLook  : Hassan.El3tar@OutLook.com
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+_____________________:\>
+
+© 2016-2018 Hassan El3tar (Samoxx), ALL RIGHTS RESERVED,
+            FOR PERSONAL USE ONLY, NO OTHER PERMISSIONS GRANTED.
+
+--]]<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Netherworld\08- Doors.lua
+SIZE: 11519
+<<<CONTENT>>>
+--[[
+
+Doors Modules:
+____________________||
+______________________________________________[ Variables ]____________________________________________________________________________|
+Illustration:
+____________|
+
+Door_#_X_Axis, Door_#_Y_Axis, Door_#_Z_Axis = 00000, 00000, 00000      --~ { Doors Index By Numbers } ]]
+
+
+--============================================[ Door 1 ]============================|==================================================|
+Door_1_X_Axis, Door_1_Y_Axis, Door_1_Z_Axis = 00000, 00000, 0                       --~ { Door_1 (X, Y, Z) Axis }
+
+--=====================================================================================================================================|
+
+--============================================[ Door 2 ]============================|==================================================|
+Door_2_X_Axis, Door_2_Y_Axis, Door_2_Z_Axis = 00000, 00000, 0                       --~ { Door_2 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 3 ]============================|==================================================|
+Door_3_X_Axis, Door_3_Y_Axis, Door_3_Z_Axis = 00000, 00000, 0                       --~ { Door_3 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 4 ]============================|==================================================|
+Door_4_X_Axis, Door_4_Y_Axis, Door_4_Z_Axis = 00000, 00000, 0                       --~ { Door_4 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 5 ]============================|==================================================|
+Door_5_X_Axis, Door_5_Y_Axis, Door_5_Z_Axis = 00000, 00000, 0                       --~ { Door_5 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 6 ]============================|==================================================|
+Door_6_X_Axis, Door_6_Y_Axis, Door_6_Z_Axis = 00000, 00000, 0                       --~ { Door_6 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 7 ]============================|==================================================|
+Door_7_X_Axis, Door_7_Y_Axis, Door_7_Z_Axis = 00000, 00000, 0                       --~ { Door_7 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 8 ]============================|==================================================|
+Door_8_X_Axis, Door_8_Y_Axis, Door_8_Z_Axis = 00000, 00000, 0                       --~ { Door_8 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 9 ]============================|==================================================|
+Door_9_X_Axis, Door_9_Y_Axis, Door_9_Z_Axis = 00000, 00000, 0                       --~ { Door_9 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+--============================================[ Door 10 ]===========================|==================================================|
+Door_10_X_Axis, Door_10_Y_Axis, Door_10_Z_Axis = 00000, 00000, 0                    --~ { Door_10 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+
+
+
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Door 1  |--------------------------------|
+    if Label == "Door 1"
+    	then
+
+    	if not Map.IsTileWalkable(Door_1_X_Axis, Door_1_Y_Axis, Door_1_Z_Axis)
+    		then
+    		print ("Opening Door  [ 1 ] ..")
+
+    		Self.UseItemFromGround(Door_1_X_Axis, Door_1_Y_Axis, Door_1_Z_Axis)
+        else
+            print ("The Door [ 1 ] is Already Opened Successfully")
+        end
+------------> F ~--------------| Door 2  |--------------------------------|
+        elseif Label == "Door 2"
+            then
+
+            if not Map.IsTileWalkable(Door_2_X_Axis, Door_2_Y_Axis, Door_2_Z_Axis)
+                then
+                print ("Opening Door  [ 2 ] ..")
+
+                Self.UseItemFromGround(Door_2_X_Axis, Door_2_Y_Axis, Door_2_Z_Axis)
+            else
+                print ("The Door [ 2 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 3  |--------------------------------|
+        elseif Label == "Door 3"
+            then
+
+            if not Map.IsTileWalkable(Door_3_X_Axis, Door_3_Y_Axis, Door_3_Z_Axis)
+                then
+                print ("Opening Door  [ 3 ] ..")
+
+                Self.UseItemFromGround(Door_3_X_Axis, Door_3_Y_Axis, Door_3_Z_Axis)
+            else
+                print ("The Door [ 3 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 4  |--------------------------------|
+        elseif Label == "Door 4"
+            then
+
+            if not Map.IsTileWalkable(Door_4_X_Axis, Door_4_Y_Axis, Door_4_Z_Axis)
+                then
+                print ("Opening Door  [ 4 ] ..")
+
+                Self.UseItemFromGround(Door_4_X_Axis, Door_4_Y_Axis, Door_4_Z_Axis)
+            else
+                print ("The Door [ 4 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 5  |--------------------------------|
+        elseif Label == "Door 5"
+            then
+
+            if not Map.IsTileWalkable(Door_5_X_Axis, Door_5_Y_Axis, Door_5_Z_Axis)
+                then
+                print ("Opening Door  [ 5 ] ..")
+
+                Self.UseItemFromGround(Door_5_X_Axis, Door_5_Y_Axis, Door_5_Z_Axis)
+            else
+                print ("The Door [ 5 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 6  |--------------------------------|
+        elseif Label == "Door 6"
+            then
+
+            if not Map.IsTileWalkable(Door_6_X_Axis, Door_6_Y_Axis, Door_6_Z_Axis)
+                then
+                print ("Opening Door  [ 6 ] ..")
+
+                Self.UseItemFromGround(Door_6_X_Axis, Door_6_Y_Axis, Door_6_Z_Axis)
+            else
+                print ("The Door [ 6 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 7  |--------------------------------|
+        elseif Label == "Door 7"
+            then
+
+            if not Map.IsTileWalkable(Door_7_X_Axis, Door_7_Y_Axis, Door_7_Z_Axis)
+                then
+                print ("Opening Door  [ 7 ] ..")
+
+                Self.UseItemFromGround(Door_7_X_Axis, Door_7_Y_Axis, Door_7_Z_Axis)
+            else
+                print ("The Door [ 7 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 8  |--------------------------------|
+        elseif Label == "Door 8"
+            then
+
+            if not Map.IsTileWalkable(Door_8_X_Axis, Door_8_Y_Axis, Door_8_Z_Axis)
+                then
+                print ("Opening Door  [ 8 ] ..")
+
+                Self.UseItemFromGround(Door_8_X_Axis, Door_8_Y_Axis, Door_8_Z_Axis)
+            else
+                print ("The Door [ 8 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 9  |--------------------------------|
+        elseif Label == "Door 9"
+            then
+
+            if not Map.IsTileWalkable(Door_9_X_Axis, Door_9_Y_Axis, Door_9_Z_Axis)
+                then
+                print ("Opening Door  [ 9 ] ..")
+
+                Self.UseItemFromGround(Door_9_X_Axis, Door_9_Y_Axis, Door_9_Z_Axis)
+            else
+                print ("The Door [ 9 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 10 |--------------------------------|
+        elseif Label == "Door 10"
+            then
+
+            if not Map.IsTileWalkable(Door_10_X_Axis, Door_10_Y_Axis, Door_10_Z_Axis)
+                then
+                print ("Opening Door  [ 10 ] ..")
+
+                Self.UseItemFromGround(Door_10_X_Axis, Door_10_Y_Axis, Door_10_Z_Axis)
+            else
+                print ("The Door [ 10 ] is Already Opened Successfully")
+            end
+        end
+    end
+
+
+
+--[[
+--________________________________________________________________________________________________________________________|
+
+_--------------------------------------------------| Index Labels list |--------------------------------------------------|
+__________________________________________________________________________________________________________________________|
+
+Here is a list with available Labels that can be used in this LUA. :
+___________________________________________________________________|
+
+
+
+___________________
+Door 1
+Door 2
+Door 3
+Door 4
+Door 5
+Door 6
+Door 7
+Door 8
+Door 9
+Door 10
+
+______________________________________________________________|
+Modification Date :
+__________________|
+
+XenoBot DataBase Scripting..
+
+Editied on:
+-----------
+Sunday, April 4, 2021 6:30 PM
+
+Version_Code: 10.5 Parallel_ADVANCED Modulation.
+
+
+______________________________________________________________|
+Personal Contacts :
+__________________|
+
+Facebook : /Hassan.El3tar
+Twitter  : /HassanEl3tar
+Instagram: /Hassan.El3tar
+Google+  : +HassanEl3tar
+Linkedin : /in/HassanEl3tar
+
+WhatsApp : +2001092072254
+
+Yahoo    : Hassan.El3tar@yahoo.com
+Gmail    : Hassan.Al3tar@Gmail.com
+OutLook  : Hassan.El3tar@OutLook.com
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+_____________________:\>
+
+© 2016-2018 Hassan El3tar (Samoxx), ALL RIGHTS RESERVED,
+            FOR PERSONAL USE ONLY, NO OTHER PERMISSIONS GRANTED.
+
+--]]
+<<<FILE_END>>>

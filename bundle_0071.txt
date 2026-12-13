@@ -1,0 +1,1950 @@
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\09- [ HUD ] Statistics.lua
+SIZE: 36061
+<<<CONTENT>>>
+-- Parameters to the HUD that should not be visible to the regular user,
+-- but that the developer might want to change in the future
+HiddenConfig =
+{
+    panelWidth = 200,
+    timeTick = 1,
+    yInset = 30,
+    xDescWidth = 145,
+    xTitleInset = 60,
+    xHeaderInset = 80,
+    xImageOffset = -25,
+    yImageOffset = -5,
+    yStandardHeight = 15,
+    imageSize = 10,
+    headerColor = {r=240, g=240, b=240},
+    keyColor    = {r=200, g=200, b=200},
+    valColor    = {r=150, g=150, b=150},
+    goldChangeLimit = 300,
+    stackableChangeLimit = 10,
+    nonStackableChangeLimit = 3,
+    WasteMod = 10000,
+}
+
+Config = (function()
+    local marketPrices = {}
+
+    local function getMarketPrice(item)
+        local id = Item.GetItemIDFromDualInput(item)
+        return marketPrices[id]
+    end
+
+
+    local function fileExists(name)
+        local f = io.open(name)
+        if not f then
+            return false
+        end
+        f:close()
+        return true
+    end
+
+
+    local configText = [[
+-- Accurate market prices are necessary for correct profits calculations.
+-- Some examples have been provided to demonstrate the format, but you should probably edit them to fit your world.
+MarketPrices = {
+    ["sword ring"] = 500,
+    ["great health potion"] = 150,
+    ["life ring"] = 900,
+    ["spider silk"] = 7000,
+}]]
+    local configName = "../Configs/[ HUD ] Statistics.ini"
+
+    local function loadConfig()
+        -- If the config file does not exist, create it
+        if not fileExists(configName) then
+            local f = io.open(configName, "w+")
+            if f then
+                f:write(configText)
+                f:close()
+                local noConfigMsg = "This is the first time you're using this HUD. A config file has been created for you, use it to change market prices of items that you won't sell to npcs."
+                print(noConfigMsg)
+            end
+        end
+
+        dofile(configName)
+
+        for name, price in pairs(MarketPrices) do
+            marketPrices[Item.GetID(name)] = price
+        end
+    end
+
+    return
+    {
+        getMarketPrice = getMarketPrice,
+        loadConfig = loadConfig,
+    }
+end)()
+
+Data = (function() 
+    local wornSoftID = 6530
+    local activeSoftID = 3549
+    local passiveSoftID = 6529
+        
+    local durations = 
+    {
+        [Item.GetID("Sword Ring")] = 30 * 60,
+        [Item.GetID("Club Ring")] = 30 * 60,
+        [Item.GetID("Axe Ring")] = 30 * 60,
+        [Item.GetID("Energy Ring")] = 10 * 60,
+        [Item.GetID("Stealth Ring")] = 10 * 60,
+        [Item.GetID("Life Ring")] = 20 * 60,
+        [Item.GetID("Ring of Healing")] = 7.5 * 60,
+        [Item.GetID("Prismatic Ring")] = 60 * 60,
+        [Item.GetID("Time Ring")] = 10 * 60,
+    }
+
+    -- Translation map for getting the passive id from an active id
+    local passiveIDs = {[activeSoftID] = passiveSoftID, [wornSoftID] = passiveSoftID}
+    for passive, _ in pairs(durations) do
+        passiveIDs[Item.GetRingActiveID(passive)] = passive
+    end
+
+    -- Add the soft boots duration after doing the ring translations
+    durations[passiveSoftID] = 4 * 60 * 60
+
+
+    -- If we loot one of these items something fishy is going on, so invalidate the whole count.
+    local invalidationIDs = 
+    {
+        Item.GetID("shovel"),
+        Item.GetID("light shovel"),
+        Item.GetID("rope"),
+        Item.GetID("elvenhair rope"),
+        Item.GetID("fishing rod"),
+        SoftID,
+        WornSoftID,
+        PassiveSoftID
+    }
+
+    -- These are items whose count may decrease, and should then be counted as waste
+    local supplies = 
+    {
+        -- Arrows
+        [Item.GetID("arrow")] = true,
+        [Item.GetID("burst arrow")] = true,
+        [Item.GetID("crystalline arrow")] = true,
+        [Item.GetID("earth arrow")] = true,
+        [Item.GetID("envenomed arrow")] = true,
+        [Item.GetID("flaming arrow")] = true,
+        [Item.GetID("flash arrow")] = true,
+        [Item.GetID("onyx arrow")] = true,
+        [Item.GetID("poison arrow")] = true,
+        [Item.GetID("shiver arrow")] = true,
+        [Item.GetID("simple arrow")] = true,
+        [Item.GetID("sniper arrow")] = true,
+        [Item.GetID("tarsal arrow")] = true,
+
+        -- Bolts
+        [Item.GetID("bolt")] = true,
+        [Item.GetID("drill bolt")] = true,
+        [Item.GetID("infernal bolt")] = true,
+        [Item.GetID("piercing bolt")] = true,
+        [Item.GetID("power bolt")] = true,
+        [Item.GetID("prismatic bolt")] = true,
+        [Item.GetID("vortex bolt")] = true,
+
+        -- Throwing weapons
+        [Item.GetID("enchanted spear")] = true,
+        [Item.GetID("glooth spear")] = true,
+        [Item.GetID("hunting spear")] = true,
+        [Item.GetID("mean paladin spear")] = true,
+        [Item.GetID("royal spear")] = true,
+        [Item.GetID("spear")] = true,
+        [Item.GetID("assassin star")] = true,
+        [Item.GetID("snowball")] = true,
+        [Item.GetID("small stone")] = true,
+        [Item.GetID("throwing knife")] = true,
+        [Item.GetID("throwing star")] = true,
+        [Item.GetID("viper star")] = true,
+
+        -- Amulets
+        [Item.GetID("gill necklace")] = true,
+        [Item.GetID("prismatic necklace")] = true,
+        [Item.GetID("protection amulet")] = true,
+
+        -- Misc
+        [Item.GetID("scarab coin")] = true,
+    }
+
+    local supplyPatterns = 
+    {
+        "rune",
+        "mana",
+        "health",
+        "spirit potion",
+    }
+
+    local function isSupply(item)
+        local name = Item.GetName(item):lower()
+        local matchesSupplyPattern = false
+        for _, pattern in ipairs(supplyPatterns) do
+            matchesSupplyPattern = matchesSupplyPattern or name:match(pattern)
+        end
+
+        local id = Item.GetItemIDFromDualInput(item)
+        return matchesSupplyPattern or supplies[id]
+    end
+
+
+    function getCost(id)
+        local shopCost = Item.GetCost(id)
+        return id == passiveSoftID and 10000 or (shopCost == 0 and Config.getMarketPrice(id) or shopCost)
+    end
+
+    function getValue(id)
+        return Config.getMarketPrice(id) or (isSupply(id) and getCost(id)) or Item.GetValue(id)
+    end
+
+
+    return 
+    {
+        wornSoftID = wornSoftID,
+        activeSoftID = activeSoftID,
+        passiveSoftID = passiveSoftID,
+
+        durations = durations,
+        passiveIDs = passiveIDs,
+        invalidationIDs = invalidationIDs,
+
+        isSupply = isSupply,
+        getCost = getCost,
+        getValue = getValue,
+    }
+end)()
+
+HUDData = (function()
+    -- Initial data
+    local startTime = os.time()
+    local startExp = Self.Experience()
+    local startStamina = Self.Stamina()
+
+    -- The data that will be visible to the rest of the HUD
+    local data = { countsAreValid = true, general = { lastTick = os.time() } }
+    -- The functions that update the data, in the order they will be called.
+    local updateFunctions = {}
+
+    -- Helper functions and their accumulative data
+    data.general.balance = 0
+    NpcMessageProxy.OnReceive("Gets Bank Balance", function(proxy, npcName, message)
+        local balance = string.match(message, "Your account balance is (.+) gold.")
+        if balance and tonumber(balance) then
+            data.general.balance = tonumber(balance)
+        end
+    end)
+
+    local function isEmptyFlask(id)
+        return table.find({283, 284, 285}, id)
+    end
+
+    local function ignoreItem(id)
+        return id == 0 or isEmptyFlask(id) or Item.isContainer(id)
+    end
+    
+    local corpseNames = {"the", "demonic", "dead", "slain", "dissolved", "remains", "elemental", "split"}
+    local function isCorpse(cont)
+        if Item.isCorpse(cont:ID()) then return true end
+        local name = cont:Name():lower()
+        for _, CPartName in ipairs(corpseNames) do
+            if name:find(CPartName) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function countItems()
+        newCounts = {}
+        
+        veryUnsafeFunctionEnterCriticalMode()
+        
+        -- Count equipped
+        local slots = {Self.Head, Self.Armor, Self.Legs, Self.Amulet, Self.Feet, Self.Ring, Self.Weapon, Self.Shield, Self.Ammo}
+        for i = 1, #slots do
+            local slot = slots[i]()
+            
+            if not ignoreItem(slot.id) then
+                newCounts[slot.id] = (newCounts[slot.id] or 0) +  math.max(slot.count, 1)
+            end
+        end
+        
+        -- Count in backpacks
+        for i = 0, 16 do
+            local cont = Container(i)
+            if cont:isOpen() and not isCorpse(cont) and cont:Name() ~= "Browse Field" then
+                for spot = 0, cont:ItemCount() - 1 do
+                    local item = cont:GetItemData(spot)
+                    if not ignoreItem(item.id) then
+                        newCounts[item.id] = (newCounts[item.id] or 0) + item.count
+                    end
+                end
+            end
+        end
+
+        veryUnsafeFunctionExitCriticalMode()
+        
+        -- Handle changing ring and feet ids
+        for activeID, passiveID in pairs(Data.passiveIDs) do
+            newCounts[passiveID] = (newCounts[passiveID] or 0) + (newCounts[activeID] or 0)
+            newCounts[activeID] = nil
+        end
+
+        -- Handle worn soft boots
+        newCounts[Data.passiveSoftID] = (newCounts[Data.passiveSoftID] or 0) + (newCounts[Data.wornSoftID] or 0)
+
+        return newCounts
+    end
+
+    local function changeIsWithinLimits(id, change)
+        if id == Item.GetID("gold coin") then
+            return change < HiddenConfig.goldChangeLimit
+        elseif Item.isStackable(id) then
+            return change < HiddenConfig.stackableChangeLimit
+        else
+            return change < HiddenConfig.nonStackableChangeLimit
+        end
+    end
+    
+    -- We only want to update the diff if it contains reasonable values
+    local totalNewItemLimit = (Self.Level() < 100 and 5 or (Self.Level() < 200 and 7 or 9))
+    local lastBpCount = 0
+    local function validateDiff(diff, new)
+        local totalNewCount = 0
+        -- If we discovered too many of any one item we invalidate the diff
+        for id, count in pairs(diff) do
+            if (count > 0 and not changeIsWithinLimits(id, count)) or 
+               (count < 0 and Data.isSupply(id) and not changeIsWithinLimits(id, -1*count)) or 
+               (count < 0 and not Data.isSupply(id) and new[id] and not changeIsWithinLimits(id, new[id])) then
+                return false
+            end
+            if count > 0 then
+                totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or count)
+            elseif count < 0 and not Data.isSupply(id) then
+                totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or new[id] or 0)
+            end
+        end
+        -- If we discovered too many new items in total we invalidate the diff
+        if totalNewCount > totalNewItemLimit then
+            return false
+        end
+        -- If we discovered a new tool we invalidate the diff
+        for _, id in ipairs(Data.invalidationIDs) do
+            local change = diff[id]
+            if change and change ~= 0 then
+                return false
+            end
+        end
+
+        local goldID = Item.GetID("gold coin")
+        local platID = Item.GetID("platinum coin")
+        -- If we're on an OT and lost gold or plats we invalidate the diff, because of gold changing
+        if not XenoBot.IsInRealTibia() and 
+           ((diff[goldID] and diff[goldID] < 0) or
+            (diff[platID] and diff[platID] < 0)) then
+            return false
+        end
+
+        -- If the number of open backpacks have changed we invalidate
+        local bpCount = 0
+        for i = 0, 16 do
+            local cont = Container(i)
+            if cont:isOpen() and not isCorpse(cont) and cont:Name() ~= "Browse Field" then
+                bpCount = bpCount + 1
+            end
+        end
+        if bpCount ~= lastBpCount then
+            lastBpCount = bpCount
+            return false
+        end
+
+        -- Otherwise we're valid
+        return true
+    end
+
+    local function idOnScreen(ids)
+        local myPos = Self.Position()
+        for dx = -7, 7 do
+            for dy = -5, 5 do
+                local pos = {x = myPos.x + dx, y = myPos.y + dy, z = myPos.z}
+                if table.find(ids, Map.GetTopUseItem(pos.x, pos.y, pos.z).id) then
+                    return true
+                end
+            end
+        end
+        return false
+    end 
+    
+    local function trainerOnScreen()
+        return idOnScreen({16201, 16198, 16202, 16199, 16200})
+    end
+    
+    local function depotOnScreen()
+        return idOnScreen({3497, 3498, 3499, 3500})
+    end
+    
+    local function hasCloseNPC()
+        for _, c in Creature.iNpcs() do
+            if c:isOnScreen() then
+                return true
+            end
+        end
+        return false
+    end
+    
+    local lastTalkedToNPC = 0
+    NpcMessageProxy:OnReceive("Spoke With NPC Detector", function(_)
+        lastTalkedToNPC = os.time()
+    end)
+    
+    -- We don't want to update the diff while doing certain things
+    -- that are normally done when refilling
+    local function isRefilling()
+        return (XenoBot.IsInRealTibia() and hasCloseNPC()) or 
+               os.difftime(os.time(), lastTalkedToNPC) < 10 or 
+               depotOnScreen() or 
+               trainerOnScreen()
+    end 
+
+    data.itemCounts = countItems()
+    local function updateDiffs()
+        local newCounts = countItems()
+
+        -- Calculate the diff
+        local diff = {}    
+        for id, count in pairs(newCounts) do
+            diff[id] = count
+        end
+        
+        for id, count in pairs(data.itemCounts) do
+            diff[id] = (diff[id] or 0) - count
+        end
+        
+        for id, count in pairs(diff) do
+            if diff[id] == 0 then 
+                diff[id] = nil 
+            end
+        end
+
+        -- Store the new counts
+        data.itemCounts = newCounts
+
+        -- Validate the diff
+        data.countsAreValid = validateDiff(diff, data.itemCounts) and (not isRefilling())
+
+        -- Filter the diff into loot and waste
+        local newLoot = {}
+        local newWaste = {}
+        for id, count in pairs(diff) do
+            if count > 0 then 
+                newLoot[id] = count
+            -- Do not accept count based waste of active items
+            elseif Data.isSupply(id) then
+                newWaste[id] = 0-count
+            end
+        end
+
+        -- Check for active items
+        local slots = {Self.Head, Self.Armor, Self.Legs, Self.Feet, Self.Amulet, Self.Weapon, Self.Ring, Self.Shield, Self.Ammo}
+        for i = 1, #slots do
+            local slot = slots[i]()
+            local passiveID = Data.passiveIDs[slot.id]
+            if (passiveID and Data.durations[passiveID]) then
+                -- The count for an active item is the time it was active for
+                newWaste[passiveID] = os.time() - data.general.lastTick
+            end
+        end
+        data.general.lastTick = os.time()
+
+        -- Store the filtered diffs
+        data.newLoot = newLoot
+        data.newWaste = newWaste
+    end
+    table.insert(updateFunctions, updateDiffs)
+
+    data.general.totalLoot = 0
+    data.general.totalWaste = 0
+    data.general.totalProfit = 0
+    local function updateProfits()
+        if data.countsAreValid then
+            for id, num in pairs(data.newLoot) do
+                data.general.totalLoot = data.general.totalLoot + Data.getValue(id) * num
+            end
+            for id, num in pairs(data.newWaste) do
+                if Data.durations[id] then
+                    data.general.totalWaste = data.general.totalWaste + Data.getCost(id) * num / Data.durations[id]
+                else
+                    data.general.totalWaste = data.general.totalWaste + Data.getCost(id) * num
+                end
+            end
+            data.general.totalProfit = data.general.totalLoot - data.general.totalWaste
+        end
+    end
+    table.insert(updateFunctions, updateProfits)
+
+    local function updateLevel()
+        data.general.level = Self.Level()
+    end
+    table.insert(updateFunctions, updateLevel)
+
+    local function updateExp()
+        data.general.gainedExp = Self.Experience() - startExp
+    end
+    table.insert(updateFunctions, updateExp)
+
+    local previously = os.time()
+    data.general.usedSeconds = 1
+    data.general.usedHours = 0
+    local function updateTime()
+        local now = os.time()
+        local diff = now - previously
+        -- If the time since the last tick was too long we've very likely been offline
+        if diff < 30 then
+            data.general.usedSeconds = data.general.usedSeconds + diff
+            data.general.usedHours = data.general.usedSeconds / 3600
+        end
+        previously = now
+    end
+    table.insert(updateFunctions, updateTime)
+
+    local previousStamina = Self.Stamina()
+    data.general.usedStaminaMinutes = 0
+    data.general.usedStaminaHours = 0
+    local function updateStamina()
+        local current = Self.Stamina()
+        data.general.stamina = current
+        local diff = previousStamina - current
+        -- Stamina cannot increase while we are online, and
+        -- we dont want being offlane to corrupt the stats
+        if diff >= 0 then
+            data.general.usedStaminaMinutes = data.general.usedStaminaMinutes + diff
+            data.general.usedStaminaHours = data.general.usedStaminaMinutes / 60
+        end
+        previousStamina = current
+    end
+    table.insert(updateFunctions, updateStamina)
+
+    local function updateRates()
+        data.general.expS = data.general.gainedExp / data.general.usedSeconds
+        data.general.expH = data.general.gainedExp / data.general.usedHours
+        data.general.expSH = data.general.usedStaminaHours < 0.017 and data.general.expH or data.general.gainedExp / data.general.usedStaminaHours
+        data.general.profitsH = data.general.totalProfit / data.general.usedHours
+        data.general.profitsSH = data.general.usedStaminaHours < 0.017 and data.general.profitsH or data.general.totalProfit / data.general.usedStaminaHours
+    end
+    table.insert(updateFunctions, updateRates)
+
+    local function expForLevel(x)
+        return 50/3*(x*x*x - 6*x*x + 17*x - 12)
+    end
+
+    local function updateTimeToLevel()
+        local nextLevelExp = expForLevel(Self.Level() + 1)
+        local missingExp = nextLevelExp - Self.Experience()
+        data.general.timeToLevel = data.general.expS == 0 and -1 or math.floor(missingExp / data.general.expS)
+    end
+    table.insert(updateFunctions, updateTimeToLevel)
+
+    data.general.ping = 0
+    local function updatePing()
+        data.general.ping = Self.Ping()
+    end
+    table.insert(updateFunctions, updatePing)    
+
+    local function getStats()
+        for _, f in ipairs(updateFunctions) do
+            f()
+        end
+        return data
+    end
+
+    return 
+    {
+        getStats = getStats,
+    }
+end)()
+
+Events = (function()
+
+    local topics = {}
+
+    local function subscribe(topic, callback)
+        local subs = topics[topic] or {}
+        table.insert(subs, callback)
+        topics[topic] = subs
+    end
+
+    local function publish(topic, data)
+        local subs = topics[topic] or {}
+        for _, callback in ipairs(subs) do
+            callback(data)
+        end
+    end
+
+    local function keyset(tab)
+        local set = {}
+        for key, _ in pairs(tab) do
+            table.insert(set, key)
+        end
+        return set
+    end
+
+    Module("Update HUD", function(module)
+        local stats = HUDData.getStats()
+
+        -- Notify general subscribers
+        publish("general", stats.general)
+
+        -- Only notify count based subscribers when the counts are valid
+        if stats.countsAreValid then
+            -- Notify about new possible new ids
+            local newLootIDs = keyset(stats.newLoot)
+            publish("newLootIDs", newLootIDs)
+            local newWasteIDs = keyset(stats.newWaste)
+            publish("newWasteIDs", newWasteIDs)
+
+            -- Notify about new counts
+            for id, count in pairs(stats.newLoot) do
+                publish(id, count)
+            end
+
+            for id, count in pairs(stats.newWaste) do
+                publish(id + HiddenConfig.WasteMod, count)
+            end
+        end
+
+        module:Delay(1000)
+    end)
+
+    -- Let main scripts stop the HUD when they logout.
+    Signal.OnReceive("Stop HUD", function(_, Msg)
+        if Msg == "Stop" then
+            Module.Stop("Update HUD")
+        end
+    end)
+
+    return 
+    {
+        publish = publish,
+        subscribe = subscribe,
+    }
+end)()
+
+
+-- HUDContainer is an abstract super class
+HUDContainer = {}
+HUDContainer_mt = {__index = HUDContainer}
+
+function HUDContainer:move(newx, newy)
+    self.y = newy
+    self.x = newx
+    for inset, hud in pairs(self.huds) do
+        hud:SetPosition(self.x + inset, self.y)
+    end
+end
+
+function HUDContainer:moveRelative(diffx, diffy)
+    self:move(self.x + diffx, self.y + diffy)
+end
+
+HeaderHUDContainer = {}
+HeaderHUDContainer_mt = {__index = HeaderHUDContainer}
+
+function HeaderHUDContainer.new(title, parent, inset, signalkey)
+    local c = {}
+    setmetatable(c, HeaderHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = HiddenConfig.yStandardHeight
+
+    c.huds = {}
+
+    local inset = inset or HiddenConfig.xHeaderInset
+
+    c.headerHUD = HUD.New(c.x + inset, c.y, title, HiddenConfig.headerColor.r, HiddenConfig.headerColor.g, HiddenConfig.headerColor.b)
+    c.huds[inset] = c.headerHUD
+
+    parent:addChild(c)
+    if signalkey then
+        Signal.OnReceive(signalkey, function(_, name)
+            c.headerHUD:SetText(name)
+        end)
+    end
+
+    return c
+end
+
+setmetatable(HeaderHUDContainer, { __index = HUDContainer, __call = function(_, ...) return HeaderHUDContainer.new(...) end })
+
+ScriptNameHUDContainer = {}
+ScriptNameHUDContainer_mt = {__index = ScriptNameHUDContainer}
+
+function ScriptNameHUDContainer.new(title, parent, inset, signalkey, transformer)
+    local c = {}
+    setmetatable(c, ScriptNameHUDContainer_mt)
+
+    c.id = -1 -- To be set by the parent
+    c.x = 0
+    c.y = 0 
+    c.height = 0
+    c.parent = parent
+
+    c.huds = {}
+
+    local inset = inset or HiddenConfig.xHeaderInset
+
+    c.headerHUD = HUD.New(c.x + inset, c.y, title, HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.huds[inset] = c.headerHUD
+
+    parent:addChild(c)
+    Signal.OnReceive(signalkey, function(self, name)
+        local name = transformer and transformer(name) or name
+        c.headerHUD:SetText(name)
+        local size = 3 * (name:len() - 3) + 13
+        local inset = 95-size
+        c.headerHUD:SetPosition(c.x + inset, c.y)
+        c:grow(HiddenConfig.yStandardHeight)
+        self:Close()
+    end)
+
+    return c
+end
+
+function ScriptNameHUDContainer:grow(diffy)
+    self.height = self.height + diffy
+    if self.parent then
+        for id = self.id + 1, self.parent.nextChildID - 1 do
+            self.parent.children[id]:moveRelative(0, diffy)
+        end
+        self.parent:grow(diffy)
+    end
+end
+
+
+setmetatable(ScriptNameHUDContainer, { __index = HUDContainer, __call = function(_, ...) return ScriptNameHUDContainer.new(...) end })
+
+EmptyHUDContainer = {}
+EmptyHUDContainer_mt = {__index = EmptyHUDContainer}
+
+function EmptyHUDContainer.new(parent, height)
+    local c = {}
+    setmetatable(c, EmptyHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = height or HiddenConfig.yStandardHeight
+
+    c.huds = {}
+
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(EmptyHUDContainer, { __index = HUDContainer, __call = function(_, ...) return EmptyHUDContainer.new(...) end })
+
+KeyValHUDContainer = {}
+KeyValHUDContainer_mt = {__index = KeyValHUDContainer}
+
+function KeyValHUDContainer.new(desc, parent)
+    local c = {}
+    setmetatable(c, KeyValHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = HiddenConfig.yStandardHeight
+    c.accum = 0
+
+    c.huds = {}
+
+    c.keyHUD = HUD.New(c.x , c.y, desc, HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.huds[0] = c.keyHUD
+    c.valHUD = HUD.New(c.x + HiddenConfig.xDescWidth, c.y, "", HiddenConfig.valColor.r, HiddenConfig.valColor.g, HiddenConfig.valColor.b)
+    c.huds[HiddenConfig.xDescWidth] = c.valHUD
+
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(KeyValHUDContainer, {__index = HUDContainer, __call = function(_, ...) return KeyValHUDContainer.new(...) end})
+
+function KeyValHUDContainer:setValText(newText)
+    self.valHUD:SetText(newText)
+end
+
+function KeyValHUDContainer:incAccum(val)
+    self.accum = self.accum + val
+end
+
+function KeyValHUDContainer:getAccum(newText)
+    return self.accum
+end
+
+ContainerContainer = {}
+ContainerContainer_mt = {__index = ContainerContainer}
+
+function ContainerContainer.new(x, y, parent)
+    local c = {}
+    setmetatable(c, ContainerContainer_mt)
+
+    c.id = -1 -- To be set by the parent
+    c.x = x
+    c.y = y
+    c.height = 0
+    c.parent = parent
+    -- Only used by those containers that contain item huds
+    c.containedItemIDs = {}
+
+    c.children = {}
+    c.nextChildID = 1
+
+    if parent then
+        parent:addChild(c)
+    end
+
+    return c
+end
+setmetatable(ContainerContainer, {__call = function(_, ...) return ContainerContainer.new(...) end})
+
+function ContainerContainer:addChild(child)
+    child.id = self.nextChildID
+    self.nextChildID = self.nextChildID + 1
+    table.insert(self.children, child)
+    child:move(self.x, self.y + self.height)
+    self:grow(child.height)
+end
+
+function ContainerContainer:grow(diffy)
+    self.height = self.height + diffy
+    if self.parent then
+        for id = self.id + 1, self.parent.nextChildID - 1 do
+            self.parent.children[id]:moveRelative(0, diffy)
+        end
+        self.parent:grow(diffy)
+    end
+end
+
+function ContainerContainer:moveRelative(x, y)
+    for _, child in ipairs(self.children) do
+        child:moveRelative(x, y)
+    end
+    self.x = self.x + x
+    self.y = self.y + y
+end
+
+function ContainerContainer:move(x, y)
+    local diffx = x - self.x
+    local diffy = y - self.y
+    self:moveRelative(diffx, diffy)
+end
+
+ItemHUDContainer = {}
+ItemHUDContainer_mt = {__index = ItemHUDContainer}
+
+function ItemHUDContainer.new(id, parent, formatFunc)
+    local c = {}
+    setmetatable(c, ItemHUDContainer_mt)
+
+    c.formatFunc = formatFunc
+    c.x = 0
+    c.y = 0
+    c.itemID = id
+    c.height = HiddenConfig.yStandardHeight
+    c.accum = 0
+
+    c.imageHUD = HUD.New(c.x - HiddenConfig.xImageOffset, c.y + HiddenConfig.yImageOffset, id, 0, 0, 0)
+    c.imageHUD:SetItemSize(HiddenConfig.imageSize)
+    c.keyHUD = HUD.New(c.x , c.y, Item.GetName(id), HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.valHUD = HUD.New(c.x + HiddenConfig.xDescWidth, c.y, "", HiddenConfig.valColor.r, HiddenConfig.valColor.g, HiddenConfig.valColor.b)
+    c:addCount(0)
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(ItemHUDContainer, {__index = HUDContainer, __call = function(_, ...) return ItemHUDContainer.new(...) end})
+
+function ItemHUDContainer:addCount(num)
+    self.accum = self.accum + num
+    self.valHUD:SetText(self.formatFunc(self.itemID, self.accum))
+end
+
+function ItemHUDContainer:move(newx, newy)
+    self.y = newy
+    self.x = newx
+    self.imageHUD:SetPosition(self.x + HiddenConfig.xImageOffset, self.y + HiddenConfig.yImageOffset)
+    self.keyHUD:SetPosition(self.x, self.y)
+    self.valHUD:SetPosition(self.x + HiddenConfig.xDescWidth, self.y)
+end
+
+function ItemHUDContainer:moveRelative(diffx, diffy)
+    self:move(self.x + diffx, self.y + diffy)
+end
+
+local function lootFormatFunc(id, count)
+    return string.format("%d (%d gp)", count, count * Data.getValue(id))
+end
+
+local function wasteFormatFunc(id, count)
+    return string.format("%d (%d gp)", count, count * Data.getCost(id))
+end
+
+local function activeWasteFormatFunc(id, count)
+    local hour = math.floor(count / 3600)
+    local min = math.floor((count / 60) % 60)
+    local sec = math.floor(count % 60)
+    return string.format("%02.f:%02.f:%02.f (%d gp)", hour, min, sec, count * Data.getCost(id) / Data.durations[id])
+end
+
+function LootItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, lootFormatFunc)
+    Events.subscribe(id, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+function WasteItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, wasteFormatFunc)
+    Events.subscribe(id + HiddenConfig.WasteMod, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+function ActiveWasteItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, activeWasteFormatFunc)
+    Events.subscribe(id + HiddenConfig.WasteMod, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+Config.loadConfig()
+
+local function formatGain(total)
+    if total > 1e+6 then
+        return string.format("%.01fkk", total/1e+6)
+    elseif total > 1e+3 then
+        return string.format("%.01fk", total/1e+3)
+    else
+        return tostring(math.floor(total))
+    end
+end
+
+local function leftX(screen)
+    return math.max(math.floor((screen.gamewindowx - HiddenConfig.panelWidth) / 2), 10)
+end
+
+local function rightX(screen)
+    local xRightBase = screen.gamewindowx + screen.gamewindoww
+    return math.floor((screen.eqwindowx - HiddenConfig.panelWidth - xRightBase) / 2) + xRightBase
+end
+
+local screen = HUD.GetMainWindowDimensions()
+local leftx = leftX(screen)
+local rightx = rightX(screen)
+
+-- Create the left column of the HUD
+local leftColumn = ContainerContainer(leftx, HiddenConfig.yInset)
+local title = HeaderHUDContainer("HUD Statistics", leftColumn, HiddenConfig.xTitleInset)
+local script = ScriptNameHUDContainer("", leftColumn, 0, "script name")
+local script = ScriptNameHUDContainer("", leftColumn, 0, "script author", function(author)
+    return "by " .. author
+end)
+
+-- General statistics
+local ping = KeyValHUDContainer("Ping:", leftColumn)
+Events.subscribe("general", function(general)
+    ping:setValText(general.ping .. " ms")
+end)
+
+local level = KeyValHUDContainer("Level:", leftColumn)
+Events.subscribe("general", function(general)
+    level:setValText(tostring(general.level))
+end)
+
+local stamina = KeyValHUDContainer("Stamina:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalStamina = general.stamina
+    local staminaH = math.floor(totalStamina/60)
+    local staminaM = totalStamina % 60
+    stamina:setValText(string.format("%02.f:%02.f", staminaH, staminaM))
+end)
+
+local session = KeyValHUDContainer("Session Length:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalSeconds = general.usedSeconds
+    local seconds = math.floor(totalSeconds % 60)
+    local minutes = math.floor(totalSeconds/60 % 60)
+    local hours = math.floor(totalSeconds/3600)
+    local formatted = string.format("%02.f:%02.f:%02.f", hours, minutes, seconds)
+    session:setValText(formatted)
+end)
+
+local bankBalance = KeyValHUDContainer("Balance:", leftColumn)
+Events.subscribe("general", function(general)
+    bankBalance:setValText(string.format("%s gp", formatGain(general.balance)))
+end)
+
+local timeToLevel = KeyValHUDContainer("Time to level:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalSeconds = general.timeToLevel
+    local minutes = math.floor(totalSeconds/60 % 60)
+    local hours = math.floor(totalSeconds/3600)
+    local formatted = string.format("%02.f:%02.f", hours, minutes)
+    timeToLevel:setValText(totalSeconds == -1 and "--" or formatted)
+end)
+
+-- Exp gain
+EmptyHUDContainer(leftColumn)
+local expPerH = KeyValHUDContainer("Exp:", leftColumn)
+Events.subscribe("general", function(general)
+    local expHK = general.expH / 1000
+    expPerH:setValText(string.format("%.01f k/h", expHK))
+end)
+local expPerSH = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    local expSHK = general.expSH / 1000
+    expPerSH:setValText(string.format("%.01f k/sh", expSHK))
+end)
+
+-- Profit gain
+EmptyHUDContainer(leftColumn)
+local profitsPerH = KeyValHUDContainer("Profits:", leftColumn)
+Events.subscribe("general", function(general)
+    local profitsHK = general.profitsH / 1000
+    profitsPerH:setValText(string.format("%.01f k/h", profitsHK))
+end)
+local profitsPerSH = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    local profitsSHK = general.profitsSH / 1000
+    profitsPerSH:setValText(string.format("%.01f k/sh", profitsSHK))
+end)
+
+-- Totals
+EmptyHUDContainer(leftColumn)
+local expTotal = KeyValHUDContainer("Totals:", leftColumn)
+Events.subscribe("general", function(general) 
+    expTotal:setValText(string.format("%s exp", formatGain(general.gainedExp)))
+end)
+local profitsTotal = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    profitsTotal:setValText(string.format("%s gp", formatGain(general.totalProfit)))
+end)
+
+-- Right Column
+local rightColumn = ContainerContainer(rightx, HiddenConfig.yInset)
+local loot = ContainerContainer(0, 0, rightColumn)
+local waste = ContainerContainer(0, 0, rightColumn)
+
+-- Waste
+EmptyHUDContainer(waste)
+local wasteHeader = HeaderHUDContainer("WASTE", waste)
+EmptyHUDContainer(waste, 10)
+
+local wasteParts = ContainerContainer(0, 0, waste)
+Events.subscribe("newWasteIDs", function(newids)
+    for _, id in ipairs(newids) do
+        if not wasteParts.containedItemIDs[id] then
+            if Data.durations[id] then
+                ActiveWasteItemHUDContainer(id, wasteParts)
+            else
+                WasteItemHUDContainer(id, wasteParts)
+            end
+            wasteParts.containedItemIDs[id] = true
+        end
+    end
+end)
+
+local wasteSum = ContainerContainer(0, 0, waste)
+EmptyHUDContainer(wasteSum)
+local totalWaste = KeyValHUDContainer("Wasted:", wasteSum)
+Events.subscribe("general", function(general)
+    totalWaste:setValText(string.format("%d gp", general.totalWaste))
+end)
+
+-- Loot
+local lootHeader = HeaderHUDContainer("LOOT", loot)
+EmptyHUDContainer(waste, 10)
+
+local lootParts = ContainerContainer(0, 0, loot)
+Events.subscribe("newLootIDs", function(newids)
+    for _, id in ipairs(newids) do
+        if not lootParts.containedItemIDs[id] then
+            LootItemHUDContainer(id, lootParts)
+            lootParts.containedItemIDs[id] = true
+        end
+    end
+end)
+
+local lootSum = ContainerContainer(0, 0, loot)
+EmptyHUDContainer(lootSum)
+local totalLoot = KeyValHUDContainer("Looted:", lootSum)
+Events.subscribe("general", function(general)
+    totalLoot:setValText(string.format("%d gp", general.totalLoot))
+end)
+
+
+Module("Resizer", function(module)
+    local newScreen = HUD.GetMainWindowDimensions()
+
+    local newLeftx = leftX(newScreen)
+    if newLeftx ~= leftx then
+        leftx = newLeftx
+        leftColumn:move(leftx, HiddenConfig.yInset)
+    end
+
+    local newRightx = rightX(newScreen)
+    if newRightx ~= rightx then
+        rightx = newRightx
+        rightColumn:move(rightx, HiddenConfig.yInset)
+    end
+
+    module:Delay(1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\10- Gold Changer.lua
+SIZE: 1067
+<<<CONTENT>>>
+--It's change gold to platinum and platinum to crystal when count is 100 --
+function useCoins(id)  
+    local cont = Container.GetFirst()  
+    while (cont:isOpen()) do  
+        for spot = 0, cont:ItemCount() do  
+            local item = cont:GetItemData(spot)  
+            if (item.id == id) then  
+                if (item.count == 100) then
+                    cont:UseItem(spot, True)
+                    return true
+                end
+            end  
+        end  
+
+        cont = cont:GetNext()  
+    end  
+     
+    return false  
+end  
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 380, "ON: Gold Changer", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Gold Changer")
+end)
+-----------------------------------------------------| Modules              |---------------------------------------------|
+while (true) do
+    useCoins(3031)--gold
+    useCoins(3035)--platinum
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\11- HUD Lines Guide.lua
+SIZE: 765
+<<<CONTENT>>>
+local HUDText = HUD.CreateTextDisplay(1, 270, "-----------------------------", 128,128,128)
+local HUDText = HUD.CreateTextDisplay(1, 290, "-----------------------------", 128,128,128)
+local HUDText_3 = HUD.CreateTextDisplay(1, 310, "-----------------------------", 128,128,128)
+local HUDText_4 = HUD.CreateTextDisplay(1, 330, "-----------------------------", 128,128,128)
+local HUDText_5 = HUD.CreateTextDisplay(1, 350, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 370, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 390, "-----------------------------", 128,128,128)
+
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\12- Luring and Escaper.lua
+SIZE: 6277
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|        Escaping System        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Escaper = true                                                       --~ Automatic Performance {Escaping} System.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Targeting & Luring       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Auto_Luring   = true                                                 --~ Automatic Luring Monsters While Hunting.
+-- - - - - - - - - -- ~--------------------: Ambient :---------------|-~__________________________________________________|
+Monster_Range = 9                                                    --~ Range of Targetable Monsters which are in Screen.
+-- - - - - - - - - -- ~------------------: Targeting :---------------|-~__________________________________________________|
+Start_Targeting_Count = 4                                            --~ Amount of Monsters to Start The Targeting.
+Stop_Targeting_Count  = 1                                            --~ Amount of Monsters to Stop The Targeting.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Haster, Runner & Speller    |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Runner = true                                                        --~ Do {Runner_Spell} on Leave Hunting.
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+Runner_Spell = "Utani Hur"                                           --~ {Runner_Spell} to Cast, Haste.
+-- - - - - - - - - -- ~--------------------: Spells' Manas :---------|-~__________________________________________________|
+Runner_Mana = 60                                                     --~ The Amount of {Runner_Mana} Needed to Cast.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           AreaPvPSafe          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+radius = 9                                                           --~ The Radius Area is Safe From players, false if not.
+multifloor = false                                                   --~ True if Consider Creatures from all floors.
+ignoreparty = false                                                  --~ The Minimum Distance Range To Count Monsters.
+-- - - - - - - - - -- ~--------------------: Spells' Manas :---------|-~__________________________________________________|
+distance = 9                                                         --~ The Amount of {Runner_Mana} Needed to Cast.
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| Escaper     |------------------------------------------------------------|
+Module.New ('Escaper', function(Module)
+    if Escaper
+        and not Self.isAreaPvPSafe(radius, multifloor, ignoreparty)
+            then
+                Self.StopAttack()
+                Module.Stop ('Luring')
+                Module.Start ('Runner')
+                Targeting.Stop()
+                Looter.Stop()
+            end
+
+    if Escaper
+        and Self.isAreaPvPSafe(radius, multifloor, ignoreparty)
+            then
+                Module.Start ('Luring')
+                Module.Stop ('Runner')
+                Looter.Start()
+            end
+        end, false)
+-----------------------------------------------| Luring      |------------------------------------------------------------|
+Module.New ('Luring', function(Module)
+    if Auto_Luring
+        and (#Self.GetTargets(Monster_Range) >= Start_Targeting_Count)
+        then
+        Targeting.Start()
+
+    elseif Auto_Luring
+        and (#Self.GetTargets(Monster_Range) < Stop_Targeting_Count)
+        then
+        Targeting.Stop()
+    end
+    end, false)
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Runner', function(Module)
+    if Runner
+        and not Self.isInPz()
+        and not Self.isHasted() 
+        and Self.CanCastSpell (Runner_Spell)
+        then
+        Self.Cast (Runner_Spell, Runner_Mana)
+    end
+    end, false)
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Leaving_X |------------------------------|
+    if Label == "Leaving_1"
+        or Label == "Leaving_2"
+        or Label == "Leaving_3"
+        or Label == "Leaving_4"
+        --or Label == "Leaving_5" --~ Special for Prision (-3) XBST Script, Reserved.
+        then
+        Module.Stop ('Escaper')
+        Module.Stop ('Luring')
+        Module.Stop ('Runner')
+------------> F ~--------------| Leave_Hunt |-----------------------------|
+        elseif Label == "Leave_Hunt"
+            then
+            Module.Stop ('Escaper')
+            Module.Stop ('Luring')
+            Module.Stop ('Runner')
+------------> F ~--------------| Start_Hunt |-----------------------------|
+        elseif Label == "Start_Hunt"
+            or Label == "Start_Reverse"
+            then
+            Module.Start ('Escaper')
+            Module.Start ('Luring')
+            Module.Stop ('Runner')
+        end
+    end
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\Autoloot System.txt
+SIZE: 2972
+<<<CONTENT>>>
+!autoloot add,Gold Coin
+!autoloot add,Platinum Coin
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Springsprout Rod
+!autoloot add,Glacial Rod
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Wand of Defiance
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Fire Axe
+!autoloot add,Royal Helmet
+!autoloot add,Crown Armor
+!autoloot add,Crusader Helmet
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Spiked Squelcher
+!autoloot add,Terra Boots
+!autoloot add,Chaos Mace
+!autoloot add,Epee
+!autoloot add,Crystal Mace
+!autoloot add,Sapphire Hammer
+!autoloot add,Terra Legs
+!autoloot add,Composite Hornbow
+!autoloot add,Crystal Crossbow
+!autoloot add,Crystalline Armor
+!autoloot add,Steel Boots
+!autoloot add,Hammer of Wrath
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Iron Ore
+!autoloot add,Magic Sulphur
+!autoloot add,Cliff Strider Claw
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Violet Crystal Shard
+!autoloot add,Small Topaz
+!autoloot add,Brown Crystal Splinter
+!autoloot add,Green Crystal Fragment
+!autoloot add,Blue Crystal Splinter
+!autoloot add,Red Crystal Fragment
+!autoloot add,Small Emerald
+!autoloot add,Green Crystal Shard
+!autoloot add,Small Amethyst
+!autoloot add,Cyan Crystal Fragment
+!autoloot add,White Pearl
+!autoloot add,Blue Crystal Shard
+!autoloot add,Black Pearl
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\Backpacks.txt
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\Doors.txt
+SIZE: 100
+<<<CONTENT>>>
+Door 1: 32817, 31275, 6
+Door 2: 32358, 32172, 7
+Door 3: 32356, 32182, 9
+Door 4: 32360, 32218, 7
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\Loot.txt
+SIZE: 2777
+<<<CONTENT>>>
+Gold Coin
+Platinum Coin
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Springsprout Rod - Yaman
+Glacial Rod - Yaman
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Wand of Defiance - Haroun
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Fire Axe - Nah Bob
+Royal Helmet - Nah Bob
+Crown Armor - Nah Bob
+Crusader Helmet - Nah Bob
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Spiked Squelcher - Rashid
+Terra Boots - Rashid
+Chaos Mace - Rashid
+Epee - Rashid
+Crystal Mace - Rashid
+Sapphire Hammer - Rashid
+Terra Legs - Rashid
+Composite Hornbow - Rashid
+Crystal Crossbow - Rashid
+Crystalline Armor - Rashid
+Steel Boots - Rashid
+Hammer of Wrath - Rashid
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Iron Ore - Yasir
+Magic Sulphur - Yasir
+War Crystal - Yasir
+Cliff Strider Claw - Yasir
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Violet Crystal Shard  - Hanna
+Small Topaz - Hanna
+Brown Crystal Splinter - Hanna
+Green Crystal Fragment - Hanna
+Blue Crystal Splinter - Hanna
+Red Crystal Fragment - Hanna
+Small Emerald - Hanna
+Green Crystal Shard - Hanna
+Small Amethyst - Hanna
+Cyan Crystal Fragment - Hanna
+White Pearl - Hanna
+Blue Crystal Shard - Hanna
+Black Pearl - Hanna
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\Targeting.txt
+SIZE: 421
+<<<CONTENT>>>
+Cliff Strider
+Orewalker
+Lost Berserker
+Ironblight
+------------------------------------------------------------------------------------------------------------------------
+Bestiary:
+----------------
+!bestiary Cliff Strider
+!bestiary Orewalker
+!bestiary Lost Berserker
+!bestiary Ironblight
+------------------------------------------------------------------------------------------------------------------------
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\Temple.txt
+SIZE: 17
+<<<CONTENT>>>
+32787, 31276, 7
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\Warzone_3\Travelling.txt
+SIZE: 94
+<<<CONTENT>>>
+Travel to A: 32310, 32209, 6
+Travel to T: 32818, 31278, 5
+Travel to Y: 31353, 32602, 6
+
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Settings\1 --------------------------------------[Knight].xbst
+SIZE: 8730
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+	</control>
+	<control name="ItemList">
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="0"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="0"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableSmallBPs" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+	<control name="ShowCleanWalls" value="0"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="5" pos="4" checked="0"/>
+		<item textColor="8" x="5" y="5" pos="6" checked="0"/>
+		<item textColor="7" x="5" y="5" pos="0" checked="0"/>
+		<item textColor="6" x="5" y="5" pos="8" checked="0"/>
+		<item textColor="4" x="5" y="5" pos="10" checked="0"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="0"/>
+		<item textColor="13" x="5" y="5" pos="2" checked="0"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="0"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="5" pos="4" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="6" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="4" x="5" y="5" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="2" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="20"/>
+	<control name="PoisonCureEnable" value="0"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="0"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="0"/>
+	<control name="ParaCureMana" value="50"/>
+	<control name="ParaCureSpell" value="Utani Hur"/>
+	<control name="HasteCastMana" value="50"/>
+	<control name="HasteCastSpell" value="Utani Hur"/>
+	<control name="HasteCastEnable" value="0"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="0"/>
+	<control name="RecoveryCastEnable" value="0"/>
+	<control name="RecoveryCastType" value="0"/>
+	<control name="RecoveryCastMana" value="75"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="3450"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="1"/>
+	<control name="walkOnMaroonGround" value="0"/>
+	<control name="pathThroughRangedCreatures" value="0"/>
+	<control name="walkWithMapclicks" value="0"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="0"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="0"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="0"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Settings\1.10 - [Knight] - Warmode.xbst
+SIZE: 58675
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Gran Ico" mana="200" vcomp="0" vsign="1" vrandom="0" vvalue="35" enabled="1"/>
+		<item spell="Exura Ico" mana="40" vcomp="0" vsign="1" vrandom="1" vvalue="90" enabled="1"/>
+		<item spell="Exura Ico" mana="40" vcomp="1" vsign="3" vrandom="0" vvalue="90" enabled="0"/>
+		<item spell="Utani Tempo Hur" mana="100" vcomp="1" vsign="3" vrandom="0" vvalue="99" enabled="0"/>
+		<item spell="Utito Tempo" mana="290" vcomp="1" vsign="3" vrandom="0" vvalue="99" enabled="0"/>
+	</control>
+	<control name="ItemList">
+		<item id="23375" vcomp="0" vsign="1" vrandom="1" vvalue="83" enabled="1"/>
+		<item id="237" vcomp="0" vsign="3" vrandom="1" vvalue="50" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="1"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="1"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="0"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="0"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="0"/>
+		<item textColor="15" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="2" x="14" y="0" pos="9" checked="0"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="0"/>
+		<item textColor="2" x="5" y="85" pos="10" checked="0"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="15" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="2" x="14" y="0" pos="9" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="2" x="5" y="85" pos="10" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="0"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="1"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="40"/>
+	<control name="ParaCureSpell" value="Exura Ico"/>
+	<control name="HasteCastMana" value="100"/>
+	<control name="HasteCastSpell" value="Utani Tempo Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="0"/>
+	<control name="RecoveryCastEnable" value="1"/>
+	<control name="RecoveryCastType" value="1"/>
+	<control name="RecoveryCastMana" value="165"/>
+	<control name="RecoveryCheckPzEnable" value="0"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="5" prox="1" count="1" elastic="0"/>
+		<item type="All Creatures" chs="5" max="100" min="0" prio="4" prox="7" count="1" elastic="0"/>
+		<item type="Realityquake" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Foreshock" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Aftershock" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Anomaly" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Outburst" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Eradicator" chs="1" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Charged Anomaly" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Charging Outburst" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Charged Eradicator" chs="1" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="World Devourer" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Jaul" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Obujos" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Tanjis" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Lady Tenebris" chs="1" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Lloyd" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Thorn Knight" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Mounted Thorn Knight" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="The Enraged Thorn Knight" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="The Shielded Thorn Knight" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Soul of Dragonking Zyrtarch" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Melting Frozen Horror" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="The Time Guardian" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="The Blazing Time Guardian" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="The Freezing Time Guardian" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="The Last Lore Keeper" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Plagirath" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Mazoran" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Razzagorn" chs="5" max="100" min="0" prio="8" prox="7" count="1" elastic="0"/>
+		<item type="Ragiaz" chs="5" max="100" min="0" prio="8" prox="7" count="1" elastic="0"/>
+		<item type="Tarbaz" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Shulgrax" chs="5" max="100" min="0" prio="8" prox="7" count="1" elastic="0"/>
+		<item type="Bone Capsule" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Sin Devourer" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Eruption of Destruction" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Ferumbras" chs="0" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Ferumbras Mortal Shell" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Grand Commander Soeren" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Preceptor Lazare" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Grand Chaplain Gaunder" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Grand Canon Dominus" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Grand Master Oberon" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Plagueroot" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Malofur Mangrinder" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Maxxenius" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Alptramun" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Izcandar The Banished" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Izcandar Champion of Winter" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Izcandar Champion of Summer" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="The Nightmare Beast" chs="1" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Faceless Bane" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Xogixath" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Mozradek" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+		<item type="Bragrumol" chs="5" max="100" min="0" prio="9" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="0"/>
+	<control name="walkOnMaroonGround" value="1"/>
+	<control name="pathThroughRangedCreatures" value="1"/>
+	<control name="walkWithMapclicks" value="1"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="1"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+		<script name="0- Knight/1- Advanced Healer.lua"><![CDATA[LS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgICAgICAgIEluZGV4ICAgICAgICAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNCkNhc3RfSGVhbGluZyAgPSB0cnVlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBBdXRvIENhc3RpbmcgSGVhbGluZyBTcGVsbC4NCk1hbmFfUG90aW9uICAgPSB0cnVlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBBdXRvIEhlYWxpbmcgTWFuYSBQb3Rpb24uDQpIZWFsdGhfUG90aW9uID0gdHJ1ZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gQXV0byBIZWFsaW5nIEhlYWx0aCBQb3Rpb24uDQoNCi0tX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19ffA0KLS1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fCAgICAgICBDYXN0IEhlYWxpbmcgU3BlbGwgICAgICAgfD1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX58DQpIZWFsaW5nX1NwZWxsXzEgPSAiRXh1cmEgSWNvIiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gTmFtZSBvZiBTcGVsbF8xIChMb3dlcikuDQpIZWFsaW5nX1NwZWxsXzIgPSAiRXh1cmEgR3JhbiBJY28iICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gTmFtZSBvZiBTcGVsbF8yIChIaWdoZXIpLg0KLS0gLSAtIC0gLSAtIC0gLSAtIC0tIH4tLS0tLS0tLS0tLS0tLS0tLS0tLTogUHJlc2V0LigxKSA6LS0tLS0tLS0tLS0tfC1+X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQpIZWFsaW5nX1BlcmNlbnRhZ2VfMSA9IDk5ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gSGVhbHRoIFBlcmNlbnRhZ2UgdG8gQ2FzdCAoSGVhbGluZ19TcGVsbF8xKS4NCkhlYWxpbmdfUGVyY2VudGFnZV8yID0gMzUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBIZWFsdGggUGVyY2VudGFnZSB0byBDYXN0IChIZWFsaW5nX1NwZWxsXzEpLg0KLS0gLSAtIC0gLSAtIC0gLSAtIC0tIH4tLS0tLS0tLS0tLS0tLS0tLS0tLTogUHJlc2V0LigxKSA6LS0tLS0tLS0tLS0tfC1+X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQpNYW5hX1JlcXVpcmVkXzEgPSA0MCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gTWFuYSAoSGVhbGluZ19TcGVsbF8xKSBOZWVkZWQgdG8gQ2FzdCBTcGVsbC4NCk1hbmFfUmVxdWlyZWRfMiA9IDIwMCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBNYW5hIChIZWFsaW5nX1NwZWxsXzIpIE5lZWRlZCB0byBDYXN0IFNwZWxsLg0KDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tfj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PXwgICAgICAgICAgSGVhbHRoIFBvdGlvbiAgICAgICAgIHw9fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+fA0KSGVhbHRoX0lEID0gMjMzNzUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLS1+IEhlYWx0aCBQb3Rpb24gSUQgLCAoU3VwcmVtZSBIZWFsdGggUG90aW9uKS4NCkhlYWx0aF9QZXJjZW50YWdlID0gNzAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBIZWFsdGggUGVyY2VudGFnZSB0byBTdGFydCBIZWFsLg0KSFBfU2FmZV9QZXJjZW50YWdlID0gOTAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLS1+IEhlYWx0aCBQZXJjZW50YWdlIHRvIFN0YXJ0IChNYW5hIFBvdGlvbikgTW9kdWxlLg0KDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tfj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PXwgICAgICAgICAgIE1hbmEgUG90aW9uICAgICAgICAgIHw9fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+fA0KTWFuYV9JRCA9IDIzNyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLS1+IE1hbmEgUG90aW9uIElELCAoU3Ryb25nIE1hbmEgUG90aW9uKS4NCk1hbmFfUGVyY2VudGFnZSA9IDUwICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBNYW5hIFBlcmNlbnRhZ2UgdG8gSGVhbC4NCg0KLS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgIEZpeGVkIExvY2FsIElucHV0cyAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNCg0KIFNlbGYuTWFuYVBlcmNlbnQgPSBmdW5jdGlvbiAoKQ0KICAgIHJldHVybiBtYXRoLmFicyhTZWxmLk1hbmEoKSAvIChTZWxmLk1heE1hbmEoKSAqIDAuMDEpKQ0KZW5kDQoNClNlbGYuSGVhbHRoUGVyY2VudCA9IGZ1bmN0aW9uICgpDQogICAgcmV0dXJuIG1hdGguYWJzKFNlbGYuSGVhbHRoKCkgLyAoU2VsZi5NYXhIZWFsdGgoKSAqIDAuMDEpKQ0KZW5kDQoNCg0KLS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQoNCi0tfn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fiBTY3JpcHRzIH5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fA0KLS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQoNCg0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18IENhc3QgSGVhbGluZ18xICAgICAgIHwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQpNb2R1bGUuTmV3KCJDYXN0IEhlYWxpbmdfMSIsIGZ1bmN0aW9uKE1vZHVsZSkNCiAgICBpZiBDYXN0X0hlYWxpbmcgPT0gdHJ1ZQ0KICAgICAgICBhbmQgU2VsZi5IZWFsdGhQZXJjZW50KCkgPD0gSGVhbGluZ19QZXJjZW50YWdlXzENCiAgICAgICAgYW5kIFNlbGYuTWFuYSgpID49IE1hbmFfUmVxdWlyZWRfMQ0KICAgICAgICB0aGVuDQogICAgICAgIFNlbGYuU2F5KEhlYWxpbmdfU3BlbGxfMSkNCiAgICBlbmQNCmVuZCkNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCBDYXN0IEhlYWxpbmdfMiAgICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KTW9kdWxlLk5ldygiQ2FzdCBIZWFsaW5nXzIiLCBmdW5jdGlvbihNb2R1bGUpDQogICAgaWYgQ2FzdF9IZWFsaW5nID09IHRydWUNCiAgICAgICAgYW5kIFNlbGYuSGVhbHRoUGVyY2VudCgpIDw9IEhlYWxpbmdfUGVyY2VudGFnZV8yDQogICAgICAgIGFuZCBTZWxmLk1hbmEoKSA+PSBNYW5hX1JlcXVpcmVkXzINCiAgICAgICAgdGhlbg0KICAgICAgICBTZWxmLlNheShIZWFsaW5nX1NwZWxsXzIpDQogICAgZW5kDQplbmQpDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwgSGVhbHRoIFBvdGlvbiAgICAgICAgfC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCk1vZHVsZS5OZXcoIkhlYWx0aCBQb3Rpb24iLCBmdW5jdGlvbihNb2R1bGUpDQogICAgaWYgSGVhbHRoX1BvdGlvbiA9PSB0cnVlDQogICAgICAgIGFuZCBTZWxmLkhlYWx0aFBlcmNlbnQoKSA8PSBIZWFsdGhfUGVyY2VudGFnZQ0KICAgICAgICBhbmQgU2VsZi5JdGVtQ291bnQoSGVhbHRoX0lEKSA+PSAxDQogICAgICAgIHRoZW4NCiAgICAgICAgTW9kdWxlLlN0b3AgKCJNYW5hIFBvdGlvbiIpDQogICAgICAgIFNlbGYuVXNlSXRlbVdpdGhNZShIZWFsdGhfSUQpDQogICAgZW5kDQoNCiAgICBpZiBTZWxmLkhlYWx0aFBlcmNlbnQoKSA+PSBIUF9TYWZlX1BlcmNlbnRhZ2UNCiAgICAgICAgdGhlbg0KICAgICAgICBNb2R1bGUuU3RhcnQgKCJNYW5hIFBvdGlvbiIpDQogICAgZW5kDQplbmQpDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwgTWFuYSBQb3Rpb24gICAgICAgICAgfC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCk1vZHVsZS5OZXcoIk1hbmEgUG90aW9uIiwgZnVuY3Rpb24oTW9kdWxlKQ0KICAgIGlmIE1hbmFfUG90aW9uID09IHRydWUNCiAgICAgICAgYW5kIFNlbGYuTWFuYVBlcmNlbnQoKSA8PSBNYW5hX1BlcmNlbnRhZ2UNCiAgICAgICAgYW5kIFNlbGYuSXRlbUNvdW50KE1hbmFfSUQpID49IDENCiAgICAgICAgdGhlbg0KICAgICAgICBTZWxmLlVzZUl0ZW1XaXRoTWUoTWFuYV9JRCkNCiAgICBlbmQNCmVuZCkNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCBIVUQgQWN0aXZlICAgICAgICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KbG9jYWwgSFVEVGV4dCA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxMCwgNTAsICJPTjogQWR2YW5jZWQgSGVhbGVyIiwgMCwyNTUsMCkNCk1vZHVsZS5OZXcoIkhVRCBMaW5lcyBHdWlkZSIsIGZ1bmN0aW9uKCkNCiAgICBIVURUZXh0OlNldFRleHQoIk9OOiBBZHZhbmNlZCBIZWFsZXIiKQ0KZW5kKQ0K]]></script>
+		<script name="0- Knight/2- A.Damage - [PageUp].lua"><![CDATA[LS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgICBTcGVsbHMgSW5kZXggTGlzdCAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNClNwZWxsc19MaXN0ID0geyJFeG9yaSBHcmFuIiwgIkV4b3JpIn0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBTcGVsbHMgYXJyYW5nZWQgZnJvbSB0aGUgc3Ryb25nZXN0IHRvIHRoZSB3ZWFrZXN0DQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tfj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PXwgICAgICAgICAgICAgQW1iaWVudCAgICAgICAgICAgIHw9fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+fA0KTW9uc3Rlcl9SYW5nZSA9IDEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLS1+IE1pbmltdW4gTW9uc3RlcnNfUmFuZ2UgZm9yIGV4ZWN1dGlvbiA+PSBOdW1iZXINCk1vbnN0ZXJfQ291bnQgPSAxICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBNaW5pbXVuIE1vbnN0ZXJzX0NvdW50IGZvciBleGVjdXRpb24gPj0gTnVtYmVyDQpNYW5hX1BlcmNlbnQgID0gMTAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gTWluaW11biBhbW91bnQgb2YgbWFuYSBwZXJjZW50YWdlIHJhdGlvIHRvIGNhc3QNCi0tX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19ffA0KLS1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fCAgICAgICAgICAgICBDb250cm9sICAgICAgICAgICAgfD1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX58DQpIb3RrZXlfQ29udHJvbGxlciA9IDMzICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4ge1BhZ2VVcF8zMy5CdXR0b259IC0ge1JlZ2lzdGVyZWQuSG90a2V5fQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgICAgICAgICBQZXJmb3JtZW5hbmNlICAgICAgICAgfC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCkF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBBdXRvbWF0aWMgT3BlcmF0aW9uIGFuZCBFeGVjdXRpb24gb2YgTW9kdWxlDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLnwgICAgICAgRnVuY3Rpb25zICYgTW9kdWxlcyAgICAgIHwqLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLioufA0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQpNb2R1bGUuTmV3ICgnQXJlYSBEYW1hZ2UnLCBmdW5jdGlvbihNb2R1bGUpDQogICAgaWYgIEF1dG9tYWlvbl9TdGF0ZQ0KICAgIGFuZCBTZWxmLlRhcmdldElEKCkgfj0gMA0KICAgIGFuZCAjU2VsZi5HZXRUYXJnZXRzKE1vbnN0ZXJfUmFuZ2UpID49IE1vbnN0ZXJfQ291bnQNCiAgICBhbmQgTWFuYV9QZXJjZW50IDw9ICgoIFNlbGYuTWFuYSgpICogMTAwICkgLyBTZWxmLk1heE1hbmEoKSkNCiAgICB0aGVuICAgICAgICAgICANCiAgICAgICAgZm9yIHNwZWxsSW5kZXggPSAxLCAjU3BlbGxzX0xpc3QNCiAgICAgICAgZG8NCiAgICAgICAgICAgIFNlbGYuQ2FzdChTcGVsbHNfTGlzdFtzcGVsbEluZGV4XSkNCiAgICAgICAgZW5kDQogICAgZW5kDQplbmQpDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCBIb3RrZXlzIFJlZ2lzdGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KaWYgbm90IEhvdGtleXMuUmVnaXN0ZXIoSG90a2V5X0NvbnRyb2xsZXIpDQogICAgdGhlbg0KICAgIHByaW50ICgiWGVub0JvdCBjb3VsZG4ndCBlbmFibGUgaG90a2V5XG5tYWtlIHN1cmUgdGhhdFxuSG90a2V5X0VuYWJsZWQgKCIgLi4gSG90a2V5X0NvbnRyb2xsZXIgLi4gIikgaXMgVmFsaWQiKQ0KZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgICBQcmVzcyBIYW5kbGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KZnVuY3Rpb24gcHJlc3NIYW5kbGVyKGtleSwgY29udHJvbCwgc2hpZnQpDQogICAgaWYga2V5ID09IEhvdGtleV9Db250cm9sbGVyDQogICAgICAgIHRoZW4NCiAgICAgICAgICAgIGlmIEF1dG9tYWlvbl9TdGF0ZSA9PSBmYWxzZQ0KICAgICAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgICAgICAgICAgQWN0aXZlX1N0YXRlID0gIk9OOiAgQXJlYSBEYW1hZ2UiDQogICAgICAgICAgICAgICAgICAgIERlQWN0aXZlX1N0YXRlID0gIiINCiAgICAgICAgICAgICAgICAgICAgSHVkVXBkYXRlU3RhdGUoKQ0KICAgICAgICAgICAgICAgICAgICBwcmludCgiT046ICBBcmVhIERhbWFnZSIpDQogICAgICAgICAgICAgICAgICAgIEF1dG9tYWlvbl9TdGF0ZSA9IHRydWUNCiAgICAgICAgICAgICAgICBlbHNlDQogICAgICAgICAgICAgICAgICAgIEFjdGl2ZV9TdGF0ZSA9ICIiDQogICAgICAgICAgICAgICAgICAgIERlQWN0aXZlX1N0YXRlID0gIk9GRjogIEFyZWEgRGFtYWdlIg0KICAgICAgICAgICAgICAgICAgICBIdWRVcGRhdGVTdGF0ZSgpDQogICAgICAgICAgICAgICAgICAgIHByaW50KCJPRkY6ICBBcmVhIERhbWFnZSIpDQogICAgICAgICAgICAgICAgICAgIEF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlDQogICAgICAgICAgICAgICAgZW5kDQogICAgICAgICAgICBlbmQNCiAgICAgICAgZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCkhvdGtleXMuQWRkUHJlc3NIYW5kbGVyKHByZXNzSGFuZGxlcikNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCmxvY2FsIEhVRERhdGEgPSB7fQ0KbG9jYWwgZGF0YSA9IHt9DQpIVUREYXRhID0gZGF0YQ0KbG9jYWwgY29sb3JBID0ge3I9MCwgZz0yNTUsIGI9MH0gIC0tfiBHcmVlbiBDb2xvcg0KbG9jYWwgY29sb3JEID0ge3I9MjU1LCBnPTAsIGI9MH0gIC0tfiBSZWQgQ29sb3INCmRhdGEuQWN0aXZlX1N0YXRlICAgPSAiIg0KZGF0YS5EZUFjdGl2ZV9TdGF0ZSA9ICJPRkY6ICBBcmVhIERhbWFnZSINCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCmRhdGEuQWN0aXZlICAgPSBIVUQuQ3JlYXRlVGV4dERpc3BsYXkoMTAsIDcwLCBkYXRhLkFjdGl2ZV9TdGF0ZSwgY29sb3JBLnIsIGNvbG9yQS5nLCBjb2xvckEuYikNCmRhdGEuRGVBY3RpdmUgPSBIVUQuQ3JlYXRlVGV4dERpc3BsYXkoMTAsIDcwLCBkYXRhLkRlQWN0aXZlX1N0YXRlLCBjb2xvckQuciwgY29sb3JELmcsIGNvbG9yRC5iKQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KZnVuY3Rpb24gSHVkVXBkYXRlU3RhdGUoKQ0KSFVERGF0YS5BY3RpdmU6U2V0VGV4dChBY3RpdmVfU3RhdGUpDQpIVUREYXRhLkRlQWN0aXZlOlNldFRleHQoRGVBY3RpdmVfU3RhdGUpDQplbmQNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0=]]></script>
+		<script name="0- Knight/3- T.Damage - [Insert].lua"><![CDATA[LS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgICBTcGVsbHMgSW5kZXggTGlzdCAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNClNwZWxsc19MaXN0ID0geyJFeG9yaSBHcmFuIEljbyIsICJFeG9yaSBJY28ifSAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBTcGVsbHMgYXJyYW5nZWQgZnJvbSB0aGUgc3Ryb25nZXN0IHRvIHRoZSB3ZWFrZXN0DQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tfj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PXwgICAgICAgICAgICAgQW1iaWVudCAgICAgICAgICAgIHw9fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+fA0KTW9uc3Rlcl9SYW5nZSA9IDEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLS1+IE1pbmltdW4gTW9uc3RlcnNfUmFuZ2UgZm9yIGV4ZWN1dGlvbiA+PSBOdW1iZXINCk1vbnN0ZXJfQ291bnQgPSAxICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBNaW5pbXVuIE1vbnN0ZXJzX0NvdW50IGZvciBleGVjdXRpb24gPj0gTnVtYmVyDQpNYW5hX1BlcmNlbnQgID0gMTAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gTWluaW11biBhbW91bnQgb2YgbWFuYSBwZXJjZW50YWdlIHJhdGlvIHRvIGNhc3QNCi0tX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19ffA0KLS1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fCAgICAgICAgICAgICBDb250cm9sICAgICAgICAgICAgfD1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX58DQpIb3RrZXlfQ29udHJvbGxlciA9IDQ1ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4ge0luc2VydF80NS5CdXR0b259IC0ge1JlZ2lzdGVyZWQuSG90a2V5fQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgICAgICAgICBQZXJmb3JtZW5hbmNlICAgICAgICAgfC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCkF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBBdXRvbWF0aWMgT3BlcmF0aW9uIGFuZCBFeGVjdXRpb24gb2YgTW9kdWxlDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLnwgICAgICAgRnVuY3Rpb25zICYgTW9kdWxlcyAgICAgIHwqLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLioufA0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQpNb2R1bGUuTmV3ICgnVGFyZ3RlZCBEYW1hZ2UnLCBmdW5jdGlvbihNb2R1bGUpDQogICAgaWYgIEF1dG9tYWlvbl9TdGF0ZQ0KICAgIGFuZCBTZWxmLlRhcmdldElEKCkgfj0gMA0KICAgIGFuZCAjU2VsZi5HZXRUYXJnZXRzKE1vbnN0ZXJfUmFuZ2UpID49IE1vbnN0ZXJfQ291bnQNCiAgICBhbmQgTWFuYV9QZXJjZW50IDw9ICgoIFNlbGYuTWFuYSgpICogMTAwICkgLyBTZWxmLk1heE1hbmEoKSkNCiAgICB0aGVuICAgICAgICAgICANCiAgICAgICAgZm9yIHNwZWxsSW5kZXggPSAxLCAjU3BlbGxzX0xpc3QNCiAgICAgICAgZG8NCiAgICAgICAgICAgIFNlbGYuQ2FzdChTcGVsbHNfTGlzdFtzcGVsbEluZGV4XSkNCiAgICAgICAgZW5kDQogICAgZW5kDQplbmQpDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCBIb3RrZXlzIFJlZ2lzdGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KaWYgbm90IEhvdGtleXMuUmVnaXN0ZXIoSG90a2V5X0NvbnRyb2xsZXIpDQogICAgdGhlbg0KICAgIHByaW50ICgiWGVub0JvdCBjb3VsZG4ndCBlbmFibGUgaG90a2V5XG5tYWtlIHN1cmUgdGhhdFxuSG90a2V5X0VuYWJsZWQgKCIgLi4gSG90a2V5X0NvbnRyb2xsZXIgLi4gIikgaXMgVmFsaWQiKQ0KZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgICBQcmVzcyBIYW5kbGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KZnVuY3Rpb24gcHJlc3NIYW5kbGVyKGtleSwgY29udHJvbCwgc2hpZnQpDQogICAgaWYga2V5ID09IEhvdGtleV9Db250cm9sbGVyDQogICAgICAgIHRoZW4NCiAgICAgICAgICAgIGlmIEF1dG9tYWlvbl9TdGF0ZSA9PSBmYWxzZQ0KICAgICAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgICAgICAgICAgQWN0aXZlX1N0YXRlID0gIk9OOiAgVGFyZ3RlZCBEYW1hZ2UiDQogICAgICAgICAgICAgICAgICAgIERlQWN0aXZlX1N0YXRlID0gIiINCiAgICAgICAgICAgICAgICAgICAgSHVkVXBkYXRlU3RhdGUoKQ0KICAgICAgICAgICAgICAgICAgICBwcmludCgiT046ICBUYXJndGVkIERhbWFnZSIpDQogICAgICAgICAgICAgICAgICAgIEF1dG9tYWlvbl9TdGF0ZSA9IHRydWUNCiAgICAgICAgICAgICAgICBlbHNlDQogICAgICAgICAgICAgICAgICAgIEFjdGl2ZV9TdGF0ZSA9ICIiDQogICAgICAgICAgICAgICAgICAgIERlQWN0aXZlX1N0YXRlID0gIk9GRjogIFRhcmd0ZWQgRGFtYWdlIg0KICAgICAgICAgICAgICAgICAgICBIdWRVcGRhdGVTdGF0ZSgpDQogICAgICAgICAgICAgICAgICAgIHByaW50KCJPRkY6ICBUYXJndGVkIERhbWFnZSIpDQogICAgICAgICAgICAgICAgICAgIEF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlDQogICAgICAgICAgICAgICAgZW5kDQogICAgICAgICAgICBlbmQNCiAgICAgICAgZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCkhvdGtleXMuQWRkUHJlc3NIYW5kbGVyKHByZXNzSGFuZGxlcikNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCmxvY2FsIEhVRERhdGEgPSB7fQ0KbG9jYWwgZGF0YSA9IHt9DQpIVUREYXRhID0gZGF0YQ0KbG9jYWwgY29sb3JBID0ge3I9MCwgZz0yNTUsIGI9MH0gIC0tfiBHcmVlbiBDb2xvcg0KbG9jYWwgY29sb3JEID0ge3I9MjU1LCBnPTAsIGI9MH0gIC0tfiBSZWQgQ29sb3INCmRhdGEuQWN0aXZlX1N0YXRlICAgPSAiIg0KZGF0YS5EZUFjdGl2ZV9TdGF0ZSA9ICJPRkY6ICBUYXJndGVkIERhbWFnZSINCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCmRhdGEuQWN0aXZlICAgPSBIVUQuQ3JlYXRlVGV4dERpc3BsYXkoMTAsIDkwLCBkYXRhLkFjdGl2ZV9TdGF0ZSwgY29sb3JBLnIsIGNvbG9yQS5nLCBjb2xvckEuYikNCmRhdGEuRGVBY3RpdmUgPSBIVUQuQ3JlYXRlVGV4dERpc3BsYXkoMTAsIDkwLCBkYXRhLkRlQWN0aXZlX1N0YXRlLCBjb2xvckQuciwgY29sb3JELmcsIGNvbG9yRC5iKQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KZnVuY3Rpb24gSHVkVXBkYXRlU3RhdGUoKQ0KSFVERGF0YS5BY3RpdmU6U2V0VGV4dChBY3RpdmVfU3RhdGUpDQpIVUREYXRhLkRlQWN0aXZlOlNldFRleHQoRGVBY3RpdmVfU3RhdGUpDQplbmQNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0=]]></script>
+		<script name="0- Knight/4- Utito Tempo [Home].lua"><![CDATA[LS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgICAgICAgIENvbnRyb2wgICAgICAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNCkhvdGtleV9Db250cm9sbGVyID0gMzYgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiB7SG9tZV8zNi5CdXR0b259ICAgICB7UmVnaXN0ZXJlZC5Ib3RrZXl9DQpBdXRvbWFpb25fU3RhdGUgPSBmYWxzZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAtLX4gQXV0b21hdGljIE9wZXJhdGlvbiBhbmQgRXhlY3V0aW9uIG9mIE1vZHVsZQ0KDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgICAgICAgICAgVXRpdG8gVGVtcG8gICAgICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCk1vZHVsZS5OZXcgKCdVdGl0byBUZW1wbycsIGZ1bmN0aW9uKE1vZHVsZSkNCiAgICBpZiBBdXRvbWFpb25fU3RhdGUNCiAgICAgICAgYW5kIFNlbGYuaXNJbkZpZ2h0KCkNCiAgICAgICAgYW5kIFNlbGYuQ2FuQ2FzdFNwZWxsICgiVXRpdG8gVGVtcG8iKQ0KICAgICAgICBhbmQgbm90IFNlbGYuaXNCdWZmZWQoKQ0KICAgICAgICB0aGVuDQogICAgICAgICAgICBTZWxmLkNhc3QgKCJVdGl0byBUZW1wbyIsIDI5MCkNCiAgICAgICAgZW5kDQogICAgZW5kKQ0KLS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwgSG90a2V5cyBSZWdpc3RlciAgICAgfC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCmlmIG5vdCBIb3RrZXlzLlJlZ2lzdGVyKEhvdGtleV9Db250cm9sbGVyKQ0KICAgIHRoZW4NCiAgICBwcmludCAoIlhlbm9Cb3QgY291bGRuJ3QgZW5hYmxlIGhvdGtleVxubWFrZSBzdXJlIHRoYXRcbkhvdGtleV9FbmFibGVkICgiIC4uIEhvdGtleV9Db250cm9sbGVyIC4uICIpIGlzIFZhbGlkIikNCmVuZA0KLS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwgICAgUHJlc3MgSGFuZGxlciAgICAgfC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCmZ1bmN0aW9uIHByZXNzSGFuZGxlcihrZXksIGNvbnRyb2wsIHNoaWZ0KQ0KICAgIGlmIGtleSA9PSBIb3RrZXlfQ29udHJvbGxlcg0KICAgICAgICB0aGVuDQogICAgICAgICAgICBpZiBBdXRvbWFpb25fU3RhdGUgPT0gZmFsc2UNCiAgICAgICAgICAgICAgICB0aGVuDQogICAgICAgICAgICAgICAgICAgIEFjdGl2ZV9TdGF0ZSA9ICJPTjogIFV0aXRvIFRlbXBvIg0KICAgICAgICAgICAgICAgICAgICBEZUFjdGl2ZV9TdGF0ZSA9ICIiDQogICAgICAgICAgICAgICAgICAgIEh1ZFVwZGF0ZVN0YXRlKCkNCiAgICAgICAgICAgICAgICAgICAgcHJpbnQoIk9OOiAgVXRpdG8gVGVtcG8iKQ0KICAgICAgICAgICAgICAgICAgICBBdXRvbWFpb25fU3RhdGUgPSB0cnVlDQogICAgICAgICAgICAgICAgZWxzZQ0KICAgICAgICAgICAgICAgICAgICBBY3RpdmVfU3RhdGUgPSAiIg0KICAgICAgICAgICAgICAgICAgICBEZUFjdGl2ZV9TdGF0ZSA9ICJPRkY6ICBVdGl0byBUZW1wbyINCiAgICAgICAgICAgICAgICAgICAgSHVkVXBkYXRlU3RhdGUoKQ0KICAgICAgICAgICAgICAgICAgICBwcmludCgiT0ZGOiAgVXRpdG8gVGVtcG8iKQ0KICAgICAgICAgICAgICAgICAgICBBdXRvbWFpb25fU3RhdGUgPSBmYWxzZQ0KICAgICAgICAgICAgICAgIGVuZA0KICAgICAgICAgICAgZW5kDQogICAgICAgIGVuZA0KLS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQpIb3RrZXlzLkFkZFByZXNzSGFuZGxlcihwcmVzc0hhbmRsZXIpDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQpsb2NhbCBIVUREYXRhID0ge30NCmxvY2FsIGRhdGEgPSB7fQ0KSFVERGF0YSA9IGRhdGENCmxvY2FsIGNvbG9yQSA9IHtyPTAsIGc9MjU1LCBiPTB9ICAtLX4gR3JlZW4gQ29sb3INCmxvY2FsIGNvbG9yRCA9IHtyPTI1NSwgZz0wLCBiPTB9ICAtLX4gUmVkIENvbG9yDQpkYXRhLkFjdGl2ZV9TdGF0ZSAgID0gIiINCmRhdGEuRGVBY3RpdmVfU3RhdGUgPSAiT0ZGOiAgVXRpdG8gVGVtcG8iDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQpkYXRhLkFjdGl2ZSAgID0gSFVELkNyZWF0ZVRleHREaXNwbGF5KDEwLCAxMTAsIGRhdGEuQWN0aXZlX1N0YXRlLCBjb2xvckEuciwgY29sb3JBLmcsIGNvbG9yQS5iKQ0KZGF0YS5EZUFjdGl2ZSA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxMCwgMTEwLCBkYXRhLkRlQWN0aXZlX1N0YXRlLCBjb2xvckQuciwgY29sb3JELmcsIGNvbG9yRC5iKQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KZnVuY3Rpb24gSHVkVXBkYXRlU3RhdGUoKQ0KSFVERGF0YS5BY3RpdmU6U2V0VGV4dChBY3RpdmVfU3RhdGUpDQpIVUREYXRhLkRlQWN0aXZlOlNldFRleHQoRGVBY3RpdmVfU3RhdGUpDQplbmQNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0=]]></script>
+		<script name="0- Knight/5- Utamo Tempo [End].lua"><![CDATA[LS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgICAgICAgIENvbnRyb2wgICAgICAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNCkhvdGtleV9Db250cm9sbGVyID0gMzUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiB7RW5kXzM1LkJ1dHRvbn0gICAgIHtSZWdpc3RlcmVkLkhvdGtleX0NCkF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBBdXRvbWF0aWMgT3BlcmF0aW9uIGFuZCBFeGVjdXRpb24gb2YgTW9kdWxlDQoNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18ICAgICAgICAgICBVdGFtbyBUZW1wbyAgICAgICAgIHwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KTW9kdWxlLk5ldyAoJ1V0YW1vIFRlbXBvJywgZnVuY3Rpb24oTW9kdWxlKQ0KICAgIGlmIEF1dG9tYWlvbl9TdGF0ZQ0KICAgICAgICBhbmQgU2VsZi5pc0luRmlnaHQoKQ0KICAgICAgICBhbmQgU2VsZi5DYW5DYXN0U3BlbGwgKCJVdGFtbyBUZW1wbyIpDQogICAgICAgIGFuZCBub3QgU2VsZi5pc0J1ZmZlZCgpDQogICAgICAgIHRoZW4NCiAgICAgICAgICAgIFNlbGYuQ2FzdCAoIlV0YW1vIFRlbXBvIiwgMjAwKQ0KICAgICAgICBlbmQNCiAgICBlbmQpDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCBIb3RrZXlzIFJlZ2lzdGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KaWYgbm90IEhvdGtleXMuUmVnaXN0ZXIoSG90a2V5X0NvbnRyb2xsZXIpDQogICAgdGhlbg0KICAgIHByaW50ICgiWGVub0JvdCBjb3VsZG4ndCBlbmFibGUgaG90a2V5XG5tYWtlIHN1cmUgdGhhdFxuSG90a2V5X0VuYWJsZWQgKCIgLi4gSG90a2V5X0NvbnRyb2xsZXIgLi4gIikgaXMgVmFsaWQiKQ0KZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgICBQcmVzcyBIYW5kbGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KZnVuY3Rpb24gcHJlc3NIYW5kbGVyKGtleSwgY29udHJvbCwgc2hpZnQpDQogICAgaWYga2V5ID09IEhvdGtleV9Db250cm9sbGVyDQogICAgICAgIHRoZW4NCiAgICAgICAgICAgIGlmIEF1dG9tYWlvbl9TdGF0ZSA9PSBmYWxzZQ0KICAgICAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgICAgICAgICAgQWN0aXZlX1N0YXRlID0gIk9OOiAgVXRhbW8gVGVtcG8iDQogICAgICAgICAgICAgICAgICAgIERlQWN0aXZlX1N0YXRlID0gIiINCiAgICAgICAgICAgICAgICAgICAgSHVkVXBkYXRlU3RhdGUoKQ0KICAgICAgICAgICAgICAgICAgICBwcmludCgiT046ICBVdGFtbyBUZW1wbyIpDQogICAgICAgICAgICAgICAgICAgIEF1dG9tYWlvbl9TdGF0ZSA9IHRydWUNCiAgICAgICAgICAgICAgICBlbHNlDQogICAgICAgICAgICAgICAgICAgIEFjdGl2ZV9TdGF0ZSA9ICIiDQogICAgICAgICAgICAgICAgICAgIERlQWN0aXZlX1N0YXRlID0gIk9GRjogIFV0YW1vIFRlbXBvIg0KICAgICAgICAgICAgICAgICAgICBIdWRVcGRhdGVTdGF0ZSgpDQogICAgICAgICAgICAgICAgICAgIHByaW50KCJPRkY6ICBVdGFtbyBUZW1wbyIpDQogICAgICAgICAgICAgICAgICAgIEF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlDQogICAgICAgICAgICAgICAgZW5kDQogICAgICAgICAgICBlbmQNCiAgICAgICAgZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCkhvdGtleXMuQWRkUHJlc3NIYW5kbGVyKHByZXNzSGFuZGxlcikNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCmxvY2FsIEhVRERhdGEgPSB7fQ0KbG9jYWwgZGF0YSA9IHt9DQpIVUREYXRhID0gZGF0YQ0KbG9jYWwgY29sb3JBID0ge3I9MCwgZz0yNTUsIGI9MH0gIC0tfiBHcmVlbiBDb2xvcg0KbG9jYWwgY29sb3JEID0ge3I9MjU1LCBnPTAsIGI9MH0gIC0tfiBSZWQgQ29sb3INCmRhdGEuQWN0aXZlX1N0YXRlICAgPSAiIg0KZGF0YS5EZUFjdGl2ZV9TdGF0ZSA9ICJPRkY6ICBVdGFtbyBUZW1wbyINCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCmRhdGEuQWN0aXZlICAgPSBIVUQuQ3JlYXRlVGV4dERpc3BsYXkoMTAsIDEzMCwgZGF0YS5BY3RpdmVfU3RhdGUsIGNvbG9yQS5yLCBjb2xvckEuZywgY29sb3JBLmIpDQpkYXRhLkRlQWN0aXZlID0gSFVELkNyZWF0ZVRleHREaXNwbGF5KDEwLCAxMzAsIGRhdGEuRGVBY3RpdmVfU3RhdGUsIGNvbG9yRC5yLCBjb2xvckQuZywgY29sb3JELmIpDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQpmdW5jdGlvbiBIdWRVcGRhdGVTdGF0ZSgpDQpIVUREYXRhLkFjdGl2ZTpTZXRUZXh0KEFjdGl2ZV9TdGF0ZSkNCkhVRERhdGEuRGVBY3RpdmU6U2V0VGV4dChEZUFjdGl2ZV9TdGF0ZSkNCmVuZA0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ==]]></script>
+		<script name="0- Knight/6- Full Res - [PageD].lua"><![CDATA[LS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgICAgICAgIENvbnRyb2wgICAgICAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNCkhvdGtleV9Db250cm9sbGVyID0gMzQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiB7UGFnZURvd24uQnV0dG9ufSAtIHtSZWdpc3RlcmVkLkhvdGtleX0NCkF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBBdXRvbWF0aWMgT3BlcmF0aW9uIGFuZCBFeGVjdXRpb24gb2YgTW9kdWxlDQoNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18ICAgICAgICAgICAgRXhldGEgUmVzICAgICAgICAgIHwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KTW9kdWxlLk5ldygnRXhldGEgUmVzJywgZnVuY3Rpb24oTW9kdWxlKQ0KCWlmIEF1dG9tYWlvbl9TdGF0ZQ0KCQlhbmQgbm90IFNlbGYuaXNJblB6KCkNCgkJdGhlbg0KCQlTZWxmLkNhc3QoIkV4ZXRhIFJlcyIsIDMwKQ0KCWVuZA0KCWVuZCkNCi0tX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19ffA0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18IEhvdGtleXMgUmVnaXN0ZXIgICAgIHwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQppZiBub3QgSG90a2V5cy5SZWdpc3RlcihIb3RrZXlfQ29udHJvbGxlcikNCiAgICB0aGVuDQogICAgcHJpbnQgKCJYZW5vQm90IGNvdWxkbid0IGVuYWJsZSBob3RrZXlcbm1ha2Ugc3VyZSB0aGF0XG5Ib3RrZXlfRW5hYmxlZCAoIiAuLiBIb3RrZXlfQ29udHJvbGxlciAuLiAiKSBpcyBWYWxpZCIpDQplbmQNCi0tX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19ffA0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18ICAgIFByZXNzIEhhbmRsZXIgICAgIHwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQpmdW5jdGlvbiBwcmVzc0hhbmRsZXIoa2V5LCBjb250cm9sLCBzaGlmdCkNCiAgICBpZiBrZXkgPT0gSG90a2V5X0NvbnRyb2xsZXINCiAgICAgICAgdGhlbg0KICAgICAgICAgICAgaWYgQXV0b21haW9uX1N0YXRlID09IGZhbHNlDQogICAgICAgICAgICAgICAgdGhlbg0KICAgICAgICAgICAgICAgICAgICBBY3RpdmVfU3RhdGUgPSAiT046ICBFeGV0YSBSZXMiDQogICAgICAgICAgICAgICAgICAgIERlQWN0aXZlX1N0YXRlID0gIiINCiAgICAgICAgICAgICAgICAgICAgSHVkVXBkYXRlU3RhdGUoKQ0KICAgICAgICAgICAgICAgICAgICBwcmludCgiT046ICBFeGV0YSBSZXMiKQ0KICAgICAgICAgICAgICAgICAgICBBdXRvbWFpb25fU3RhdGUgPSB0cnVlDQogICAgICAgICAgICAgICAgZWxzZQ0KICAgICAgICAgICAgICAgICAgICBBY3RpdmVfU3RhdGUgPSAiIg0KICAgICAgICAgICAgICAgICAgICBEZUFjdGl2ZV9TdGF0ZSA9ICJPRkY6ICBFeGV0YSBSZXMiDQogICAgICAgICAgICAgICAgICAgIEh1ZFVwZGF0ZVN0YXRlKCkNCiAgICAgICAgICAgICAgICAgICAgcHJpbnQoIk9GRjogIEV4ZXRhIFJlcyIpDQogICAgICAgICAgICAgICAgICAgIEF1dG9tYWlvbl9TdGF0ZSA9IGZhbHNlDQogICAgICAgICAgICAgICAgZW5kDQogICAgICAgICAgICBlbmQNCiAgICAgICAgZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCkhvdGtleXMuQWRkUHJlc3NIYW5kbGVyKHByZXNzSGFuZGxlcikNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCmxvY2FsIEhVRERhdGEgPSB7fQ0KbG9jYWwgZGF0YSA9IHt9DQpIVUREYXRhID0gZGF0YQ0KbG9jYWwgY29sb3JBID0ge3I9MCwgZz0yNTUsIGI9MH0gIC0tfiBHcmVlbiBDb2xvcg0KbG9jYWwgY29sb3JEID0ge3I9MjU1LCBnPTAsIGI9MH0gIC0tfiBSZWQgQ29sb3INCmRhdGEuQWN0aXZlX1N0YXRlICAgPSAiIg0KZGF0YS5EZUFjdGl2ZV9TdGF0ZSA9ICJPRkY6ICBFeGV0YSBSZXMiDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQpkYXRhLkFjdGl2ZSAgID0gSFVELkNyZWF0ZVRleHREaXNwbGF5KDEwLCAxNTAsIGRhdGEuQWN0aXZlX1N0YXRlLCBjb2xvckEuciwgY29sb3JBLmcsIGNvbG9yQS5iKQ0KZGF0YS5EZUFjdGl2ZSA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxMCwgMTUwLCBkYXRhLkRlQWN0aXZlX1N0YXRlLCBjb2xvckQuciwgY29sb3JELmcsIGNvbG9yRC5iKQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KZnVuY3Rpb24gSHVkVXBkYXRlU3RhdGUoKQ0KSFVERGF0YS5BY3RpdmU6U2V0VGV4dChBY3RpdmVfU3RhdGUpDQpIVUREYXRhLkRlQWN0aXZlOlNldFRleHQoRGVBY3RpdmVfU3RhdGUpDQplbmQNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0=]]></script>
+		<script name="0- Knight/7- Flowers - [Delete].lua"><![CDATA[LS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj18ICAgICAgICAgICAgIENvbnRyb2wgICAgICAgICAgICB8PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fj1+PX49fnwNCkhvdGtleV9Db250cm9sbGVyID0gNDYgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiB7RGVsZXRlXzQ2LkJ1dHRvbn0gLSB7UmVnaXN0ZXJlZC5Ib3RrZXl9DQpBdXRvbWFpb25fU3RhdGUgPSBmYWxzZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBBdXRvbWF0aWMgT3BlcmF0aW9uIGFuZCBFeGVjdXRpb24NCkZsb3dlcl9JRCA9IDI5ODQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC0tfiBUaGUgRmxvd2VyX0lEIHRvIERyb3AgKEhvbmV5IEZsb3dlcikNCg0KLS1fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX198DQotLSouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKnwgIE1vZHVsZSAgfCouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKi4qLiouKnwNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KTW9kdWxlLk5ldyAoJ0Zsb3dlcnMnLCBmdW5jdGlvbihNb2R1bGUpDQogICAgaWYgQXV0b21haW9uX1N0YXRlDQogICAgICAgIHRoZW4NCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KICAgICAgICBpZiBNYXAuSXNUaWxlV2Fsa2FibGUoU2VsZi5Qb3NpdGlvbigpLngrMSwgU2VsZi5Qb3NpdGlvbigpLnktMSwgU2VsZi5Qb3NpdGlvbigpLnopIC0tfiBGbG93ZXI6IE5vcnRoLUVhc3QNCiAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgIFNlbGYuRHJvcEl0ZW0oU2VsZi5Qb3NpdGlvbigpLngrMSwgU2VsZi5Qb3NpdGlvbigpLnktMSwgU2VsZi5Qb3NpdGlvbigpLnosIEZsb3dlcl9JRCwgMC45OSkNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KICAgICAgICBlbHNlaWYgTWFwLklzVGlsZVdhbGthYmxlKFNlbGYuUG9zaXRpb24oKS54KzEsIFNlbGYuUG9zaXRpb24oKS55LCBTZWxmLlBvc2l0aW9uKCkueikgLS1+IEZsb3dlcjogRWFzdA0KICAgICAgICAgICAgdGhlbg0KICAgICAgICBTZWxmLkRyb3BJdGVtKFNlbGYuUG9zaXRpb24oKS54KzEsIFNlbGYuUG9zaXRpb24oKS55LCBTZWxmLlBvc2l0aW9uKCkueiwgRmxvd2VyX0lELCAwLjk5KQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQogICAgICAgIGVsc2VpZiBNYXAuSXNUaWxlV2Fsa2FibGUoU2VsZi5Qb3NpdGlvbigpLngrMSwgU2VsZi5Qb3NpdGlvbigpLnkrMSwgU2VsZi5Qb3NpdGlvbigpLnopIC0tfiBGbG93ZXI6IFNvdXRoLUVhc3QNCiAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgIFNlbGYuRHJvcEl0ZW0oU2VsZi5Qb3NpdGlvbigpLngrMSwgU2VsZi5Qb3NpdGlvbigpLnkrMSwgU2VsZi5Qb3NpdGlvbigpLnosIEZsb3dlcl9JRCwgMC45OSkNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KICAgICAgICBlbHNlaWYgTWFwLklzVGlsZVdhbGthYmxlKFNlbGYuUG9zaXRpb24oKS54LCAgIFNlbGYuUG9zaXRpb24oKS55KzEsIFNlbGYuUG9zaXRpb24oKS56KSAtLX4gRmxvd2VyOiBTb3V0aA0KICAgICAgICAgICAgdGhlbg0KICAgICAgICAgICAgU2VsZi5Ecm9wSXRlbShTZWxmLlBvc2l0aW9uKCkueCwgICBTZWxmLlBvc2l0aW9uKCkueSsxLCBTZWxmLlBvc2l0aW9uKCkueiwgRmxvd2VyX0lELCAwLjk5KQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18DQogICAgICAgIGVsc2VpZiBNYXAuSXNUaWxlV2Fsa2FibGUoU2VsZi5Qb3NpdGlvbigpLngtMSwgU2VsZi5Qb3NpdGlvbigpLnkrMSwgU2VsZi5Qb3NpdGlvbigpLnopIC0tfiBGbG93ZXI6IFNvdXRoLVdlc3QNCiAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgIFNlbGYuRHJvcEl0ZW0oU2VsZi5Qb3NpdGlvbigpLngtMSwgU2VsZi5Qb3NpdGlvbigpLnkrMSwgU2VsZi5Qb3NpdGlvbigpLnosIEZsb3dlcl9JRCwgMC45OSkNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KICAgICAgICBlbHNlaWYgTWFwLklzVGlsZVdhbGthYmxlKFNlbGYuUG9zaXRpb24oKS54LTEsIFNlbGYuUG9zaXRpb24oKS55LCBTZWxmLlBvc2l0aW9uKCkueikgLS1+IEZsb3dlcjogV2VzdA0KICAgICAgICAgICAgdGhlbg0KICAgICAgICAgICAgU2VsZi5Ecm9wSXRlbShTZWxmLlBvc2l0aW9uKCkueC0xLCBTZWxmLlBvc2l0aW9uKCkueSwgU2VsZi5Qb3NpdGlvbigpLnosIEZsb3dlcl9JRCwgMC45OSkNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KICAgICAgICBlbHNlaWYgTWFwLklzVGlsZVdhbGthYmxlKFNlbGYuUG9zaXRpb24oKS54LTEsIFNlbGYuUG9zaXRpb24oKS55LTEsIFNlbGYuUG9zaXRpb24oKS56KSAtLX4gRmxvd2VyOiBOb3J0aC1XZXN0DQogICAgICAgICAgICB0aGVuDQogICAgICAgICAgICBTZWxmLkRyb3BJdGVtKFNlbGYuUG9zaXRpb24oKS54LTEsIFNlbGYuUG9zaXRpb24oKS55LTEsIFNlbGYuUG9zaXRpb24oKS56LCBGbG93ZXJfSUQsIDAuOTkpDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLXwNCiAgICAgICAgZWxzZWlmIE1hcC5Jc1RpbGVXYWxrYWJsZShTZWxmLlBvc2l0aW9uKCkueCwgICBTZWxmLlBvc2l0aW9uKCkueS0xLCBTZWxmLlBvc2l0aW9uKCkueikgLS1+IEZsb3dlcjogTm9ydGgNCiAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgIFNlbGYuRHJvcEl0ZW0oU2VsZi5Qb3NpdGlvbigpLngsICAgU2VsZi5Qb3NpdGlvbigpLnktMSwgU2VsZi5Qb3NpdGlvbigpLnosIEZsb3dlcl9JRCwgMC45OSkNCiAgICAgICAgZW5kDQogICAgZW5kDQplbmQpDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCBIb3RrZXlzIFJlZ2lzdGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KaWYgbm90IEhvdGtleXMuUmVnaXN0ZXIoSG90a2V5X0NvbnRyb2xsZXIpDQogICAgdGhlbg0KICAgIHByaW50ICgiWGVub0JvdCBjb3VsZG4ndCBlbmFibGUgaG90a2V5XG5tYWtlIHN1cmUgdGhhdFxuSG90a2V5X0VuYWJsZWQgKCIgLi4gSG90a2V5X0NvbnRyb2xsZXIgLi4gIikgaXMgVmFsaWQiKQ0KZW5kDQotLV9fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX3wNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgICBQcmVzcyBIYW5kbGVyICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KZnVuY3Rpb24gcHJlc3NIYW5kbGVyKGtleSwgY29udHJvbCwgc2hpZnQpDQogICAgaWYga2V5ID09IEhvdGtleV9Db250cm9sbGVyDQogICAgICAgIHRoZW4NCiAgICAgICAgICAgIGlmIEF1dG9tYWlvbl9TdGF0ZSA9PSBmYWxzZQ0KICAgICAgICAgICAgICAgIHRoZW4NCiAgICAgICAgICAgICAgICAgICAgQWN0aXZlX1N0YXRlID0gIk9OOiAgRmxvd2VycyINCiAgICAgICAgICAgICAgICAgICAgRGVBY3RpdmVfU3RhdGUgPSAiIg0KICAgICAgICAgICAgICAgICAgICBIdWRVcGRhdGVTdGF0ZSgpDQogICAgICAgICAgICAgICAgICAgIHByaW50KCJPTjogIEZsb3dlcnMiKQ0KICAgICAgICAgICAgICAgICAgICBBdXRvbWFpb25fU3RhdGUgPSB0cnVlDQogICAgICAgICAgICAgICAgZWxzZQ0KICAgICAgICAgICAgICAgICAgICBBY3RpdmVfU3RhdGUgPSAiIg0KICAgICAgICAgICAgICAgICAgICBEZUFjdGl2ZV9TdGF0ZSA9ICJPRkY6ICBGbG93ZXJzIg0KICAgICAgICAgICAgICAgICAgICBIdWRVcGRhdGVTdGF0ZSgpDQogICAgICAgICAgICAgICAgICAgIHByaW50KCJPRkY6ICBGbG93ZXJzIikNCiAgICAgICAgICAgICAgICAgICAgQXV0b21haW9uX1N0YXRlID0gZmFsc2UNCiAgICAgICAgICAgICAgICBlbmQNCiAgICAgICAgICAgIGVuZA0KICAgICAgICBlbmQNCi0tX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19ffA0KSG90a2V5cy5BZGRQcmVzc0hhbmRsZXIocHJlc3NIYW5kbGVyKQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tfA0KbG9jYWwgSFVERGF0YSA9IHt9DQpsb2NhbCBkYXRhID0ge30NCkhVRERhdGEgPSBkYXRhDQpsb2NhbCBjb2xvckEgPSB7cj0wLCBnPTI1NSwgYj0wfSAgLS1+IEdyZWVuIENvbG9yDQpsb2NhbCBjb2xvckQgPSB7cj0yNTUsIGc9MCwgYj0wfSAgLS1+IFJlZCBDb2xvcg0KZGF0YS5BY3RpdmVfU3RhdGUgICA9ICIiDQpkYXRhLkRlQWN0aXZlX1N0YXRlID0gIk9GRjogIEZsb3dlcnMiDQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQpkYXRhLkFjdGl2ZSAgID0gSFVELkNyZWF0ZVRleHREaXNwbGF5KDEwLCAxNzAsIGRhdGEuQWN0aXZlX1N0YXRlLCBjb2xvckEuciwgY29sb3JBLmcsIGNvbG9yQS5iKQ0KZGF0YS5EZUFjdGl2ZSA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxMCwgMTcwLCBkYXRhLkRlQWN0aXZlX1N0YXRlLCBjb2xvckQuciwgY29sb3JELmcsIGNvbG9yRC5iKQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KZnVuY3Rpb24gSHVkVXBkYXRlU3RhdGUoKQ0KSFVERGF0YS5BY3RpdmU6U2V0VGV4dChBY3RpdmVfU3RhdGUpDQpIVUREYXRhLkRlQWN0aXZlOlNldFRleHQoRGVBY3RpdmVfU3RhdGUpDQplbmQNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0=]]></script>
+		<script name="0- Knight/8- HUD Lines Guide.lua"><![CDATA[bG9jYWwgSFVEVGV4dCA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxLCA0MCwgIi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIiwgMTI4LDEyOCwxMjgpDQpsb2NhbCBIVURUZXh0ID0gSFVELkNyZWF0ZVRleHREaXNwbGF5KDEsIDYwLCAiLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0iLCAxMjgsMTI4LDEyOCkNCmxvY2FsIEhVRFRleHRfMyA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxLCA4MCwgIi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIiwgMTI4LDEyOCwxMjgpDQpsb2NhbCBIVURUZXh0XzQgPSBIVUQuQ3JlYXRlVGV4dERpc3BsYXkoMSwgMTAwLCAiLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0iLCAxMjgsMTI4LDEyOCkNCmxvY2FsIEhVRFRleHRfNSA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxLCAxMjAsICItLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSIsIDEyOCwxMjgsMTI4KQ0KbG9jYWwgSFVEVGV4dF82ID0gSFVELkNyZWF0ZVRleHREaXNwbGF5KDEsIDE0MCwgIi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIiwgMTI4LDEyOCwxMjgpDQpsb2NhbCBIVURUZXh0XzYgPSBIVUQuQ3JlYXRlVGV4dERpc3BsYXkoMSwgMTYwLCAiLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0iLCAxMjgsMTI4LDEyOCkNCmxvY2FsIEhVRFRleHRfNiA9IEhVRC5DcmVhdGVUZXh0RGlzcGxheSgxLCAxODAsICItLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSIsIDEyOCwxMjgsMTI4KQ0KDQpNb2R1bGUuTmV3KCJIVUQgTGluZXMgR3VpZGUiLCBmdW5jdGlvbigpDQogICAgSFVEVGV4dDpTZXRUZXh0KCItLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSIpDQplbmQpDQo=]]></script>
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>

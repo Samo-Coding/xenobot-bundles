@@ -1,0 +1,2082 @@
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\03- Auto.SD [STH] - [MF.F] - [PageUp].lua
+SIZE: 8222
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3155                                           --~ Sudden Death Rune --~ Single Target Rune.
+Rune_2_ID = 3175                                           --~ Stone Shower Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_2.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_2_ID)                            --~ Rune: Stone Shower Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Single.Rune.Attacking-SM.OFF---|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Single.Rune.Attacking-Single---|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Auto.SD [STH] - [MF.F]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Auto.SD [STH] - [MF.F]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Auto.SD [STH] - [MF.F]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Auto.SD [STH] - [MF.F]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Auto.SD [STH] - [MF.F]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\04- Auto.SD [THU] - [MF.F] - [PageUp].lua
+SIZE: 8222
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3155                                           --~ Sudden Death Rune --~ Single Target Rune.
+Rune_2_ID = 3202                                           --~ Thunderstorm Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_2.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_2_ID)                            --~ Rune: Thunderstorm Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Single.Rune.Attacking-SM.OFF---|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Single.Rune.Attacking-Single---|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Auto.SD [THU] - [MF.F]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Auto.SD [THU] - [MF.F]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Auto.SD [THU] - [MF.F]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Auto.SD [THU] - [MF.F]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Auto.SD [THU] - [MF.F]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\05- Auto.SD [AVA] - [MF.T] - [PageUp].lua
+SIZE: 8219
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3155                                           --~ Sudden Death Rune --~ Single Target Rune.
+Rune_2_ID = 3161                                           --~ Avalanche Rune    --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_2.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_2_ID)                            --~ Rune: Avalanche Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Single.Rune.Attacking-SM.OFF---|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Single.Rune.Attacking-Single---|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Auto.SD [AVA] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Auto.SD [AVA] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Auto.SD [AVA] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Auto.SD [AVA] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Auto.SD [AVA] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\06- Auto.SD [GFB] - [MF.T] - [PageUp].lua
+SIZE: 8228
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3155                                           --~ Sudden Death Rune   --~ Single Target Rune.
+Rune_2_ID = 3191                                           --~ Great Fireball Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_2.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_2_ID)                            --~ Rune: Great Fireball Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Single.Rune.Attacking-SM.OFF---|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Single.Rune.Attacking-Single---|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Auto.SD [GFB] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Auto.SD [GFB] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Auto.SD [GFB] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Auto.SD [GFB] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Auto.SD [GFB] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\07- Auto.SD [STH] - [MF.T] - [PageUp].lua
+SIZE: 8222
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3155                                           --~ Sudden Death Rune --~ Single Target Rune.
+Rune_2_ID = 3175                                           --~ Stone Shower Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_2.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_2_ID)                            --~ Rune: Stone Shower Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Single.Rune.Attacking-SM.OFF---|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Single.Rune.Attacking-Single---|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Auto.SD [STH] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Auto.SD [STH] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Auto.SD [STH] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Auto.SD [STH] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Auto.SD [STH] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\08- Auto.SD [THU] - [MF.T] - [PageUp].lua
+SIZE: 8222
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3155                                           --~ Sudden Death Rune --~ Single Target Rune.
+Rune_2_ID = 3202                                           --~ Thunderstorm Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_2.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_2_ID)                            --~ Rune: Thunderstorm Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Single.Rune.Attacking-SM.OFF---|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Single.Rune.Attacking-Single---|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            Self.UseItemWithTarget(Rune_1_ID)
+        end
+    end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Auto.SD [THU] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Auto.SD [THU] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Auto.SD [THU] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Auto.SD [THU] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Auto.SD [THU] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\09- Special [AVA] - [MF.F] - [PageUp].lua
+SIZE: 9576
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon", "Black Sphinx Acolyte",
+             "Skeleton Elite Warrior"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer", "Burning Gladiator", "Priestess Of The Wild Sun"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune       --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune --~ Special Rune.
+Rune_3_ID = 3161                                           --~ Avalanche Rune    --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Avalanche Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [AVA] - [MF.F]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [AVA] - [MF.F]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [AVA] - [MF.F]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [AVA] - [MF.F]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [AVA] - [MF.F]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\10- Special [GFB] - [MF.F] - [PageUp].lua
+SIZE: 9473
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune         --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune   --~ Special Rune.
+Rune_3_ID = 3191                                           --~ Great Fireball Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Great Fireball Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [GFB] - [MF.F]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [GFB] - [MF.F]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [GFB] - [MF.F]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [GFB] - [MF.F]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [GFB] - [MF.F]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\11- Special [STH] - [MF.F] - [PageUp].lua
+SIZE: 9465
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune       --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune --~ Special Rune.
+Rune_3_ID = 3175                                           --~ Stone Shower Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Stone Shower Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [STH] - [MF.F]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [STH] - [MF.F]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [STH] - [MF.F]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [STH] - [MF.F]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [STH] - [MF.F]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\12- Special [THU] - [MF.F] - [PageUp].lua
+SIZE: 9460
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune       --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune --~ Special Rune.
+Rune_3_ID = 3202                                           --~ Thunderstorm Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Thunderstorm
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [THU] - [MF.F]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [THU] - [MF.F]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [THU] - [MF.F]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [THU] - [MF.F]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [THU] - [MF.F]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\13- Special [AVA] - [MF.T] - [PageUp].lua
+SIZE: 9462
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune       --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune --~ Special Rune.
+Rune_3_ID = 3161                                           --~ Avalanche Rune    --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Avalanche Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [AVA] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [AVA] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [AVA] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [AVA] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [AVA] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\14- Special [GFB] - [MF.T] - [PageUp].lua
+SIZE: 9473
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune         --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune   --~ Special Rune.
+Rune_3_ID = 3191                                           --~ Great Fireball Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Great Fireball Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [GFB] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [GFB] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [GFB] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [GFB] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [GFB] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\15- Special [STH] - [MF.T] - [PageUp].lua
+SIZE: 9465
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune       --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune --~ Special Rune.
+Rune_3_ID = 3175                                           --~ Stone Shower Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Stone Shower Rune
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [STH] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [STH] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [STH] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [STH] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [STH] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\16- Special [THU] - [MF.T] - [PageUp].lua
+SIZE: 9460
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambients      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                         --~ Minimun amount of mana percentage ratio to shoot runes.
+-- - - - - - - - - -- ~-------------: Counts :-------------|-~______________________________________________________________|
+Area_Monster_Count = 2                                     --~ Minimum amount of monsters on screen for shooting area rune.
+Special_Monster_Count = 1                                  --~ Minimun amount of monster on screen for shooting special rune.
+-- - - - - - - - - -- ~-------------: Ranges :-------------|-~______________________________________________________________|
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players.
+Monster_Range = 9                                          --~ The space range radius among your Self.Position and monsters.
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=| Special Monster List |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm", "Undead Dragon"}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental",
+            "Defiler", "Son Of Verminor", "Sphinx", "Crypt Warden", "Cobra Vizier", "Cobra Assassin", "Cobra Scout",
+            "Hellflayer"}
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Runes_ID      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                           --~ Icicle Rune       --~ Special Rune.
+Rune_2_ID = 3155                                           --~ Sudden Death Rune --~ Special Rune.
+Rune_3_ID = 3202                                           --~ Thunderstorm Rune --~ Area Rune.
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~-------------: Settings :-----------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button} - {Registered.Hotkey}.
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}.
+-- - - - - - - - - -- ~-------------: Options :------------|-~______________________________________________________________|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}.
+Ignore_Party = true                                        --~ If you want to ignore players who are your in party friends.
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--__________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Advanced Mage Shooter [1] |_Area.Rune_3.Attacking-SM.ON----|
+Module.New ('Smart Advanced Mage Shooter [1]', function(Module)
+    if Automaion_State                                                   --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                         --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())     --~ Mana:    Minimun Amount of Mana %.
+        and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:OFF (Ignore Players).
+        and #Self.GetTargets(Monster_Range) >= Area_Monster_Count        --~ Ambient: Range = 9 & Count >= 2.
+        then
+            Self.UseItemWithTarget(Rune_3_ID)                            --~ Rune: Thunderstorm
+        end
+    end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [2] |_Special.Rune.Attacking-SM.OFF--|
+Module.New ('Smart Advanced Mage Shooter [2]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and not Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:    Safe.Mode.PVP:ON (Consider Players).
+        and #Self.GetTargets(Monster_Range) >= Special_Monster_Count         --~ Ambient: Range = 9 & Count >= 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+---------------------------------------------------------| Smart Advanced Mage Shooter [3] |_Special.Rune.Attacking-Single--|
+Module.New ('Smart Advanced Mage Shooter [3]', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+    
+    if Automaion_State                                                       --~ Hotkey:  Performence Action and Ecxecution.
+        and Self.TargetID() ~= 0                                             --~ Target:  Is ON and attacking Monsters.
+        and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())         --~ Mana:    Minimun Amount of Mana %.
+        and #Self.GetTargets(Monster_Range) == Special_Monster_Count         --~ Ambient: Range = 9 & Count == 1.
+        then
+            if table.contains(Targets_1, c:Name())
+                then
+                    Self.UseItemWithTarget(Rune_1_ID)
+                elseif table.contains(Targets_2, c:Name())
+                    then
+                        Self.UseItemWithTarget(Rune_2_ID)
+                    end
+                end
+            end)
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------| Hotkeys Register     |-----------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--__________________________________________________________________________________________________________________________|
+-----------------------------------------------|    Press Handler     |-----------------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   S.A.M.S - Special [THU] - [MF.T]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  S.A.M.S - Special [THU] - [MF.T]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  S.A.M.S - Special [THU] - [MF.T]"
+                    HudUpdateState()
+                    print("OFF:  S.A.M.S - Special [THU] - [MF.T]")
+                    Automaion_State = false
+                end
+            end
+        end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  S.A.M.S - Special [THU] - [MF.T]"
+----------------------------------------------------------------------------------------------------------------------------|
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+----------------------------------------------------------------------------------------------------------------------------|
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+----------------------------------------------------------------------------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\Names.txt
+SIZE: 1866
+<<<CONTENT>>>
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Filename:
+-------------------------------
+Special [AVA] - [MF.F] - [PageUp]
+Special [GFB] - [MF.F] - [PageUp]
+Special [STH] - [MF.F] - [PageUp]
+Special [THU] - [MF.F] - [PageUp]
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+Auto.SD [AVA] - [MF.F] - [PageUp]
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+HUD Print:
+-------------------------------
+S.A.M.S - Special [AVA] - [MF.F]
+S.A.M.S - Special [GFB] - [MF.F]
+S.A.M.S - Special [STH] - [MF.F]
+S.A.M.S - Special [THU] - [MF.F]
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+S.A.M.S - Auto.SD [AVA] - [MF.F]
+S.A.M.S - Auto.SD [GFB] - [MF.F]
+S.A.M.S - Auto.SD [STH] - [MF.F]
+S.A.M.S - Auto.SD [THU] - [MF.F]
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\8- SAMS\Texts.lua
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9- ED\00- Safer Magic Shield - [Delete].lua
+SIZE: 4657
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Magic_Shield = 65                                                 --~ HP% Percent to Cast M.Shield (Utamo Vita)
+HP_Exana_Shield = 95                                                 --~ HP% Percent to Cast Cancel M.Shield (Exana Vita)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 46                                               --~ {Delete_46.Button} {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+-----------------------------------------------| Safer Magic Shield |-----------------------------------------------------|
+Module.New ('Safer Magic Shield', function(Module)
+    if Automaion_State
+        and Creature:HealthPercent() <= HP_Magic_Shield
+        and Self.CanCastSpell ("Utamo Vita")
+        and not Self.isManaShielded()
+        then
+        Self.Cast ("Utamo Vita", 50)
+
+    elseif Automaion_State
+        and Creature:HealthPercent() >= HP_Exana_Shield
+        and Self.CanCastSpell ("Exana Vita")
+        and Self.isManaShielded()
+        and Self.isInFight()
+        and not Self.isInPz()
+        then
+        Self.Cast ("Exana Vita", 50)
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Safer Magic Shield"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Safer Magic Shield")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Safer Magic Shield"
+                    HudUpdateState()
+                    print("OFF:  Safer Magic Shield")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Safer Magic Shield"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 70, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 70, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9- ED\01- Magic Shield - [End].lua
+SIZE: 3341
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 35                                               --~ {End_35.Button} {Registered.Hotkey}
+Automaion_State = true                                               --~ Automatic Operation and Execution of Module
+-----------------------------------------------| Magic Shield |-----------------------------------------------------------|
+Module.New ('Magic Shield', function(Module)
+    if Automaion_State
+        and Self.CanCastSpell ("Utamo Vita")
+        and not Self.isManaShielded()
+        and not Self.isInPz()
+        then
+        Self.Cast ("Utamo Vita", 50)
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Magic Shield"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Magic Shield")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Magic Shield"
+                    HudUpdateState()
+                    print("OFF:  Magic Shield")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = "ON:  Magic Shield"
+data.DeActive_State = ""
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 90, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 90, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9- ED\02- Advanced Mage Healer.H.lua
+SIZE: 3195
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell = "Exura Vita"                                         --~ Name of Healing_Spell to Cast.
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage = 95                                              --~ Health Percentage to Cast (Healing_Spell).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required = 160                                                  --~ Mana (Healing_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 23373                                                      --~ Mana Potion ID, (Ultimate Mana Potion).
+Mana_Percentage = 40                                                 --~ Mana Percentage to Heal.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Cast Healing         |---------------------------------------------|
+Module.New("Cast Healing", function(Module)
+	if     Self.HealthPercent() <= Healing_Percentage
+		and Self.Mana() >= Mana_Required
+		then
+		Self.Cast(Healing_Spell, Mana_Required)
+	end
+end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+	if     Self.ManaPercent() <= Mana_Percentage
+		and Self.ItemCount(Mana_ID) >= 1
+		then
+		Self.UseItemWithMe(Mana_ID)
+	end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 50, "ON: Advanced Mage Healer.H", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Advanced Mage Healer.H")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9- ED\03- SD.Rune - [Insert].lua
+SIZE: 3634
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3155                                                       --~ Sudden Death Rune Rune_ID.
+Hotkey_Controller = 45                                               --~ {Insert_45.Button} {Registered.Hotkey}.
+Automaion_State = false                                              --~ Automatic Operation and Execution.
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Sudden Death Rune', function(Module)
+    if Automaion_State
+    and Self.TargetID() ~= 0
+    then
+        Self.UseItemWithTarget(Rune_ID)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Sudden Death Rune"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Sudden Death Rune")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Sudden Death Rune"
+                    HudUpdateState()
+                    print("OFF:  Sudden Death Rune")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}     --~ Green Color
+local colorD = {r=160, g=160, b=160} --~ Gray Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Sudden Death Rune"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: Scripts\9- ED\04- Tera.Hur - [Home].lua
+SIZE: 4626
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Energy_Wave_Spell = "Exevo Tera Hur"                                  --~ Name of Energy_Wave_Spell to Cast.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun Amount of Mana Percentage Ratio to Cast
+Mana_Required = 170                                                  --~ Mana (Energy_Wave_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 36                                               --~ {Home_36.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Exevo Tera Hur', function(Module)
+    if  Automaion_State
+    and Self.CanCastSpell ("Exevo Tera Hur")
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    and not Self.isInPz()
+    then           
+        Self.Cast(Energy_Wave_Spell, Mana_Required)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Exevo Tera Hur"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Exevo Tera Hur")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Exevo Tera Hur"
+                    HudUpdateState()
+                    print("OFF:  Exevo Tera Hur")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Exevo Tera Hur"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 130, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 130, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
