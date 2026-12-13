@@ -1,0 +1,2907 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Warzone 6\2- Smart Shooter.lua
+SIZE: 5144
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Spells Index List      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+
+Area_Spells_List     = {"Exori Gran", "Exori"}                    --~ Spell index arranged from the strongest to thr weakest
+Targeted_Spells_List = {"Exori Gran Ico", "Exori Ico"}            --~ Spell index arranged from the strongest to thr weakest
+Combined_Spells_List = {"Exori Gran Ico", "Exori Gran", "Exori"}  --~ Spell index arranged from the strongest to thr weakest
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambient       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Count = 2                                          --~ Amount of monsters are shown in screen for Area_Spells_List
+Players_Range = 2                                          --~ The space range radius among your Self.Position and players
+
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}
+-- - - - - - - - - -- ~------------: Settings :------------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button}     {Registered.Hotkey} Enabled by default
+Automated_Casting = true                                   --~ Operated automatically {Performence, Action and Ecxecution}
+
+
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+----------------------------------------------------------------------------------------------------------------------------|
+
+---------------------------------------------------------| Smart Shooter [1] |----------------------------------------------|
+Module.New ('Smart Shooter [1]', function(Module)
+    if  Automated_Casting
+    and Self.Weapon().id > 0
+    and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Safe.Mode PVP
+    and #Self.GetTargets(1) >= Monster_Count           --~ Target: (Range) = 1 &  (Count) = Monster_Count
+    then           
+        for spellIndex = 1, #Area_Spells_List
+        do
+            Self.Cast(Area_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Smart Shooter [2] |----------------------------------------------|
+Module.New ('Smart Shooter [2]', function(Module)
+    if  Automated_Casting
+    and Self.Weapon().id > 0
+    and Self.TargetID() ~= 0
+    and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Safe.Mode PVP
+    and #Self.GetTargets(1) == 1                       --~ Target: (Range) = 1  & (Count) = 1
+    then
+        for spellIndex = 1, #Combined_Spells_List
+        do
+            Self.Cast(Combined_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Smart Shooter [3] |----------------------------------------------|
+Module.New ('Smart Shooter [3]', function(Module)
+    if  Automated_Casting
+    and Self.Weapon().id > 0
+    and Self.TargetID() ~= 0                               --~ Mode:   Require Targetting
+    and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Ignore Players
+    and #Self.GetTargets(1) >= 1                           --~ Target: (Range) = 1  & (Count) >= 1
+    then
+        for spellIndex = 1, #Targeted_Spells_List
+        do
+            Self.Cast(Targeted_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Hotkeys Register         |---------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+---------------------------------------------------------| Press Handler            |---------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'Smart Shooer'")
+            Automated_Casting = false
+        else
+            print ("ON  ..  'Smart Shooer'")
+            Automated_Casting = true
+        end
+    end
+end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------| <<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Warzone 6\3- Index.lua
+SIZE: 67335
+<<<CONTENT>>>
+--[[
+
+Supplies Index:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Mana Potions          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Mana   = 1000                                                    --~ Amount of Manas to Buy
+Mana_ID    = 237                                                     --~ Stong Mana Potion
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Health Potions         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Health = 600                                                     --~ Amount of Healths to Buy
+Health_ID  = 23375                                                   --~ Supreme Health Potion
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|            Rune (1)            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Rune1  = 0                                                       --~ Amount of First Type of Runes to Buy
+Rune1_ID   = 00000                                                   --~ Undefined {Rune1_ID}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|            Runt (2)            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Rune2  = 0                                                       --~ Amount of Second Type of Runes to Buy
+Rune2_ID   = 00000                                                   --~ Undefined {Rune2_ID}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Ammunition (1)         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Ammo1  = 0                                                       --~ Amount of First Type of Ammunition to Buy
+Ammo1_ID   = 00000                                                   --~ Undefined {Ammo1_ID}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Ammunition (2)         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Ammo2  = 0                                                       --~ Amount of Second Type of Ammunition to Buy
+Ammo2_ID   = 00000                                                   --~ Undefined {Ammo2_ID}
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature = Creature.GetByID(Self.ID())                         --~ Fixed Local Input, Not to Edit or Change
+local Main_BP  = Container.GetFirst()                                --~ Fixed Local Input, Not to Edit or Change
+local Soft_Boots_ID = Item.GetID(Soft_Boots)                         --~ Fixed Local Input, Not to Edit or Change
+Self.HealthPercent = function()                                      --~ Fixed Local Input, Not to Edit or Change
+return math.abs(Self.Health()/(Self.MaxHealth()*0.01)) end           --~ Fixed Local Input, Not to Edit or Change
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Targeting.Start()                                                    --~ Set {Targeting} Option Enabled, else set to .Stop
+Walker.Stop()                                                        --~ Set {Walker}    Option Enabled, else set to .Stop
+Looter.Start()                                                       --~ Set {Looter}    Option Enabled, else set to .Stop
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Various Inputs         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Frags Speller :---------|-~__________________________________________________|
+Frags_Checker   = "!frags"                                           --~ Say This Spell to Check, How Many of Your Frags ?
+-- - - - - - - - - -- ~--------------------: Teleporting :-----------|-~__________________________________________________|
+Teleport_Scroll = 00000                                              --~ ID of Temple Teleportation Item to Use.
+-- - - - - - - - - -- ~--------------------: Special NPC Dialogue :--|-~__________________________________________________|
+W1, W2, W3, W4, W5, W6, w7, w8 = "", "", "", "", "", "", "", ""      --~ Words Conservation for {NPC_Dialogue}
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Spots & Directions       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Temple.Spot :-----------|-~__________________________________________________|
+Temple_X_Axis = 00000                                                --~ {X-Point} of the Temple Teleport Position Spot
+Temple_Y_Axis = 00000                                                --~ {Y-Point} of the Temple Teleport Position Spot
+Temple_Z_Axis = 0                                                    --~ {Z-Point} of the Temple Teleport Position Spot
+-- - - - - - - - - -- ~--------------------: Temple.Direction :------|-~__________________________________________________|
+Temple_Step_Direction  = "NORTH"                                     --~ Self.Step Direction {NORTH, SOUTH, EAST, WEST}
+-- - - - - - - - - -- ~--------------------: Lose PZ :---------------|-~__________________________________________________|
+Lose_PZ_Turn_Direction = "NORTH"                                     --~ Self.Turn Direction {NORTH, SOUTH, EAST, WEST}
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Auto Blesser          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Self_Blessing = true                                                 --~ Do {Self_Blesser_Spell} Every {Blesser_Time_Delay}
+-- - - - - - - - - -- ~--------------------: Settings :--------------|-~__________________________________________________|
+Self_Blesser_Spell = "!bless"                                        --~ Perform Blessing by Casting This Spell
+Blesser_Time_Delay = 60000                                           --~ Every 1 Minute
+Cash_Withdrawing   = "50000"                                         --~ Amount of Cash Money to withdraw for Blessing
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Special VIP Boots       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+VIP_Boots    = false                                                 --~ Permanent Equipping of {VIP_Boots_ID}
+VIP_Boots_ID = 00000                                                 --~ Undefined Boots
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: If you turned this option true, Then you'll have to turn all the below {Soft Boots} options to OFFset {False}.
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Soft Boots           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Always_Wearing     = true                                            --~ Equip.Soft if {Not.in.PZ} / Equip.Normal if {In.PZ}
+Normal_Boots_ID    = 3079                                            --~ Boots of Haste
+Inst_Soft_Dequiper = false                                           --~ Instantaneously E/Dequiper to Avoid -> Soft-Freeze
+-- - - - - - - - - -- ~--------------------: Method :----------------|-~__________________________________________________|
+Traveling_Repair   = true                                            --~ Recharge Soft Boots by Travelling Through Boat
+Self_Say_Repair    = false                                           --~ Recharge Soft Boots by Casting {Self_Repair_Spell}
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+Self_Repair_Spell  = "!SoftBoots"                                    --~ Recharge Soft Boots by Casting This Word
+NPC_Reharge_Spell  = "soft"                                          --~ {NPC_Soft_Boots} Charging Conversation Word
+Cash_Withdrawing_2 = "10000"                                         --~ Amount of Cash Money to withdraw for Charging
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Amulets & Necklaces      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Equip_Amulet  = false                                                --~ Equip Amulets ?
+Normal_A_ID   = 27565                                                --~ Foxtail Amulet
+-- - - - - - - - - -- ~--------------------: Amulet.IDs :------------|-~__________________________________________________|
+Amulet_ID     = 99999                                                --~ Undefined Amulet_ID
+Equipped_A_ID = 99999                                                --~ Undefined {Equipped_A_ID}
+-- - - - - - - - - -- ~--------------------: Stone.Skin.Amulet :-----|-~__________________________________________________|
+Auto_SSA = true                                                      --~ Equip SSA if HP% <= {Equiper_SSA_HP}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+Equiper_SSA_HP  = 55                                                 --~ HP% Percent to Equip {SSA} {Stone Skin Amulet}
+Dequiper_SSA_HP = 70                                                 --~ HP% Percent to Equip {Normal_A_ID}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: Remove its module if you won't use amulets.
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|              Rings             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Equip_Ring  = false                                                  --~ Equip Rings ?
+Normal_R_ID = 00000                                                  --~ Undefined {Normal_R_ID}
+-- - - - - - - - - -- ~--------------------: Name.List :-------------|-~__________________________________________________|
+Names_List ={                                                        --~ Chracters' Names List
+{Ring_1_List = '', '', '',},                                         --~ Chracters' Names of {Ring_1_Equiper}
+{Ring_2_List = '', '', '',}}                                         --~ Chracters' Names of {Ring_2_Equiper}
+-- - - - - - - - - -- ~--------------------: Rings'.IDs :------------|-~__________________________________________________|
+Ring_1_ID = 99999                                                    --~ Undefined {Ring_1_ID}
+Ring_2_ID = 99999                                                    --~ Undefined {Ring_2_ID}
+-- - - - - - - - - -- ~--------------------: Special.Rings :---------|-~__________________________________________________|
+Energy_Ring  = false                                                 --~ Equip Energy Ring if HP% <= {Safer_Energy_Ring_HP}
+Dwarven_Ring = false                                                 --~ Equip Dwarven Ring while Leaving Hunt
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+Safer_Energy_Ring_HP    = 40                                         --~ HP% Percent to Equip Energy Ring
+Dequiper_Energy_Ring_HP = 70                                         --~ HP% Percent to Unequip Energy Ring
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Without setting {Energy_Ring_HP [Safer, Dequiper]} limits numbers, BOTH {Special_Rings} module won't be performed.
+--NOTE: Even if you won't use {Energy_Ring}, you'll also have to set the HP {Percent_Edge} of rings, for {Dwarven_Ring}.
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: Remove its module if you won't use rings.
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Imbued Items & Equipments   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Show_Equipments   = false                                            --~ Always Show Inventory Staff Equipments
+Hide_Equipments   = false                                            --~ Always Hide Inventory Staff Equipments
+Imbued_Equipments = false                                            --~ Equip    if {In.Fight} |OR| {Not-in.PZ}
+--                                                                   --> Unequip if {In.PZ}    |OR| {Not-In.Fight}
+-- - - - - - - - - -- ~--------------------: Presets.Setup :---------|-~__________________________________________________|
+Preset_1 = false                                                     --~ Execute Preset (1) Items Equipments
+Preset_2 = false                                                     --~ Execute Preset (2) Items Equipments
+Preset_3 = false                                                     --~ Execute Preset (3) Items Equipments
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Weapon_ID_1 = 99999                                                  --~ Undefined {Weapon_ID_1}
+Shield_ID_1 = 99999                                                  --~ Undefined {Shield_ID_1}
+Armor_ID_1  = 99999                                                  --~ Undefined {Armor_ID_1}
+Helmet_ID_1 = 99999                                                  --~ Undefined {Helmet_ID_1}
+-- - - - - - - - - -- ~--------------------: Preset.(2) :------------|-~__________________________________________________|
+Weapon_ID_2 = 99999                                                  --~ Undefined {Weapon_ID_2}
+Shield_ID_2 = 99999                                                  --~ Undefined {Shield_ID_2}
+Armor_ID_2  = 99999                                                  --~ Undefined {Armor_ID_2}
+Helmet_ID_2 = 99999                                                  --~ Undefined {Helmet_ID_2}
+-- - - - - - - - - -- ~--------------------: Preset.(3) :------------|-~__________________________________________________|
+Weapon_ID_3 = 99999                                                  --~ Undefined {Weapon_ID_3}
+Shield_ID_3 = 99999                                                  --~ Undefined {Shield_ID_3}
+Armor_ID_3  = 99999                                                  --~ Undefined {Armor_ID_3}
+Helmet_ID_3 = 99999                                                  --~ Undefined {Helmet_ID_3}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: There are 3 presets, So you can use specify them if you are using this script for multiple MCs.
+--NOTE: At least there is must be a one preset enabled for script works.
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Gold Changer          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Gold_Changer  = true                                                 --~ Perform Auto Gold Changer, Enabled By Default
+Gold_Coins_ID = { [3031] = true, [3035] = true }                     --~ Is Set as Gold & Platinum Coins to Change
+-- - - - - - - - - - - - - |                                         --~--------------------------------------------------|
+Hotkey_1 = 45                                                        --~ {Insert.Button} NO.45 {Registered.Hotkey} Enabled
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Summon             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Skullfrost   = false                                                 --~ Auto Summon Skullfrost for Knight.
+Emberwing    = false                                                 --~ Auto Summon Emberwing for Paladins.
+Grovebeast   = false                                                 --~ Auto Summon Grovebeast for Druids.
+Thundergiant = false                                                 --~ Auto Summon Thundergiant for Sorcerers.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Wand of Darkness        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Wand_of_Darkness = false                                             --~ Auto Conjuring Wand of Darkness For Sorcerers.
+Normal_Weapon_ID = 00000                                             --~ The ID of The Normal Wand or Rod.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Utura Gran           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Utura_Gran = true                                                    --~ Auto Casting {Intense Recovery} Spell
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Dynamic Lure          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+File_Name_1 = "Name"                                                 --~ File Name to Start Dynamic Luring (XBST Name_1)
+File_Name_2 = "Name"                                                 --~ File Name to Stop Dynamic Luring (XBST Name_2)
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Rashid Checker        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=
+Sample_Item_ID_1 = 00000                                             --~ A Sample_1 of Item to Check Rashid Seller.
+Sample_Item_ID_2 = 00000                                             --~ A Sample_2 of Item to Check Rashid Seller.
+Sample_Item_ID_3 = 00000                                             --~ A Sample_3 of Item to Check Rashid Seller.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Sheck Spot           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spot_X_Axis = 00000                                                  --~ {X-Point} of the Spot Position.
+Spot_Y_Axis = 00000                                                  --~ {Y-Point} of the Spot Position.
+Spot_Z_Axis = 0                                                      --~ {Z-Point} of the Spot Position.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Pathfinder           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Pathfinder = false                                                   --~ Changing Pathfinder While Hunting & Leaving.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = "Demon Backpack"                                           --~ A1_:  Main
+A2_BP   = "Orange Backpack"                                          --~ A2_:  Loot
+A3_BP   = "Camouflage Backpack"                                      --~ A3_:  Stackable
+A4_BP   = "Pirate Backpack"                                          --~ A4_:  SSA
+A5_BP   = "Beach Backpack"                                           --~ A5_:  Supplies
+Num_BPs = 5                                                          --~ Number of Backpacks
+-- - - - - - - - - -- ~--------------------: Next.Backpack.Opener :--|-~__________________________________________________|
+Next_Backpack_Opener = true                                          --~ Auto Open Next Backpacks {Loot, Stackable} ?
+Next_Opener_In_PZ    = false                                         --~ Auto Open Next Backpack in Protection Zone Too ?
+-- - - - - - - - - - - - - |                                         --~--------------------------------------------------|
+Hotkey_2 = 46                                                        --~ {Delete.Button} NO.46 {Registered.Hotkey} Enabled
+-- - - - - - - - - -- ~--------------------: Inside.BP.Opener     :--|-~__________________________________________________|
+Inside_SSA_BP_Opener = true                                          --~ Auto Open Next.Inside SSA Backpack ? if Last
+Inside_A_BP_Opener   = false                                         --~ Auto Open Next.Inside Amulets Backpack ? if Last
+Inside_R_BP_Opener   = false                                         --~ Auto Open Next.Inside Rings Backpack ? if Last
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: You can disable a  input backpack by making it like a comment or delete it.
+--NOTE: You have to edit the below {Backpacks Configuration} Module, as well the {Intro Function} too.
+--NOTE: You have to change those Sorter.Modules -> {Loots, Stackables, Potions, Runes, Ammunition} to NO# of BP -> A#_BP.
+--NOTE: There are 3 modules depend on this {Num_BPs} number of backpacks, So they won't be executed if not equal too it.
+--NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+	if #Container.GetAll() < Num_BPs
+		then
+		Module.Stop ('Equipments')
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true},
+        {A4_BP, true},
+        {A5_BP, true})
+
+        wait (200, 500)
+
+        elseif #Container.GetAll() >= Num_BPs
+        	then
+        	Module.Start ('Equipments')
+        end
+        end)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Intro Functions       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+print("Warzone 6 [Knight.350+]"
+.. "\n-----------------------"
+.. "\n\nMain     = "..Main_BP..""
+.. "\nLoot       = "..A2_BP..""
+.. "\nStackable  = "..A3_BP..""
+.. "\nSSA        = "..A4_BP..""
+.. "\nSupplies   = "..A5_BP.."")
+wait (3000)
+
+Self.Say (Self_Blesser_Spell)
+wait (100)
+
+print ("Auto { Self_Blessing }\nWas performed for first execution\nNow, You have got full blessing")
+wait (4000)
+
+print ("Registered.Hotkey:\n{ Gold_Changer } Enabled by default\nPress: INSERT.Key to control")
+wait (4000)
+
+print ("Registered.Hotkey:\n{ Next_Backpack_Opener }\nPress: DELETE.Key to control")
+wait (4000)
+
+print ("Anti Red-Skull System Notes\nPlease, Make Sure that\nYour current frags are lower than\nThe frags that you set in settings")
+wait (500)
+
+Self.Say (Frags_Checker)
+wait (6500)
+
+print ("Created By:  { Samoxx }")
+wait (4000)
+
+if  #Container.GetAll() >= Num_BPs
+	then
+	print ("Backpacks were opened Successfully")
+else
+end
+
+print ("Starting Walker ..")
+wait (1000)
+
+Walker.Start()
+
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+------------> F ~--------------||---------------------------->[ F ]~----|
+------------~ P <--------------||----------------------------~( P )<----|
+
+--_______________________________________________________________________--
+------------> F ~--------------| Temple          |----------------------|
+	if Label == "Temple"
+		then
+		Self.Say (Self_Blesser_Spell)
+
+		print ("Temeple Teleport\nYou have got full blessing now..")
+		wait (1500)
+
+
+------------~ P <--------------| Depot           |----------------------|
+        elseif Label == "Depot"
+        	then
+        	print ("Trying to reach a depot")
+            wait (1500)
+------------~ P <--------------| Reach_Depot     |----------------------|
+        elseif Label == "Reach_Depot"
+        	then
+        	print ("Attempt to Reach a Depot\nSuccessfully ..")
+            wait (1500)
+------------> F ~--------------| Set_Backpacks   |----------------------|
+        elseif Label == "Set_Backpacks"
+        	then
+        	Self.CloseContainers()
+        	
+        	print ("Resetting your Backpacks, Please wait..")
+            wait (1500)
+------------~ P <--------------| Deposit_Items   |----------------------|
+        elseif Label == "Deposit_Items"
+        	then
+            print ("Depositing your items, Please wait..")
+            wait (1500)
+
+------------> F ~--------------| Soft Boots      |----------------------|
+        elseif Label == "Soft Boots"
+        	then
+        	print ("Checking your Soft Boots")
+        	wait (1500)
+
+        	if Traveling_Repair
+        		and Self.ItemCount (6530) > 0
+        		then
+                print ("Soft Boots is worn, Going to Recharge")
+                wait (1500)
+
+                gotoLabel ("Way to Boat")
+
+                print ("On way to the Boat, Going ..")
+
+            else
+            	print ("Skipped Soft Boots Charging")
+            	wait(1500)
+
+            	gotoLabel ("CH Supplies")
+            end
+
+
+--_______________________________________________________________________--
+------------> F ~--------------| CH Supplies &_2 |----------------------|
+        elseif Label == "CH Supplies"
+            or Label == "CH Supplies_2"
+            then
+            print ("Checking your Supplies, Please wait..")
+            wait (1500)
+
+            Walker.Stop()
+
+            if Self.ItemCount (Mana_ID) < (Buy_Mana - 10)
+            	or Self.ItemCount (Health_ID) < (Buy_Health - 10)
+            	then
+            	print ("Low Potions, Going back to buy Potions")
+                wait (1500)
+
+                gotoLabel ("Way to NPC_P")
+
+                print ("On way to the NPC Potions, Going ..")
+
+                Walker.Start()
+
+                elseif Self.ItemCount (Rune1_ID) < (Buy_Rune1 - 10)
+                	or Self.ItemCount (Rune2_ID) < (Buy_Rune2 - 10)
+                	then
+                	print ("Low Runes, Going back to buy Runes")
+                	wait (1500)
+
+                	gotoLabel ("Way to NPC_R")
+
+                	print ("On way to the NPC Runes, Going ..")
+
+                	Walker.Start()
+
+                	elseif Self.ItemCount (Ammo1_ID) < (Buy_Ammo1 - 10)
+                		or Self.ItemCount (Ammo2_ID) < (Buy_Ammo2 - 10)
+                		then
+                		print ("Low Ammunition\nGoing back to buy Ammunition")
+                		wait (1500)
+
+                        gotoLabel ("Way to NPC_A")
+
+                        print ("On way to the NPC Ammunition, Going ..")
+
+                        Walker.Start()
+
+                    else
+                    	print ("Sufficient Supplies, Skipped Refilling")
+                    	wait (1500)
+
+                    	gotoLabel("Way to Hunt")
+
+                    	print ("On way to the Hunting now, Going ..")
+
+                    	Walker.Start()
+                    end
+------------> F ~--------------| CH Soft Boots   |----------------------|
+        elseif Label == "CH Soft Boots"
+        	then
+        	print ("Checking for Another Soft Boots ..")
+        	wait (1500)
+
+        	Walker.Stop()
+
+        	if Self.ItemCount (6530) > 0
+        		then
+        		print ("Found a worn Soft Boots, Recharging ..")
+                wait (1500)
+
+                gotoLabel ("NPC_Soft_Boots")
+
+            else
+            	print ("Done Charging\nOn way back to the Boat, Going ..")
+            end
+
+            Walker.Start() 
+
+
+--_______________________________________________________________________--
+------------> F ~--------------| NPC_Potions     |----------------------|
+        elseif Label == "NPC_Potions"
+            then
+            print ("Buying Potions now, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (40000)
+
+            local Items_List = {Vials= {"Empty Potion Flask"}}
+
+            if (Self.ItemCount(283) > 0)
+                or (Self.ItemCount(284) > 0)
+                or (Self.ItemCount(285) > 0)
+                then
+
+                Self.SayToNpc ({"hi", "trade"}, 100)
+
+                for i = 1, #Items_List.Vials
+                    do
+                    wait(150, 200)
+                    Self.ShopSellAllItems(283)
+                    wait(150, 200)
+                    Self.ShopSellAllItems(284)
+                    wait(150, 200)
+                    Self.ShopSellAllItems(285)
+                end
+            end
+
+            if     (Self.ItemCount(Mana_ID)   < Buy_Mana)
+                or (Self.ItemCount(Health_ID) < Buy_Health)
+                then
+                Self.SayToNpc ({"hi", "trade"}, 100)
+                
+                wait(2000)
+
+                while (Self.ItemCount(Mana_ID) < Buy_Mana)
+                    do
+                    Self.ShopBuyItemsUpTo(Mana_ID, Buy_Mana)
+
+                    wait(500,800)
+                end
+
+                while (Self.ItemCount(Health_ID) < Buy_Health)
+                    do
+                    Self.ShopBuyItemsUpTo(Health_ID, Buy_Health)
+
+                    wait(500,800)
+                end
+
+                wait(200, 500)
+            end
+
+            Walker.Start()
+------------> F ~--------------| NPC_Runes       |----------------------|
+        elseif Label == "NPC_Runes"
+        	then
+        	print ("Buying Runes now, Please wait..")
+
+        	Walker.Stop()
+        	--Walker.Delay (40000)
+
+        	if     (Self.ItemCount(Rune1_ID) < Buy_Rune1)
+        		or (Self.ItemCount(Rune2_ID) < Buy_Rune2)
+        		then
+        		Self.SayToNpc ({"hi", "trade"}, 100)
+                
+                wait(2000)
+
+                while (Self.ItemCount(Rune1_ID) < Buy_Rune1)
+                	do
+                	Self.ShopBuyItemsUpTo(Rune1_ID, Buy_Rune1)
+
+                	wait(500,800)
+                end
+
+                while (Self.ItemCount(Rune2_ID) < Buy_Rune2)
+                	do
+                	Self.ShopBuyItemsUpTo(Rune2_ID, Buy_Rune2)
+
+                	wait(500,800)
+                end
+
+                wait(200, 500)
+            end
+
+            Walker.Start()
+------------> F ~--------------| NPC_Ammunition  |----------------------|
+        elseif Label == "NPC_Ammunition"
+        	then
+        	print ("Buying Ammunition now, Please wait..")
+
+        	Walker.Stop()
+        	--Walker.Delay (40000)
+
+        	if     (Self.ItemCount(Ammo1_ID) < Buy_Ammo1)
+        		or (Self.ItemCount(Ammo2_ID) < Buy_Ammo2)
+        		then
+        		Self.SayToNpc ({"hi", "trade"}, 100)
+
+        		wait(2000)
+
+                while (Self.ItemCount(Ammo1_ID) < Buy_Ammo1)
+                	do
+                	Self.ShopBuyItemsUpTo(Ammo1_ID, Buy_Ammo1)
+
+                	wait(500,800)
+                end
+
+                while (Self.ItemCount(Ammo2_ID) < Buy_Ammo2)
+                	do
+                	Self.ShopBuyItemsUpTo(Ammo2_ID, Buy_Ammo2)
+                    
+                    wait(500,800)
+                end
+
+                wait(200, 500)
+            end
+
+            Walker.Start()
+------------> F ~--------------| NPC_Soft_Boots  |----------------------|
+        elseif Label == "NPC_Soft_Boots"
+        	then
+        	print ("Charging Soft Boots now, Please wait..")
+
+        	Walker.Stop()
+        	--Walker.Delay (10000)
+
+        	Self.SayToNpc ({"hi", NPC_Reharge_Spell, "yes"}, 100)
+
+        	Walker.Start()
+------------> F ~--------------| NPC_Dialogue    |----------------------|
+        elseif Label == "NPC_Dialogue"
+        	then
+        	print ("Talking a Special Dialogue now,\nPlease wait..")
+
+        	Walker.Stop()
+        	--Walker.Delay (10000)
+
+        	Self.SayToNpc ({W1, W2, W3, W4, W5, W6, w7, w8}, 300)
+
+        	Walker.Start()
+------------> F ~--------------| NPC_Bank        |----------------------|
+        elseif Label == "NPC_Bank"
+        	then
+        	print ("Depositing Gold now, Please wait..")
+
+        	Walker.Stop()
+        	--Walker.Delay (10000)
+
+        	Self.SayToNpc ({"hi", "Deposit All", "yes"}, 100)
+
+            Targeting.Start()
+            wait(100)
+            Walker.Start()
+            wait(100)
+            Looter.Start()
+            wait(100)
+
+            Module.Stop  ('Dwarven Ring')
+            wait (100)
+            Module.Start ('Executor')
+            wait (1000) --~ Dealy, Elasticity
+            Module.Start ('Safer Energy Ring')
+        	wait (100)
+------------> F ~--------------| NPC_Bank_W      |----------------------|
+        elseif Label == "NPC_Bank_W"
+            then
+            print ("Withdrawing Gold now, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (10000)
+
+            Self.SayToNpc ({"hi", "Withdraw", Cash_Withdrawing, "yes"}, 100)
+            
+            Self.Say (Self_Blesser_Spell)
+
+            Walker.Start()
+------------> F ~--------------| NPC_Bank_W_2    |----------------------|
+        elseif Label == "NPC_Bank_W_2"
+            then
+            print ("Withdrawing Gold now, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (10000)
+
+            Self.SayToNpc ({"hi", "Withdraw", Cash_Withdrawing_2, "yes"}, 100)
+
+            Walker.Start()
+
+
+--_______________________________________________________________________--
+------------~ P <--------------| Entering Spawn  |----------------------|
+        elseif Label == "Entering Spawn"        	
+        	then
+        	print ("Entering Hunt Spawn ..")
+------------~ P <--------------| Exiting Spawn   |~---------------------|
+        elseif Label == "Exiting Spawn" 	
+        	then
+            print ("Leaving Hunt Spawn ..")
+
+
+--_______________________________________________________________________--
+------------> F ~--------------| End_Hunt        |----------------------|
+        elseif Label == "End_Hunt"
+        	then
+        	print ("End point of the Hunting Cave, Rounding..")
+            wait (1500)
+
+            Walker.Stop()
+
+            gotoLabel ("Start_Hunt")
+
+            Walker.Start()
+------------> F ~--------------| End_Reverse     |----------------------|
+        elseif Label == "End_Reverse"
+        	then
+        	print ("End point of the Reverse Hunting Cave, Rounding..")
+            wait (1500)
+
+            Walker.Stop()
+
+            gotoLabel ("Start_Reverse")
+
+            Walker.Start()
+
+--_______________________________________________________________________--
+------------~ P <--------------| Switch_Hunt_X   |----------------------|
+        elseif Label == "Switch_Hunt_1"
+            or Label == "Switch_Hunt_2"
+            or Label == "Switch_Hunt_3"
+            or Label == "Switch_Hunt_4"
+            or Label == "Switch_Hunt_5"
+            then
+            print ("Switch Hunting other side ..")
+------------> F ~--------------| Delay           |----------------------|
+
+        elseif Label == "Delay"
+        	then
+            print ("Anti-Deviation\nDelay the Bot for 1 Second ..")
+
+            Targeting.Stop()
+            wait (100)
+            Looter.Stop()
+            wait (100)
+            Walker.Stop()
+
+            wait (1000)
+
+            Targeting.Start()
+            wait (100)
+            Looter.Start()
+            wait (100)
+            Walker.Start()
+
+
+--_______________________________________________________________________--
+------------~ P <--------------| Way to Bank     |----------------------|
+        elseif Label == "Way to Bank"
+        	then
+        	print ("On way to the Bank, Going ..")
+
+
+--_______________________________________________________________________--
+------------~ F <--------------| Executor Labels |----------------------|
+        elseif Label == "Leaving_1"
+        	or Label == "Leaving_2"
+        	or Label == "Leaving_3"
+        	or Label == "Leaving_4"
+        	or Label == "Leaving_5"
+        	or Label == "Leave_Hunt"
+        	or Label == "Way to City"
+        	then
+        	if Dwarven_Ring
+        		and Self.ItemCount (3097) > 0
+        		then
+        		print ("Anti { Hicks-Drunk } System Enabled\nEquipping Dwarven Ring ..")
+        		wait (100)
+
+        		Module.Stop  ('Safer Energy Ring')
+        		wait (100)
+        		Module.Stop  ('Executor')
+        		wait (100)
+        		Module.Stop  ('Ring_1 Equiper')
+        		wait (100)
+        		Module.Stop  ('Ring_2 Equiper')
+        		wait (100)
+        		Module.Start ('Dwarven Ring')
+        		wait (100)
+        	end
+
+
+--_______________________________________________________________________--
+------------~ F <--------------| Start_Lure      |----------------------|
+        elseif Label == "Start_Lure"
+            then
+            loadSettings (File_Name_1, "Dynamic Lure")
+------------~ F <--------------| Stop_Lure       |----------------------|
+        elseif Label == "Stop_Lure"
+            then
+            loadSettings (File_Name_2, "Dynamic Lure")
+
+
+--_______________________________________________________________________--
+------------> F ~--------------| CH Rashid       |----------------------|
+        elseif Label == "CH Rashid"
+            then
+            if Self.ItemCount (Sample_Item_ID_1) >= 1
+            	or Self.ItemCount (Sample_Item_ID_2) >= 1
+            	or Self.ItemCount (Sample_Item_ID_3) >= 1
+            	then
+            	gotoLabel("Rashid")
+            end
+
+
+--_______________________________________________________________________--
+------------~ P <--------------| CH Spot         |----------------------|
+        elseif Label == "CH Spot"
+            then
+            print ("Passing Spot, Going ..")   
+------------> F ~--------------| Spot Function   |----------------------|
+        elseif Label == "Spot Function"
+            then
+
+            if      Self.Position().x == Spot_X_Axis
+            	and Self.Position().y == Spot_Y_Axis
+            	and Self.Position().z == Spot_Z_Axis
+            	then
+            	print ("Retrying to Pass Spot ..")   
+
+            	gotoLabel ("CH Spot")
+            end
+
+
+--_______________________________________________________________________--
+------------> F ~--------------| Ghost Checker   |----------------------|
+        elseif Label == "Ghost Checker"
+            then
+            if      Self.Position().x == 33289
+                and Self.Position().y == 32481
+                and Self.Position().z == 6
+                then
+                Walker.Stop()
+
+                gotoLabel ("Skipped Ghost")
+
+                Walker.Start()
+            else
+                Walker.Stop()
+
+                gotoLabel ("Ghost Ship")
+                
+                Walker.Start()
+            end
+------------~ P <--------------| Ghost Ship      |----------------------|
+        elseif Label == "Ghost Ship"
+            then
+            print ("Ghost Ship Detected ..")
+------------~ P <--------------| Skipped Ghost   |----------------------|
+        elseif Label == "Skipped Ghost"
+            then
+            print ("Skipped Ghost Ship Checking ..")
+
+--_______________________________________________________________________--
+------------> F ~--------------| Load Field P    |----------------------|
+        elseif Label == "Start_Hunt"
+        	or Label == "Start_Reverse"
+            then
+
+            if Pathfinder
+                then
+                loadSettings ("Pathfinder Clear", "Pathfinder")
+                loadSettings ("Pathfinder Field", "Pathfinder")
+            end
+------------> F ~--------------| Load Map P      |----------------------|
+        elseif Label == "Leaving_1"
+            or Label == "Leaving_2"
+            or Label == "Leaving_3"
+            or Label == "Leaving_4"
+            or Label == "Leaving_5"
+            or Label == "Leave_Hunt"
+            then
+
+            if Pathfinder
+                then
+                loadSettings ("Pathfinder Clear", "Pathfinder")
+                loadSettings ("Pathfinder Map", "Pathfinder")
+            end
+------------> F ~--------------| Pathfinder F    |----------------------|
+        elseif Label == "Pathfinder F"
+        	then
+        	loadSettings ("Pathfinder Clear", "Pathfinder")
+        	loadSettings ("Pathfinder Field", "Pathfinder")
+------------> F ~--------------| Pathfinder M    |----------------------|
+        elseif Label == "Pathfinder M"
+        	then
+        	loadSettings ("Pathfinder Clear", "Pathfinder")
+        	loadSettings ("Pathfinder Map", "Pathfinder")
+
+--_______________________________________________________________________--
+------------> F ~--------------| Lose PZ         |----------------------|
+        elseif Label == "Lose PZ"
+        	then
+        	print ("Losing PZ, Please wait..")
+            wait (1500)
+
+            if Self.isPzLocked()
+            	then
+            	Targeting.Stop()
+            	wait (100)
+            	Looter.Stop()
+            	wait (100)
+            	Walker.Stop()
+
+            	Self.Turn (Lose_PZ_Turn_Direction)
+
+            	if #Container.GetAll() >= Num_BPs
+            		then
+
+            		if Imbued_Equipments
+            			or Preset_1
+            			or Preset_2
+            			or Preset_3
+            			then
+
+            			while Self.Weapon().id == Weapon_ID_1 or Self.Weapon().id == Weapon_ID_2 or Self.Weapon().id == Weapon_ID_3
+            				do Self.Dequip ("weapon", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Weapon } ..") end
+
+            				while Self.Shield().id == Shield_ID_1 or Self.Shield().id == Shield_ID_2 or Self.Shield().id == Shield_ID_3
+            					do Self.Dequip ("shield", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Shield } ..") end
+
+            					while Self.Armor().id == Armor_ID_1 or Self.Armor().id == Armor_ID_2 or Self.Armor().id == Armor_ID_3
+            						do Self.Dequip ("armor", Main_BP)  wait (100) print ("Dequip Imbued Presets\n{ Armor } ..")  end
+
+            						while Self.Head().id == Helmet_ID_1 or Self.Head().id == Helmet_ID_2 or Self.Head().id == Helmet_ID_3
+            							do Self.Dequip ("head", Main_BP)   wait (100) print ("Dequip Imbued Presets\n{ Helmet } ..") end
+            						end
+            					end
+
+            	if Self.isDrowning()
+            		then
+
+            		if Self.Head().id ~= 13995
+            			and Self.ItemCount (13995) > 0
+            			then
+            			Self.Equip (13995, "head")
+            			wait (100)
+
+            			print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            			elseif Self.Head().id ~= 14258
+            				and Self.ItemCount (14258) > 0
+            				then
+            				Self.Equip (14258, "head")
+            				wait (100)
+
+            				print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            				elseif Self.Head().id ~= 5460
+            					and Self.ItemCount (5460) > 0
+            					then
+            					Self.Equip (5460,  "head")
+            					wait (100)
+
+            					print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+            				end
+            			end
+
+                if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox")
+                	then
+                	Self.Cast ("Exana Pox", 30)
+                end
+
+                wait (2000)
+
+                if Self.isBleeding() and Self.CanCastSpell ("Exana Kor")
+                	then
+                	Self.Cast ("Exana Kor", 30)
+                end
+
+                wait (5000)
+
+                if Self.isCursed() and Self.CanCastSpell ("Exana Mort")
+                	then
+                	Self.Cast ("Exana Mort", 40)
+                end
+
+                wait (5000)
+
+                if Self.isBurning() and Self.CanCastSpell ("Exana Flam")
+                	then
+                	Self.Cast ("Exana Flam", 30)
+                end
+
+                wait (5000)
+
+                if Self.isElectrified() and Self.CanCastSpell ("Exana ViS")
+                	then
+                	Self.Cast ("Exana Vis", 30)
+                end
+
+                wait (80000)
+
+                if Self.isPzLocked()
+                	then
+                	print ("Failed to lose PZ, Retrying Again ..")
+                	wait (1500)
+
+                	gotoLabel ("Lose PZ_2")
+
+                	Walker.Start()
+
+                else
+                	gotoLabel ("Lost")
+
+                	Walker.Start()
+                end
+
+            else
+            	print ("Skipped Losing PZ, Going ..")
+            	wait (1500)
+
+            	print ("Lost PZ Successfully, Going ..")
+
+            	gotoLabel ("Lost")
+
+            	Walker.Start()
+            end
+------------> F ~--------------| Lose PZ_2       |----------------------|
+        elseif Label == "Lose PZ_2"
+        	then
+            print ("Retrying to lose PZ, Please wait..")
+            wait (1500)
+
+            Walker.Stop()
+
+            Self.Turn (Lose_PZ_Turn_Direction)
+
+            if #Container.GetAll() >= Num_BPs
+            		then
+
+            		if Imbued_Equipments
+            			or Preset_1
+            			or Preset_2
+            			or Preset_3
+            			then
+
+            			while Self.Weapon().id == Weapon_ID_1 or Self.Weapon().id == Weapon_ID_2 or Self.Weapon().id == Weapon_ID_3
+            				do Self.Dequip ("weapon", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Weapon } ..") end
+
+            				while Self.Shield().id == Shield_ID_1 or Self.Shield().id == Shield_ID_2 or Self.Shield().id == Shield_ID_3
+            					do Self.Dequip ("shield", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Shield } ..") end
+
+            					while Self.Armor().id == Armor_ID_1 or Self.Armor().id == Armor_ID_2 or Self.Armor().id == Armor_ID_3
+            						do Self.Dequip ("armor", Main_BP)  wait (100) print ("Dequip Imbued Presets\n{ Armor } ..")  end
+
+            						while Self.Head().id == Helmet_ID_1 or Self.Head().id == Helmet_ID_2 or Self.Head().id == Helmet_ID_3
+            							do Self.Dequip ("head", Main_BP)   wait (100) print ("Dequip Imbued Presets\n{ Helmet } ..") end
+            						end
+            					end
+
+            if Self.isDrowning()
+            		then
+
+            		if Self.Head().id ~= 13995
+            			and Self.ItemCount (13995) > 0
+            			then
+            			Self.Equip (13995, "head")
+            			wait (100)
+
+            			print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            			elseif Self.Head().id ~= 14258
+            				and Self.ItemCount (14258) > 0
+            				then
+            				Self.Equip (14258, "head")
+            				wait (100)
+
+            				print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            				elseif Self.Head().id ~= 5460
+            					and Self.ItemCount (5460) > 0
+            					then
+            					Self.Equip (5460,  "head")
+            					wait (100)
+
+            					print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+            				end
+            			end
+
+            if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox")
+            	then
+            	Self.Cast ("Exana Pox", 30)
+            end
+
+            wait (2000)
+
+            if Self.isBleeding() and Self.CanCastSpell ("Exana Kor")
+            	then
+            	Self.Cast ("Exana Kor", 30)
+            end
+
+            wait (5000)
+
+            if Self.isCursed() and Self.CanCastSpell ("Exana Mort")
+            	then
+            	Self.Cast ("Exana Mort", 40)
+            end
+
+            wait (5000)
+
+            if Self.isBurning() and Self.CanCastSpell ("Exana Flam")
+            	then
+            	Self.Cast ("Exana Flam", 30)
+            end
+
+            wait (5000)
+
+            if Self.isElectrified() and Self.CanCastSpell ("Exana ViS")
+            	then
+            	Self.Cast ("Exana Vis", 30)
+            end
+
+            wait (80000)
+
+            if (Self.isPzLocked() )
+            	then
+            	print ("Failed to lose PZ, Retrying Again ..")
+            	wait (1500)
+
+            	gotoLabel ("Lose PZ")
+
+            	Walker.Start()
+
+            else
+            	print ("Lost PZ Successfully, Going ..")
+
+            	gotoLabel ("Lost")
+
+            	Walker.Start()
+            end
+------------> F ~--------------| Teleporting     |----------------------|
+        elseif Label == "Teleporting"
+        	then
+
+        	if Self.ItemCount (Teleport_Scroll) > 0
+        		then
+        		print ("Temple teleport scroll was found\nUsing it to TP now")
+        		wait (1500)
+
+        		Self.UseItem(Teleport_Scroll)
+
+        	else
+        		print ("Failed to Teleporting: Mode is\nDisabled or Item was not found")
+        	end
+        end
+    end
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| Scripts |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_1) or not Hotkeys.Register(Hotkey_2)
+    then
+    print ("XenoBot couldn't enable hotkey\nPlease make sure that\n[ (".. Hotkey_1 ..") or (".. Hotkey_2 ..") ] are valid hotkeys")
+end
+-----------------------------------------------------| Press Handler        |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_1
+        then
+
+        if Gold_Changer
+            then
+            print ("Pause ..  'Gold Changer'")
+
+            Gold_Changer = false
+
+        else
+            print ("Start ..  'Gold Changer'")
+
+            Gold_Changer = true
+        end
+    end
+
+    if key == Hotkey_2
+        then
+
+        if Open_Next_BP
+            then
+            print ("Pause ..  'Next Backpack Opener'")
+
+            Open_Next_BP = false
+
+        else
+            print ("Start ..  'Next Backpack Opener'")
+
+            Open_Next_BP = true
+        end
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------------| Blesser              |---------------------------------------------|
+Module.New ('Blesser',              function(Module)
+    if Self_Blessing
+        then
+        Self.Say (Self_Blesser_Spell)
+    end
+    Module:Delay (Blesser_Time_Delay)
+    end)
+-----------------------------------------------------| Always Wearing       |---------------------------------------------|
+Module.New ('Always Wearing',       function(Module)
+
+    if Always_Wearing
+        and not Self.isInPz()
+        and Self.ItemCount (6529) > 0 -- OFF_ID
+        and Self.Feet().id ~= 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        wait (1000) --~ Dealy, Elasticity
+
+        Self.Equip(6529, "feet") -- OFF_ID
+
+        print ("The { Soft_Boots } was equipped Successfully")
+    end
+
+    if Always_Wearing
+        and Self.ItemCount (6529) <= 0 -- OFF_ID
+        and Self.ItemCount (3549) <= 0 -- ON_ID
+        and Self.ItemCount (Normal_Boots_ID) >= 0
+        or  Self.Feet().id == 6530 -- Worn
+        or  Self.isInPz()
+        then
+        Self.Equip(Normal_Boots_ID, "feet")
+    end
+
+    if  Always_Wearing
+        and Self.isInPz()
+        and Self.Feet().id == 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        print ("The { Soft_Boots } was dequipped Successfully")
+    end
+    end)
+-----------------------------------------------------| Self Say Repair      |---------------------------------------------|
+Module.New ('Self Say Repair',      function(Module)
+    if Self_Say_Repair
+    	and Self.ItemCount (6530) > 0
+        then
+        print ("{ Soft_Boots } is worn, Self-Repairing..")
+        wait (1500)
+        
+        Self.Say (Self_Repair_Spell)
+
+        print ("{ Soft_Boots } was repaired Successfully")
+    end
+    end)
+-----------------------------------------------------| Inst Soft Dequiper   |---------------------------------------------|
+Module.New ('Inst Soft Dequiper',   function(Module)
+    if Inst_Soft_Dequiper
+        and Self.ItemCount (6529) > 0
+        and Self.Feet().id ~= 3549
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        print ("{ Soft_Boots }, Instantaneous Dequiper ..")
+        
+        Self.Equip (6529, "feet")
+    end
+    Module:Delay (120000)
+    end)
+-----------------------------------------------------| SSA Safer_1          |---------------------------------------------|
+Module.New ('SSA Safer_1',          function(Module)
+    if Auto_SSA
+        and Self.HealthPercent() <= Equiper_SSA_HP
+        and Self.ItemCount (3081) > 0
+        and Self.Amulet().id ~= 3081
+        then
+        Self.Equip (3081, "amulet")
+        print ("Safer { SSA } Enabled ..")
+    end
+    end)
+-----------------------------------------------------| SSA Safer_2          |---------------------------------------------|
+Module.New ('SSA Safer_2',          function(Module)
+    if Auto_SSA
+        and Self.HealthPercent() >= Dequiper_SSA_HP
+        then
+        Self.Equip (Normal_A_ID, "amulet") 
+    end
+    end)
+-----------------------------------------------------| Gold Changer         |---------------------------------------------|
+Module.New ("Gold Changer",         function(Module)
+    for index, container in Container.iContainers()
+        do
+        for slot, item in container:iItems()
+            do
+            if Gold_Coins_ID[item.id] and Gold_Changer
+                then
+
+                if item.count == 100
+                    then
+                    container:UseItem(slot)
+                    return
+                end
+            end
+        end
+    end
+    Module:Delay (1000)
+    end)
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+    for c = 0, #Container.GetAll()-1
+    	do
+    	cont = Container.New(c)
+
+    	if Next_Backpack_Opener
+            and Next_Opener_In_PZ
+            and Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id)) 
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+
+            print("Opening Next Backpack in Container #" .. c .. ".")
+
+        elseif  Next_Backpack_Opener
+            and not Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id))
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+
+            print("Opening Next Backpack in Container #" .. c .. ".")
+        end
+        end
+        end)
+-----------------------------------------------------| Inside.SSA BP Opener |---------------------------------------------|
+Module.New ('Inside.SSA BP Opener', function(Module)
+	local SSA_Backpack = Container.New(A4_BP)
+
+	if Self.ItemCount(3081) < 1
+		and Inside_SSA_BP_Opener
+		then
+		print("SSA were not found to Equip,\nOpening the next backpack inside ..")
+		
+		SSA_Backpack:UseItem(SSA_Backpack:ItemCount()-1, true)
+	end
+	Module:Delay (1000)
+	end)
+-----------------------------------------------------| Loot Sorter          |---------------------------------------------|
+Module.New ("Loots Sorter",         function(Module)
+    local items = Loots_ID
+    local Main_Backpack = Container(Main_BP)
+
+    for spot, item in Main_Backpack:iItems()
+    	do
+
+        if Autoloot_System and (table.contains(items, item.id))
+        	then
+            Main_Backpack:MoveItemToContainer(spot, Container.New(A2_BP):Index())
+            break
+        end
+    end
+    Module:Delay (1000) --~ Dealy, Elasticity
+    end)
+-----------------------------------------------------| Stackable Sorter     |---------------------------------------------|
+Module.New ("Stackables Sorter",    function(Module)
+    local items = Stackables_ID
+    local Main_Backpack = Container(Main_BP)
+
+    for spot, item in Main_Backpack:iItems()
+    	do
+
+        if Autoloot_System and (table.contains(items, item.id))
+        	then
+            Main_Backpack:MoveItemToContainer(spot, Container.New(A3_BP):Index())
+            break
+        end
+    end
+    Module:Delay (1000) --~ Dealy, Elasticity
+    end)
+-----------------------------------------------------| Potions Sorter       |---------------------------------------------|
+Module.New ("Potions Sorter",       function(Module)
+    local items = {Mana_ID, Health_ID}
+    local Main_Backpack = Container(Main_BP)
+
+    for spot, item in Main_Backpack:iItems()
+    	do
+
+        if (table.contains(items, item.id))
+        	then
+            Main_Backpack:MoveItemToContainer(spot, Container.New(A5_BP):Index())
+            break
+        end
+    end
+    Module:Delay (1000) --~ Dealy, Elasticity
+    end)
+-----------------------------------------------------| Utura Gran           |---------------------------------------------|
+Module.New ('Intense Recovery',     function(Module)
+    if Utura_Gran
+        and not Self.isInPz()
+        and Self.CanCastSpell ("Utura Gran")
+        then
+        Self.Cast ("Utura Gran", 165)
+    end
+    end)
+-----------------------------------------------------| Skullfrost           |---------------------------------------------|
+
+--________________________________________________________________________________________________________________________|
+
+
+--[[
+__________________________________________________________________________________________________________________________|
+
+_--------------------------------------------------| Index Labels list |--------------------------------------------------|
+__________________________________________________________________________________________________________________________|
+
+Here is a list with (ALL) available Labels that can be used:
+___________________________________________________________|
+
+
+___________________
+Temple
+Teleporting
+-------------------
+CH Stamina
+-------------------
+Training Axe
+Training Club
+Training Sword
+-------------------
+Depot
+-------------------
+Reach_Depot
+Set_Backpacks
+Deposit_Items
+-------------------
+Soft Boots
+
+
+___________________
+CH Supplies
+CH Supplies_2
+-------------------
+CH Stamina
+CH Soft Boots
+-------------------
+CH Modules
+CH Modules_2
+
+
+___________________
+Checker_1
+Checker_2
+Checker_3
+Checker_4
+Checker_5
+-------------------
+Leaving_1
+Leaving_2
+Leaving_3
+Leaving_4
+Leaving_5
+-------------------
+Leaving_1_Func
+Leaving_2_Func
+Leaving_3_Func
+Leaving_4_Func
+Leaving_5_Func
+
+
+___________________
+Entering Spawn
+Exiting Spawn
+-------------------
+Delay
+
+
+___________________
+Start_Hunt
+End_Hunt
+-------------------
+Start_Reverse
+End_Reverse
+-------------------
+Switch_Hunt_1
+Switch_Hunt_2
+Switch_Hunt_3
+Switch_Hunt_4
+Switch_Hunt_5
+-------------------
+Leave_Hunt
+
+
+___________________
+NPC_Potions   
+NPC_Runes
+NPC_Ammunition
+-------------------
+NPC_Soft_Boots
+NPC_Dialogue
+NPC_Bank_W
+NPC_Bank_W_2
+NPC_Bank
+
+
+___________________
+Way to NPC_P   <--- (Internal)
+Way to NPC_R   <--- (Internal)
+Way to NPC_A   <--- (Internal)
+-------------------
+Way to NPC_P_2 <--- (Internal)
+Way to NPC_P_2 <--- (Internal)
+Way to NPC_P_2 <--- (Internal)
+-------------------
+Way to Bank
+Way to Boat    <--- (Internal)
+Way to City    <--- (Internal)
+Way to Hunt    <--- (Internal)
+Way to Hunt_2  <--- (Internal)
+
+
+___________________
+Lose PZ
+Lose PZ_2
+Lost           <--- (Internal)
+
+___________________
+Training Axe   <--- (Internal)
+Training Sword <--- (Internal)
+Training Club  <--- (Internal)
+Training Pally <--- (Internal)
+Training Magic <--- (Internal)
+
+
+___________________
+Travel to X
+Travel to X_2
+Travel to X_3
+
+CH Travel to X
+CH T to X_2
+CH T to X_3
+
+
+---------------------------------------------------| XBST Label Modification |--------------------------------------------|
+XBST_Edition:
+---------------------------------------------------|
+        <item text="Reach Depot" tag="253"/>
+        <item text="Reach_Depot:" tag="255"/>
+        <item text="Set_Backpacks:" tag="255"/>
+        <item text="Deposit_Items:" tag="255"/>
+        <item text="Deposit Items" tag="252"/>
+__________________________________________________________________________________________________________________________|
+Walker Sequence :
+________________|
+
+Temple
+NPC_Bank_W
+CH Stamina
+- - - - - - - - - -
+Training Axe
+Training Sword
+Training Club
+Training Pally
+Training Magic
+
+-------------------
+Way to Bank
+NPC Bank
+-------------------
+Depot
+Reach Depot
+Reach_Depot
+Set_Backpacks
+Deposit_Items
+Deposit Items
+-------------------
+Soft Boots
+Way to Boat
+Travel to V
+CH Travel to V
+NPC_Bank_W_2
+NPC_Soft_Boots
+CH Soft Boots
+Travel to C
+CH Travel to C
+CH Supplies
+-------------------
+Way to NPC_P
+Way to NPC_R
+Way to NPC_A
+- - - - - - - - - -
+NPC_Potions
+NPC_Runes
+NPC_Ammunition
+-------------------
+CH Supplies_2
+Way to Hunt
+-------------------
+Entering Spawn
+Start_Hunt
+-------------------
+CH Modules
+CH Modules_2
+Way to City
+Way to NPC_P_2
+Way to NPC_R_2
+Way to NPC_A_2
+Way to Hunt_2
+-------------------
+Checker_1
+Checker_2
+Checker_3
+Checker_4
+Checker_5
+Leaving_1
+Leaving_2
+Leaving_3
+Leaving_4
+Leaving_5
+-------------------
+Leaving_1_Func
+Leaving_2_Func
+Leaving_3_Func
+Leaving_4_Func
+Leaving_5_Func
+- - - - - - - - - -
+Leave_Hunt
+Exiting Spawn
+-------------------
+CH Supplies_2
+Way to Hunt_2
+-------------------
+Lose PZ
+Lose PZ_2
+Lost
+Teleporting
+-------------------
+Travel to T
+CH Travel to T
+Alesar
+Nah_Bob
+Yaman
+Haroun
+Rashid
+Travel to C
+CH Travel to C
+Yasir
+Travel to T_2
+CH T to T_2
+Travel to O
+CH T to O
+Edmund
+Way to Bank
+NPC_Bank
+Set_Backpacks
+CH Stamina
+-------------------
+NPC_Dialogue
+-------------------
+NPC_Bank
+CH Stamina
+
+
+______________________________________________________________|
+Special Cases :
+______________|
+
+Delay
+-------------------
+End_Hunt
+-------------------
+Start_Reverse
+End_Reverse
+-------------------
+Switch_Hunt_1
+Switch_Hunt_2
+Switch_Hunt_3
+Switch_Hunt_4
+Switch_Hunt_5
+-------------------
+Start_Lure
+Stop_Lure
+-------------------
+CH Spot
+Spot Function
+-------------------
+Ghost Checker
+Ghost Ship
+Skipped Ghost
+-------------------
+Pathfinder F
+Pathfinder M
+
+______________________________________________________________|
+Registered Hotkeys:
+__________________|
+35 _End
+36 _Home
+33 _PageUp
+34 _PageDown
+45 _Insert
+46 _Delete
+
+
+______________________________________________________________|
+Modification Date :
+__________________|
+
+XenoBot DataBase Scripting..
+
+Editied on:
+-----------
+Thursday, May 24, 2020 7:30 PM
+
+Version_Code: 9.3 Parallel_ADVANCED Modulation.
+
+
+______________________________________________________________|
+Personal Contacts :
+__________________|
+
+Facebook : /Hassan.El3tar
+Twitter  : /HassanEl3tar
+Instagram: /Hassan.El3tar
+Google+  : +HassanEl3tar
+Linkedin : /in/HassanEl3tar
+
+WhatsApp : +2001092072254
+
+Yahoo    : Hassan.El3tar@yahoo.com
+Gmail    : Hassan.Al3tar@Gmail.com
+OutLook  : Hassan.El3tar@OutLook.com
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+_____________________:\>
+
+© 2016-2018 Hassan El3tar (Samoxx), ALL RIGHTS RESERVED,
+            FOR PERSONAL USE ONLY, NO OTHER PERMISSIONS GRANTED.
+
+--]]
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Warzone 6\4- Checker.lua
+SIZE: 44546
+<<<CONTENT>>>
+--[[
+
+Supplies Index:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Mana Potions          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Mana   = 50                                                    --~ Amount of Manas to Leave
+Mana_ID      = 237                                                   --~ Strong Mana Potion
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Health Potions         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Health = 50                                                    --~ Amount of Healths to Leave
+Health_ID    = 23375                                                 --~ Supreme Health Potion
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|            Rune (1)            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Rune1  = 0                                                     --~ Amount of First Type of Runes to Leave
+Rune1_ID     = 00000                                                 --~ Undefined {Rune1_ID}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|            Runt (2)            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Rune2  = 0                                                     --~ Amount of Second Type of Runes to Leave
+Rune2_ID     = 00000                                                 --~ Undefined {Rune2_ID}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Ammunition (1)         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Ammo1  = 0                                                     --~ Amount of First Type of Ammunition to Leave
+Ammo1_ID     = 00000                                                 --~ Undefined {Ammo1_ID}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Ammunition (2)         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Ammo2  = 0                                                     --~ Amount of Second Type of Ammunition to Leave
+Ammo2_ID     = 00000                                                 --~ Undefined {Ammo2_ID}
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature = Creature.GetByID(Self.ID())                         --~ Fixed Local Input, Not to Edit or Change
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Various Inputs         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Stamina :---------------|-~__________________________________________________|
+Leave_Stamina = 14 * 60                                              --~ Amount of Stamina to Leave Hunting {<= 15 Hours}
+-- - - - - - - - - -- ~--------------------: Capacity :--------------|-~__________________________________________________|
+Total_Capacity   = 0000                                              --~ Nunmber of Supplies × Capacity Per.1x.Supply
+Leave_Capacity   = 100                                               --~ Set it only if you are not using {CH Modules_2}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: You have to choose only one option from the above two inputs, Total_Capacity will be choosed for {CH Modules_2}.
+--Total_Capacity =  {Nunmber.of.Supplies} × {Capacity Per.1x.Supply}, Set it only if you're going to use {CH Modules_2}.
+--Leave_Capacity = Set it only if you aren't using {CH Modules_2}, Then set it as your wanted amount of capacity to leave.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Offline Training        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Names_List ={
+{Training_Axe   = '', '', '',},                                      --~ Chracters' Names of Offline Training { Axe   }
+{Training_Sword = 'Elite Hesham', '', '',},                          --~ Chracters' Names of Offline Training { Sword }
+{Training_Club  = '', '', '',},                                      --~ Chracters' Names of Offline Training { Club  }
+{Training_Pally = '', '', '',},                                      --~ Chracters' Names of Offline Training { Pally }
+{Training_Magic = '', '', '',}}                                      --~ Chracters' Names of Offline Training { Magic }
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Anti Red-Skull         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Anti_Red_Skull = true                                                --~ Perform {Anti_Red_Skull} System
+Frags_Checker  = "!frags"                                            --~ Say This Spell to Check, How Many of Your Frags ?
+-- - - - - - - - - -- ~--------------------: Procedure :-------------|-~__________________________________________________|
+Running_Away_Frags = 0                                               --~ Stop Hunting and Run Away, for 1 Minute
+Leave_Hunt_Frags   = 0                                               --~ Stop Hunting and Goto Label {Leave_Hunt}
+EXIT_Tibia_Frags   = 0                                               --~ Exit Tibia Game if you Reached this NO. of Frags
+EXIT_Directly      = true                                            --~ Exit Game Once you Have Got a Frag, {Recommended}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Every function process will be executed when its number of frags exist, else set it to ZERO.
+--NOTE: MAKE SURE THAT {YOUR NUMBER OF FRAGS} lower than THOSE ABOVE SETTINGS FRAGS, ELSE THE SCRIPT WON'T BE PERFORMED.
+--NOTE: You can also apply the {EXIT_Directly} option, Which will exit the game directly once you have got any frag.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Haster, Runner & Speller    |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Haster  = true                                                       --~ Do {Haster_Spell} if < {Monster_Count} on Hunting
+Runner  = true                                                       --~ Do {Runner_Spell} on Leave Hunting
+Speller = false                                                      --~ Do {Speller_Spell} if >= Monster Count
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+Haster_Spell  = "Utani Tempo Hur"                                    --~ Charge
+Runner_Spell  = "Utani Tempo Hur"                                    --~ Charge
+Speller_Spell = "Utito Tempo"                                        --~ Blood Rage
+Speller_Spell_Time_Delay = 10000                                     --~ 10 Seconds {Speller_Spell_Time_Delay} to wait
+-- - - - - - - - - -- ~--------------------: Spells' Manas :---------|-~__________________________________________________|
+Haster_Mana  = 100                                                   --~ 100 Amount of {Haster_Mana} Needed to Cast
+Runner_Mana  = 100                                                   --~ 100 Amount of {Runner_Mana} Needed to Cast
+Speller_Mana = 290                                                   --~ Undefined Amount of {Speller_Mana} Needed to Cast
+-- - - - - - - - - -- ~--------------------: Ambient :---------------|-~__________________________________________________|
+Monster_Range = 7                                                    --~ Range of Targetable Monsters which are in Screen
+Monster_Count = 1                                                    --~ Amount of Monsters which are Existed
+-- - - - - - - - - -- ~--------------------: Cure :------------------|-~__________________________________________________|
+Cure_In_PZ  = true                                                   --~ Cast Self.Cure Spells {If}     in PZ
+Cure_Out_PZ = false                                                  --~ Cast Self.Cure Spells {If.Not} in PZ
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| CH Stamina     |-----------------------|
+    if Label == "CH Stamina"
+        then
+        print ("Checking your Stamina ..")
+        wait (1500)
+
+        if Self.Stamina() <= (Leave_Stamina)
+            then
+            print ("No more hunt, Due to your Low Stamina")
+            wait (1500)
+
+            for _, name in ipairs(Names_List)
+                do
+
+                if Self.Name() == name.Training_Axe
+                    then
+                    print ("On way to Axe offline Training and Exit")
+                    
+                    gotoLabel("Training Axe")
+
+                    elseif Self.Name() == name.Training_Sword
+                        then
+                        print ("On way to Sword offline Training and Exit")
+                        
+                        gotoLabel("Training Sword")
+
+                        elseif Self.Name() == name.Training_Club
+                            then
+                            print ("On way to Club offline Training and Exit")
+                            
+                            gotoLabel("Training Club")
+
+                            elseif Self.Name() == name.Training_Pally
+                                then
+                                print ("On way to Pally offline Training and Exit")
+                                
+                                gotoLabel("Training Pally")
+
+                                elseif Self.Name() == name.Training_Magic
+                                    then
+                                    print ("On way to Magic offline Training and Exit")
+                                    
+                                    gotoLabel("Training Magic")
+                                end
+                            end
+
+                        else
+                            print ("Good Stamina, Restart a New Hunting Round")
+                            wait(1500)
+                            
+                            gotoLabel ("Depot")
+                        end
+------------> F ~--------------| CH Modules     |-----------------------|
+        elseif Label == "CH Modules"
+            then
+            print ("Checking_M\nOf all your modules, Please wait..")
+            wait (1500)
+
+            if Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Anti-Lure')
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leave_Hunt")
+
+                elseif Self.ItemCount (Rune1_ID) < (Leave_Rune1)
+                    or Self.ItemCount (Rune2_ID) < (Leave_Rune2)
+                    then
+                    print ("Low Runes, Going back to buy Runes")
+
+                    Targeting.Stop()
+                    Looter.Stop()
+
+                    Module.Stop ('Anti-Lure')
+                    Module.Stop ('Haster')
+                    Module.Start ('Runner')
+                    Module.Stop ('Speller')
+
+                    gotoLabel ("Leave_Hunt")
+
+                    elseif Self.ItemCount (Ammo1_ID) < (Leave_Ammo1)
+                        or Self.ItemCount (Ammo2_ID) < (Leave_Ammo2)
+                        then
+
+                        print ("Low Ammunition\nGoing back to buy Ammunition")
+
+                        Targeting.Stop()
+                        Looter.Stop()
+
+                        Module.Stop ('Anti-Lure')
+                        Module.Stop ('Haster')
+                        Module.Start ('Runner')
+                        Module.Stop ('Speller')
+
+                        gotoLabel ("Leave_Hunt")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Anti-Lure')
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leave_Hunt")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Anti-Lure')
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leave_Hunt")
+                            else
+                                print ("Sufficient Modules, Skipped Leaving")
+                                wait (1500)
+
+                                gotoLabel("Start_Hunt")
+                            end
+------------> F ~--------------| CH Modules_2   |-----------------------|
+        elseif Label == "CH Modules_2"
+            then
+            print ("Checking_M2\nOf all your modules, Please wait..")
+            wait (1500)
+
+            Walker.Stop()
+
+            if Self.Stamina() < (Leave_Stamina)
+                then
+                print ("Low Stamina, Going back to Log out")
+                wait (1500)
+
+                gotoLabel ("Way to City")
+
+                print ("On way back to the City, Going ..")
+
+                Walker.Start()
+
+                elseif Self.Cap() < (Total_Capacity * 3/8)
+                    then
+                    print ("Low Capacity, Can't resupply again\nGoing back to Leave")
+                    wait (1500)
+
+                    gotoLabel ("Way to City")
+
+                    print ("On way back to the City, Going ..")
+
+                    Walker.Start()
+
+                    elseif Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                        or Self.ItemCount (Health_ID) < (Leave_Health)
+                        and Self.Cap() > (Total_Capacity * 3/4)
+                        then
+                        print ("Low Potions, Going back to buy Potions")
+                        wait (1500)
+
+                        gotoLabel ("Way to NPC_P_2")
+
+                        print ("On way to the NPC Potions, Going ..")
+
+                        Walker.Start()
+
+                        elseif Self.ItemCount (Rune1_ID) < (Leave_Rune1)
+                            or Self.ItemCount (Rune2_ID) < (Leave_Rune2)
+                            and Self.Cap() > (Total_Capacity * 3/4)
+                            then
+                            print ("Low Runes, Going back to buy Runes")
+                            wait (1500)
+
+                            gotoLabel ("Way to NPC_R_2")
+
+                            print ("On way to the NPC Runes, Going ..")
+
+                            Walker.Start()
+
+                            elseif Self.ItemCount (Ammo1_ID) < (Leave_Ammo1)
+                                or Self.ItemCount (Ammo2_ID) < (Leave_Ammo2)
+                                and Self.Cap() > (Total_Capacity * 3/4)
+                                then
+                                print ("Low Ammunition\nGoing back to buy Ammunition")
+                                wait (1500)
+
+                                gotoLabel ("Way to NPC_A_2")
+
+                                print ("On way to the NPC Ammunition, Going ..")
+
+                                Walker.Start()
+
+                            else
+                                print ("Sufficient Modules, Skipped Refiling or Leaving")
+                                wait (1500)
+
+                                gotoLabel("Way to Hunt_2")
+
+                                print ("On way to Hunting now, Going ..")
+
+                                Walker.Start()
+                            end
+
+--_______________________________________________________________________--
+------------> F ~--------------| Checker_1      |-----------------------|
+        elseif Label == "Checker_1"
+            then
+            print ("Checker_1\nOf all your modules, Please wait..")
+            wait (1500)
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Anti-Lure')
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_1")
+
+                elseif Self.ItemCount (Rune1_ID) < (Leave_Rune1)
+                    or Self.ItemCount (Rune2_ID) < (Leave_Rune2)
+                    then
+                    print ("Low Runes, Going back to buy Runes")
+
+                    Targeting.Stop()
+                    Looter.Stop()
+
+                    Module.Stop ('Anti-Lure')
+                    Module.Stop ('Haster')
+                    Module.Start ('Runner')
+                    Module.Stop ('Speller')
+                    
+                    gotoLabel ("Leaving_1")
+
+                    elseif Self.ItemCount (Ammo1_ID) < (Leave_Ammo1)
+                        or Self.ItemCount (Ammo2_ID) < (Leave_Ammo2)
+                        then
+                        print ("Low Ammunition\nGoing back to buy Ammunition")
+
+                        Targeting.Stop()
+                        Looter.Stop()
+
+                        Module.Stop ('Anti-Lure')
+                        Module.Stop ('Haster')
+                        Module.Start ('Runner')
+                        Module.Stop ('Speller')
+
+                        gotoLabel ("Leaving_1")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Anti-Lure')
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_1")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                wait (1000)
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Anti-Lure')
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_1")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+------------> F ~--------------| Checker_2      |-----------------------|
+        elseif Label == "Checker_2"
+            then
+            print ("Checker_2\nOf all your modules, Please wait..")
+            wait (1500)
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Anti-Lure')
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_2")
+
+                elseif Self.ItemCount (Rune1_ID) < (Leave_Rune1)
+                    or Self.ItemCount (Rune2_ID) < (Leave_Rune2)
+                    then
+                    print ("Low Runes, Going back to buy Runes")
+
+                    Targeting.Stop()
+                    Looter.Stop()
+
+                    Module.Stop ('Anti-Lure')
+                    Module.Stop ('Haster')
+                    Module.Start ('Runner')
+                    Module.Stop ('Speller')
+                    
+                    gotoLabel ("Leaving_2")
+
+                    elseif Self.ItemCount (Ammo1_ID) < (Leave_Ammo1)
+                        or Self.ItemCount (Ammo2_ID) < (Leave_Ammo2)
+                        then
+                        print ("Low Ammunition\nGoing back to buy Ammunition")
+
+                        Targeting.Stop()
+                        Looter.Stop()
+
+                        Module.Stop ('Anti-Lure')
+                        Module.Stop ('Haster')
+                        Module.Start ('Runner')
+                        Module.Stop ('Speller')
+
+                        gotoLabel ("Leaving_2")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Anti-Lure')
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_2")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Anti-Lure')
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_2")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+------------> F ~--------------| Checker_3      |-----------------------|
+        elseif Label == "Checker_3"
+            then
+            print ("Checker_3\nOf all your modules, Please wait..")
+            wait (1500)
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Anti-Lure')
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_3")
+
+                elseif Self.ItemCount (Rune1_ID) < (Leave_Rune1)
+                    or Self.ItemCount (Rune2_ID) < (Leave_Rune2)
+                    then
+                    print ("Low Runes, Going back to buy Runes")
+
+                    Targeting.Stop()
+                    Looter.Stop()
+
+                    Module.Stop ('Anti-Lure')
+                    Module.Stop ('Haster')
+                    Module.Start ('Runner')
+                    Module.Stop ('Speller')
+                    
+                    gotoLabel ("Leaving_3")
+
+                    elseif Self.ItemCount (Ammo1_ID) < (Leave_Ammo1)
+                        or Self.ItemCount (Ammo2_ID) < (Leave_Ammo2)
+                        then
+                        print ("Low Ammunition\nGoing back to buy Ammunition")
+
+                        Targeting.Stop()
+                        Looter.Stop()
+
+                        Module.Stop ('Anti-Lure')
+                        Module.Stop ('Haster')
+                        Module.Start ('Runner')
+                        Module.Stop ('Speller')
+
+                        gotoLabel ("Leaving_3")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Anti-Lure')
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_3")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Anti-Lure')
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_3")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+------------> F ~--------------| Checker_4      |-----------------------|
+        elseif Label == "Checker_4"
+            then
+            print ("Checker_4\nOf all your modules, Please wait..")
+            wait (1500)
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Anti-Lure')
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_4")
+
+                elseif Self.ItemCount (Rune1_ID) < (Leave_Rune1)
+                    or Self.ItemCount (Rune2_ID) < (Leave_Rune2)
+                    then
+                    print ("Low Runes, Going back to buy Runes")
+
+                    Targeting.Stop()
+                    Looter.Stop()
+
+                    Module.Stop ('Anti-Lure')
+                    Module.Stop ('Haster')
+                    Module.Start ('Runner')
+                    Module.Stop ('Speller')
+                    
+                    gotoLabel ("Leaving_4")
+
+                    elseif Self.ItemCount (Ammo1_ID) < (Leave_Ammo1)
+                        or Self.ItemCount (Ammo2_ID) < (Leave_Ammo2)
+                        then
+                        print ("Low Ammunition\nGoing back to buy Ammunition")
+                        wait (1000)
+
+                        Targeting.Stop()
+                        Looter.Stop()
+
+                        Module.Stop ('Anti-Lure')
+                        Module.Stop ('Haster')
+                        Module.Start ('Runner')
+                        Module.Stop ('Speller')
+
+                        gotoLabel ("Leaving_4")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Anti-Lure')
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_4")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Anti-Lure')
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_4")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+------------> F ~--------------| Checker_5      |-----------------------|
+        elseif Label == "Checker_5"
+            then
+            print ("Checker_5\nOf all your modules, Please wait..")
+            wait (1500)
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Anti-Lure')
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_5")
+
+                elseif Self.ItemCount (Rune1_ID) < (Leave_Rune1)
+                    or Self.ItemCount (Rune2_ID) < (Leave_Rune2)
+                    then
+                    print ("Low Runes, Going back to buy Runes")
+
+                    Targeting.Stop()
+                    Looter.Stop()
+
+                    Module.Stop ('Anti-Lure')
+                    Module.Stop ('Haster')
+                    Module.Start ('Runner')
+                    Module.Stop ('Speller')
+                    
+                    gotoLabel ("Leaving_5")
+
+                    elseif Self.ItemCount (Ammo1_ID) < (Leave_Ammo1)
+                        or Self.ItemCount (Ammo2_ID) < (Leave_Ammo2)
+                        then
+                        print ("Low Ammunition\nGoing back to buy Ammunition")
+
+                        Targeting.Stop()
+                        Looter.Stop()
+
+                        Module.Stop ('Anti-Lure')
+                        Module.Stop ('Haster')
+                        Module.Start ('Runner')
+                        Module.Stop ('Speller')
+
+                        gotoLabel ("Leaving_5")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Anti-Lure')
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_5")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Anti-Lure')
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_5")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+
+--_______________________________________________________________________--
+------------~ P <--------------~ Leaving_X      |-----------------------|
+        elseif Label == "Leaving_1"
+            or Label == "Leaving_2"
+            or Label == "Leaving_3"
+            or Label == "Leaving_4"
+            or Label == "Leaving_5"
+            then
+            print ("Leaving_(X) Drain, Redirect path ..")
+------------> F ~--------------| Leaving_X_Func |-----------------------|
+        elseif Label == "Leaving_1_Func"
+            or Label == "Leaving_2_Func"
+            or Label == "Leaving_3_Func"
+            or Label == "Leaving_4_Func"
+            or Label == "Leaving_5_Func"
+            then
+            print ("Transfer to (Leave_Hunt) Label ..")
+            wait (1500)
+
+            gotoLabel ("Leave_Hunt")
+
+--_______________________________________________________________________--
+------------> F ~--------------| Start_Hunt     |-----------------------|
+        elseif Label == "Start_Hunt"
+            or Label == "Start_Reverse"
+            then
+            print ("Start Hunting  or  The Reverse ..")
+
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+
+            Module.Start ('Anti-Lure')
+            Module.Start ('Haster')
+            Module.Stop  ('Runner')
+            Module.Start ('Speller')
+------------> F ~--------------| Leave_Hunt     |-----------------------|
+        elseif Label == "Leave_Hunt"
+            then
+            print ("Stop Hunting, On way back to the City")
+
+            Module.Stop ('Anti-Lure')
+            wait (100)
+            Module.Stop ('Haster')
+            wait (100)
+            Module.Start ('Runner')
+            wait (100)
+            Module.Stop ('Speller')
+        end
+    end
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| A.Red-Skull |------------------------------------------------------------|
+Module.New ('Anti Red-Skull', function(Module)
+    GenericTextMessageProxy.OnReceive("", function(proxy, message)
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "not justified"))
+            then
+
+            if EXIT_Directly
+                then
+                Self.Say ("Anti { Red-Skull } System Enabled\nExiting Tibia ..")
+                
+                os.exit()
+
+            else
+                Self.Say (Frags_Checker)
+            end
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..Running_Away_Frags.." unjustified"))
+            then
+            Self.Say ("lol, Running Away ..")  
+            
+            wait (2000)
+            
+            Self.Say ("Fucking noobs, Filho Da Puta")
+            
+            wait (100)
+
+            Looter.Stop()
+            wait (100)
+            Targeting.Stop()
+            wait (100)
+
+            Module.Stop  ('Haster')
+            wait (100)
+            Module.Start ('Runner')
+            wait (100)
+            Module.Stop  ('Speller')
+            
+            wait (60000)
+
+            Looter.Start()
+            wait (100)
+            Targeting.Start()
+            wait (100)
+
+            Module.Start ('Haster')
+            wait (100)
+            Module.Stop  ('Runner')
+            wait (100)
+            Module.Start ('Speller')
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..Leave_Hunt_Frags.." unjustified"))
+            then
+            Self.Say ("Really ?, Aha oki I am Leaving Hunt")
+            
+            wait (2000)
+
+            Self.Say ("Fucking noobs, Filho Da Puta")
+            
+            wait (100)
+
+            Looter.Stop()
+            wait (100)
+            Targeting.Stop()
+            wait (100)
+
+            gotoLabel ("Leave_Hunt")
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..EXIT_Tibia_Frags.." unjustified"))
+            then
+            Self.Say ("Anti { Red-Skull } System Enabled\nExiting Tibia ..")
+            
+            wait (2000)
+
+            Self.Say ("Bye.., Son of Bitch, Kurwa Skurwysyn , Filho Da Puta")
+
+            os.exit()
+        end
+    end)
+    Module:Delay (1000)
+    end)
+-----------------------------------------------| Haster      |------------------------------------------------------------|
+Module.New ('Haster',         function(Module)
+    if Haster
+        and not Self.isInPz()
+        and not Self.isHasted()
+        and Self.CanCastSpell (Haster_Spell)
+        and (#Self.GetTargets(Monster_Range) < Monster_Count)
+        then
+        Self.Cast (Haster_Spell, Haster_Mana)
+        end
+end, false)
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Runner',         function(Module)
+    if Runner
+        and not Self.isInPz()
+        and not Self.isHasted() 
+        and Self.CanCastSpell (Runner_Spell)
+        then
+        Self.Cast (Runner_Spell, Runner_Mana)
+    end
+    end)
+-----------------------------------------------| Speller     |------------------------------------------------------------|
+Module.New ('Speller',        function(Module)
+    if Speller
+        and not Self.isInPz()
+        and Self.CanCastSpell (Speller_Spell)
+        and (#Self.GetTargets(Monster_Range) >= Monster_Count)
+        then
+        Self.Cast (Speller_Spell, Speller_Mana)
+
+        wait (Speller_Spell_Time_Delay)
+    end
+end, false)
+-----------------------------------------------| Cure        |------------------------------------------------------------|
+Module.New ('Cure',           function(Module)
+    if Cure_In_PZ
+        and Self.isInPz()
+        then
+
+        if Self.isPoisoned()
+            and Self.CanCastSpell ("Exana Pox")
+            then
+            Self.Cast ("Exana Pox", 30)
+        end
+
+        wait (1000)
+
+        if Self.isBleeding()
+            and Self.CanCastSpell ("Exana Kor")
+            then
+            Self.Cast ("Exana Kor", 30)
+        end
+
+        wait (1000)
+
+        if Self.isCursed()
+            and Self.CanCastSpell ("Exana Mort")
+            then
+            Self.Cast ("Exana Mort", 40)
+        end
+
+        wait (1000)
+
+        if Self.isBurning()
+            and Self.CanCastSpell ("Exana Flam")
+            then
+            Self.Cast ("Exana Flam", 30)
+        end
+        
+        wait (1000)
+
+        if Self.isElectrified()
+            and Self.CanCastSpell ("Exana ViS")
+            then
+            Self.Cast ("Exana Vis", 30)
+        end
+
+    elseif Cure_Out_PZ
+        and not Self.isInPz()
+        then
+        
+        if Self.isPoisoned()
+            and Self.CanCastSpell ("Exana Pox")
+            then
+            Self.Cast ("Exana Pox", 30)
+        end
+
+        wait (1000)
+
+        if Self.isBleeding()
+            and Self.CanCastSpell ("Exana Kor")
+            then
+            Self.Cast ("Exana Kor", 30)
+        end
+
+        wait (1000)
+
+        if Self.isCursed()
+            and Self.CanCastSpell ("Exana Mort")
+            then
+            Self.Cast ("Exana Mort", 40)
+        end
+
+        wait (1000)
+
+        if Self.isBurning()
+            and Self.CanCastSpell ("Exana Flam")
+            then
+            Self.Cast ("Exana Flam", 30)
+        end
+        
+        wait (1000)
+
+        if Self.isElectrified()
+            and Self.CanCastSpell ("Exana ViS")
+            then
+            Self.Cast ("Exana Vis", 30)
+        end
+    end
+    end)
+
+--[[
+--________________________________________________________________________________________________________________________|
+
+_--------------------------------------------------| Index Labels list |--------------------------------------------------|
+__________________________________________________________________________________________________________________________|
+
+Here is a list with available Labels that can be used in this LUA. :
+___________________________________________________________________|
+
+
+
+___________________
+CH Stamina
+-------------------
+Depot          <--- (Internal)
+-------------------
+CH Modules
+CH Modules_2
+
+
+___________________
+Checker_1
+Checker_2
+Checker_3
+Checker_4
+Checker_5
+-- - - - - - - - --
+Leaving_1
+Leaving_2
+Leaving_3
+Leaving_4
+Leaving_5
+-- - - - - - - - --
+Leaving_1_Func
+Leaving_2_Func
+Leaving_3_Func
+Leaving_4_Func
+Leaving_5_Func
+
+
+___________________
+Start_Hunt
+Start_Reverse
+-- - - - - - - - --
+Leave_Hunt
+
+___________________
+Way to City    <--- (Internal)
+Way to Hunt    <--- (Internal)
+Way to Hunt_2  <--- (Internal)
+___________________
+Way to NPC_P_2 <--- (Internal)
+Way to NPC_R_2 <--- (Internal)
+Way to NPC_A_2 <--- (Internal)
+
+___________________
+Training Axe   <--- (Internal)
+Training Sword <--- (Internal)
+Training Club  <--- (Internal)
+Training Pally <--- (Internal)
+Training Magic <--- (Internal)
+
+
+______________________________________________________________|
+Modification Date :
+__________________|
+
+XenoBot DataBase Scripting..
+
+Editied on:
+-----------
+Thursday, May 24, 2020 7:30 PM
+
+Version_Code: 9.3 Parallel_ADVANCED Modulation.
+
+
+______________________________________________________________|
+Personal Contacts :
+__________________|
+
+Facebook : /Hassan.El3tar
+Twitter  : /HassanEl3tar
+Instagram: /Hassan.El3tar
+Google+  : +HassanEl3tar
+Linkedin : /in/HassanEl3tar
+
+WhatsApp : +2001092072254
+
+Yahoo    : Hassan.El3tar@yahoo.com
+Gmail    : Hassan.Al3tar@Gmail.com
+OutLook  : Hassan.El3tar@OutLook.com
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+_____________________:\>
+
+© 2016-2018 Hassan El3tar (Samoxx), ALL RIGHTS RESERVED,
+            FOR PERSONAL USE ONLY, NO OTHER PERMISSIONS GRANTED.
+
+--]]
+<<<FILE_END>>>
