@@ -1,0 +1,2933 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Sorcerer.lua
+SIZE: 10304
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Vita" mana="160" vcomp="0" vsign="1" vrandom="0" vvalue="70" enabled="1"/>
+		<item spell="Exura Gran" mana="70" vcomp="0" vsign="1" vrandom="0" vvalue="97" enabled="1"/>
+	</control>
+	<control name="ItemList">
+		<item id="23373" vcomp="0" vsign="3" vrandom="0" vvalue="65" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="1"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="0"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="160"/>
+	<control name="ParaCureSpell" value="Exura Vita"/>
+	<control name="HasteCastMana" value="100"/>
+	<control name="HasteCastSpell" value="Utani Gran Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="1"/>
+	<control name="RecoveryCastEnable" value="0"/>
+	<control name="RecoveryCastType" value="0"/>
+	<control name="RecoveryCastMana" value="50"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="1"/>
+	<control name="walkOnMaroonGround" value="0"/>
+	<control name="pathThroughRangedCreatures" value="0"/>
+	<control name="walkWithMapclicks" value="0"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="0"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+		<script name="Party Enchant (MS).lua"><![CDATA[Q09ORklHID0gew0KDQogIEJVRkZfU1BFTEwgPSAiVXRvcmkgTWFzIFNpbyIsDQoNCiAgUkFESVVTID0gMw0KDQp9DQoNCg0KDQpmdW5jdGlvbiBnZXRNYW5hQ29zdChjb3VudCkNCg0KICByZXR1cm4gKCgwLjkgXiAoY291bnQgLSAxKSkgKiAxMjApICogY291bnQNCg0KZW5kDQoNCg0KDQpmdW5jdGlvbiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShSQURJVVMpDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICByZXR1cm4gdHJ1ZQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZA0KDQoNCg0KZnVuY3Rpb24gZ2V0UGxheWVyQ291bnRJblBhcnR5KFJBRElVUykNCg0KbG9jYWwgY291bnQgPSAxDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICBjb3VudCA9IGNvdW50ICsgMQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCiAgcmV0dXJuIGNvdW50DQoNCmVuZA0KDQoNCg0KTW9kdWxlLk5ldygiQlVGRjpTRVQoKSIsIGZ1bmN0aW9uKG1vZHVsZU9iamVjdCkNCg0KICBpZiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShDT05GSUcuUkFESVVTKSB0aGVuDQoNCiAgICBpZiBTZWxmLmlzSW5GaWdodCgpIGFuZCBub3QgU2VsZi5pc0J1ZmZlZCgpIHRoZW4NCg0KICAgICAgU2VsZi5DYXN0KENPTkZJRy5CVUZGX1NQRUxMLCBnZXRNYW5hQ29zdChnZXRQbGF5ZXJDb3VudEluUGFydHkoQ09ORklHLlJBRElVUykpKQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZCkNCg==]]></script>
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Sorcerer.xbst
+SIZE: 10304
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Vita" mana="160" vcomp="0" vsign="1" vrandom="0" vvalue="70" enabled="1"/>
+		<item spell="Exura Gran" mana="70" vcomp="0" vsign="1" vrandom="0" vvalue="97" enabled="1"/>
+	</control>
+	<control name="ItemList">
+		<item id="23373" vcomp="0" vsign="3" vrandom="0" vvalue="65" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="1"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="0"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="160"/>
+	<control name="ParaCureSpell" value="Exura Vita"/>
+	<control name="HasteCastMana" value="100"/>
+	<control name="HasteCastSpell" value="Utani Gran Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="1"/>
+	<control name="RecoveryCastEnable" value="0"/>
+	<control name="RecoveryCastType" value="0"/>
+	<control name="RecoveryCastMana" value="50"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="1"/>
+	<control name="walkOnMaroonGround" value="0"/>
+	<control name="pathThroughRangedCreatures" value="0"/>
+	<control name="walkWithMapclicks" value="0"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="0"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+		<script name="Party Enchant (MS).lua"><![CDATA[Q09ORklHID0gew0KDQogIEJVRkZfU1BFTEwgPSAiVXRvcmkgTWFzIFNpbyIsDQoNCiAgUkFESVVTID0gMw0KDQp9DQoNCg0KDQpmdW5jdGlvbiBnZXRNYW5hQ29zdChjb3VudCkNCg0KICByZXR1cm4gKCgwLjkgXiAoY291bnQgLSAxKSkgKiAxMjApICogY291bnQNCg0KZW5kDQoNCg0KDQpmdW5jdGlvbiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShSQURJVVMpDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICByZXR1cm4gdHJ1ZQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZA0KDQoNCg0KZnVuY3Rpb24gZ2V0UGxheWVyQ291bnRJblBhcnR5KFJBRElVUykNCg0KbG9jYWwgY291bnQgPSAxDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICBjb3VudCA9IGNvdW50ICsgMQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCiAgcmV0dXJuIGNvdW50DQoNCmVuZA0KDQoNCg0KTW9kdWxlLk5ldygiQlVGRjpTRVQoKSIsIGZ1bmN0aW9uKG1vZHVsZU9iamVjdCkNCg0KICBpZiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShDT05GSUcuUkFESVVTKSB0aGVuDQoNCiAgICBpZiBTZWxmLmlzSW5GaWdodCgpIGFuZCBub3QgU2VsZi5pc0J1ZmZlZCgpIHRoZW4NCg0KICAgICAgU2VsZi5DYXN0KENPTkZJRy5CVUZGX1NQRUxMLCBnZXRNYW5hQ29zdChnZXRQbGF5ZXJDb3VudEluUGFydHkoQ09ORklHLlJBRElVUykpKQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZCkNCg==]]></script>
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Cavebot\1- Cavebot.Start().txt
+SIZE: 78
+<<<CONTENT>>>
+Cavebot.Start()
+Start the walker, looter and targeting engines.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Cavebot\2- Cavebot.Stop().txt
+SIZE: 77
+<<<CONTENT>>>
+Cavebot.Stop()
+Stops the walker, looter and targeting engines.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Channel\1- Channel.New(name, speakcallback, closecallback).txt
+SIZE: 315
+<<<CONTENT>>>
+Channel.New(name, speakcallback, closecallback)
+Opens a new channel window with a specified name and callbacks.
+parameter name The channel name.
+parameter speakcallback The function to trigger on user input. parameter closecallback The function to trigger when the user closes the channel. returns Channel Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Channel\2- Channel.Name().txt
+SIZE: 71
+<<<CONTENT>>>
+Channel:Name()
+Returns the name of the channel object.
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Channel\3- Channel.ID().txt
+SIZE: 68
+<<<CONTENT>>>
+Channel:ID()
+Returns the id of the channel object.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Channel\4- Channel.Close().txt
+SIZE: 75
+<<<CONTENT>>>
+Channel:Close()
+Closes the channel and destroys it's object.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Channel\5- Channel.SendOrangeMessage(sender, text).txt
+SIZE: 210
+<<<CONTENT>>>
+Channel:SendOrangeMessage(sender, text)
+Displays an orange message in the channel.
+parameter sender The text to show where character's names are displayed.
+parameter text The message to display. returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Channel\6- Channel.SendYellowMessage(sender, text).txt
+SIZE: 210
+<<<CONTENT>>>
+Channel:SendYellowMessage(sender, text)
+Displays an yellow message in the channel.
+parameter sender The text to show where character's names are displayed.
+parameter text The message to display. returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Client\1- Client.HideEquipment().txt
+SIZE: 99
+<<<CONTENT>>>
+Client.HideEquipment()
+Minimizes the equipment window dialog windows must be closed.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Client\2- Client.ShowEquipment().txt
+SIZE: 99
+<<<CONTENT>>>
+Client.ShowEquipment()
+Maximizes the equipment window dialog windows must be closed.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\1- Container.New(value).txt
+SIZE: 245
+<<<CONTENT>>>
+Container.New(value)
+Creates and returns a container object using it's a name, ID, or index.
+parameter value The container ID, name or list index. (0 being the first index)
+returns Container Object
+
+Alternate Invocation:
+
+Container(value)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\10- Container.ID().txt
+SIZE: 65
+<<<CONTENT>>>
+Container:ID()
+Returns the container's item ID.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\11- Container.Name().txt
+SIZE: 63
+<<<CONTENT>>>
+Container:Name()
+Returns the container's name.
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\12- Container.ItemCount().txt
+SIZE: 94
+<<<CONTENT>>>
+Container:ItemCount()
+Returns the amount of occupied slots in the container.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\13- Container.ItemCapacity().txt
+SIZE: 95
+<<<CONTENT>>>
+Container:ItemCapacity()
+Returns the total amount of slots the container has.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\14- Container.isOpen().txt
+SIZE: 89
+<<<CONTENT>>>
+Container:isOpen()
+Returns true if the container is open, false if not.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\15- Container.isEmpty().txt
+SIZE: 91
+<<<CONTENT>>>
+Container:isEmpty()
+Returns true if the container is empty, false if not.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\16- Container.isFull().txt
+SIZE: 89
+<<<CONTENT>>>
+Container:isFull()
+Returns true if the container is full, false if not.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\17- Container.EmptySlots().txt
+SIZE: 93
+<<<CONTENT>>>
+Container:EmptySlots()
+Returns the amount of vacant slots in the container.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\18- Container.Close().txt
+SIZE: 57
+<<<CONTENT>>>
+Container:Close()
+Closes the container.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\19- Container.Minimize().txt
+SIZE: 108
+<<<CONTENT>>>
+Container:Minimize()
+Minimizes the container (it will fail if any dialog windows are open)
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\2- Container.iContainers().txt
+SIZE: 116
+<<<CONTENT>>>
+Container.iContainers()
+Returns an iteration loop trough all containers.
+returns Container Index, Container Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\20- Container.OpenChildren(items array).txt
+SIZE: 399
+<<<CONTENT>>>
+Container:OpenChildren(items array)
+Opens items based on their ID's in the container.
+parameter items The item list to open.
+returns void
+
+usage examples:
+
+Container(0):OpenChildren('green backpack')
+
+
+Container(MainBackpack):OpenChildren({'backpack', true}, {'moon backpack', true})
+
+In the last example, the second parameter is wheter you want to minimize them or not, default is false<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\21- Container.CountItemsOfID(id).txt
+SIZE: 141
+<<<CONTENT>>>
+Container:CountItemsOfID(id)
+Returns the amount of a specific item ID in the container.
+parameter id The item ID to count.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\22- Container.GetItemData(slot).txt
+SIZE: 200
+<<<CONTENT>>>
+Container:GetItemData(slot)
+Returns the item data from the specified slot in the container.
+parameter slot The container slot to get information.
+returns table containing item 'count' and item 'id'<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\23- Container.UseItem(slot, samewindow).txt
+SIZE: 260
+<<<CONTENT>>>
+Container:UseItem(slot, samewindow)
+Uses an item in a specific spot in the container.
+parameter slot The container slot to use.
+
+parameter samewindow true opens in the same window, false opens in a new window. default is false (optional)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\24- Container.UseItemWithGround(slot, x, y, z).txt
+SIZE: 330
+<<<CONTENT>>>
+Container:UseItemWithGround(slot, x, y, z)
+Uses an item in a specific spot in the container on a specific position.
+parameter slot The container slot item to use.
+
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\25- Container.UseItemWithCreature(spot, creature).txt
+SIZE: 235
+<<<CONTENT>>>
+Container:UseItemWithCreature(spot, creature)
+Uses an item in a specific spot in the container on a specific creature.
+parameter slot The container slot item to use.
+parameter creature The creature ID to use item.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\26- Container.MoveItemToEquipment(from, to, amount).txt
+SIZE: 405
+<<<CONTENT>>>
+Container:MoveItemToEquipment(from, to, amount)
+Moves an item in the container to a specific equipment slot.
+parameter from The container slot item to move.
+
+parameter to The equipment slot to move the item, can be : "head", "amulet", "backpack", "armor", "shield", "weapon", "legs", "feet", "ring", "ammo"
+
+parameter amount The amount of items to move. Default is 100. (optional)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\27- Container.MoveItemToGround(spot, x, y, z, amount).txt
+SIZE: 371
+<<<CONTENT>>>
+Container:MoveItemToGround(spot, x, y, z, amount)
+Moves an item in the container to a specific position.
+parameter slot The container slot item to throw.
+
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+parameter amount The amount of items to throw.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\28- Container.MoveItemToContainer(spotfrom, containerto, spotto, count).txt
+SIZE: 461
+<<<CONTENT>>>
+Container:MoveItemToContainer(spotfrom, containerto, spotto, count)
+Moves an item in the container to another container.
+parameter 'spotfrom' the specific slot the item is initially in
+
+parameter 'containerto': the container index you want to move the item to
+
+parameter 'spotto': the specific slot you want to move the item to in the new container
+
+parameter 'count' (optional): amount of item stack to move (default is entire stack)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\3- Container.GetFirst().txt
+SIZE: 105
+<<<CONTENT>>>
+Container.GetFirst()
+Creates a container object from the first open container.
+returns Container Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\4- Container.GetLast().txt
+SIZE: 103
+<<<CONTENT>>>
+Container.GetLast()
+Creates a container object from the last open container.
+returns Container Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\5- Container.GetAll().txt
+SIZE: 74
+<<<CONTENT>>>
+Container.GetAll()
+Returns the open containers in a table.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\6- Container.GetNextOpen(index).txt
+SIZE: 173
+<<<CONTENT>>>
+Container.GetNextOpen(index)
+Creates a container object from the next open container based on an index.
+parameter index The container base index.
+returns Container Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\7- Container.GetNext().txt
+SIZE: 144
+<<<CONTENT>>>
+Container:GetNext()
+Creates a container object from the next open container relative to the current container object.
+returns Container Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\8- Container.iItems().txt
+SIZE: 124
+<<<CONTENT>>>
+Container:iItems()
+Returns an iteration loop trough all items inside the container.
+returns Container Slot, Container Item<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Container\9- Container.Index().txt
+SIZE: 73
+<<<CONTENT>>>
+Container:Index()
+Returns the container's index number.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\1- Creature.New(value).txt
+SIZE: 220
+<<<CONTENT>>>
+Creature.New(value)
+Creates and returns a creature object using it's a name, creature ID, or index.
+parameter value The creature name, ID or index.
+
+returns Creature Object
+
+Alternate Invocation:
+
+Creature(value)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\10- Creature.ID().txt
+SIZE: 74
+<<<CONTENT>>>
+Creature:ID()
+Returns the creature object's creature ID.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\11- Creature.Index().txt
+SIZE: 80
+<<<CONTENT>>>
+Creature:Index()
+Returns the creature object's creature index.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\12- Creature.LookDirection().txt
+SIZE: 114
+<<<CONTENT>>>
+Creature:LookDirection()
+Returns the creature's look direction, directions defined in constants.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\13- Creature.Speed().txt
+SIZE: 64
+<<<CONTENT>>>
+Creature:Speed()
+Returns the creature's speed.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\14- Creature.Outfit().txt
+SIZE: 75
+<<<CONTENT>>>
+Creature:Outfit()
+Returns the creature's outfit in a table.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\15- Creature.HealthPercent().txt
+SIZE: 81
+<<<CONTENT>>>
+Creature:HealthPercent()
+Returns the creature's health percent.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\16- Creature.isSelf().txt
+SIZE: 80
+<<<CONTENT>>>
+Creature:isSelf()
+Returns true if you are the creature object.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\17- Creature.isTarget().txt
+SIZE: 89
+<<<CONTENT>>>
+Creature:isTarget()
+Returns true if the creature object is your target.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\18- Creature.isFollowed().txt
+SIZE: 95
+<<<CONTENT>>>
+Creature:isFollowed()
+Returns true if the creature object is followed by you.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\19- Creature.isPlayer().txt
+SIZE: 86
+<<<CONTENT>>>
+Creature:isPlayer()
+Returns true if the creature object is a player.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\2- Creature.iPlayers(range, sort).txt
+SIZE: 319
+<<<CONTENT>>>
+Creature.iPlayers([range, sort])
+Returns an iteration loop between all players found withing the range distance.
+parameter range The minimum range radius to include creatures, default is any range. (optional)
+
+parameter sort The function to sort iteration order. (optional)
+
+returns Creature Name, Creature Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\20- Creature.isNpc().txt
+SIZE: 80
+<<<CONTENT>>>
+Creature:isNpc()
+Returns true if the creature object is a NPC.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\21- Creature.isMonster().txt
+SIZE: 88
+<<<CONTENT>>>
+Creature:isMonster()
+Returns true if the creature object is a monster.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\22- Creature.isSummon().txt
+SIZE: 86
+<<<CONTENT>>>
+Creature:isSummon()
+Returns true if the creature object is a summon.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\23- Creature.isSelfSummon().txt
+SIZE: 95
+<<<CONTENT>>>
+Creature:isSelfSummon()
+Returns true if the creature object is a self summon.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\24- Creature.isStrangeSummon().txt
+SIZE: 101
+<<<CONTENT>>>
+Creature:isStrangeSummon()
+Returns true if the creature object is a strange summon.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\25- Creature.isMother().txt
+SIZE: 86
+<<<CONTENT>>>
+Creature:isMother()
+Returns true if the creature object is a mother.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\26- Creature.isFriendly().txt
+SIZE: 90
+<<<CONTENT>>>
+Creature:isFriendly()
+Returns true if the creature object is a friendly.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\27- Creature.isInnocent().txt
+SIZE: 88
+<<<CONTENT>>>
+Creature:isInnocent()
+Returns true if the creature object is innocent.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\28- Creature.Skull().txt
+SIZE: 216
+<<<CONTENT>>>
+Creature:Skull()
+Returns the creature's skull type.
+returns integer
+Skull types :
+
+SKULL_NONE = 0
+
+SKULL_GREEN = 2
+
+SKULL_WHITE = 3
+
+SKULL_RED = 4
+
+SKULL_ORANGE = ?
+
+SKULL_YELLOW = ?
+
+SKULL_BLACK = ?<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\29- Creature.isWhiteSkull().txt
+SIZE: 95
+<<<CONTENT>>>
+Creature:isWhiteSkull()
+Returns true if the creature object is white skulled.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\3- Creature.iMonsters(range, sort).txt
+SIZE: 320
+<<<CONTENT>>>
+Creature.iMonsters([range, sort])
+Returns an iteration loop between all monsters found within the range distance.
+parameter range The minimum range radius to include creatures, default is any range. (optional)
+
+parameter sort The function to sort iteration order. (optional)
+
+returns Creature Name, Creature Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\30- Creature.isRedSkull().txt
+SIZE: 91
+<<<CONTENT>>>
+Creature:isRedSkull()
+Returns true if the creature object is red skulled.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\31- Creature.isOrangeSkull().txt
+SIZE: 97
+<<<CONTENT>>>
+Creature:isOrangeSkull()
+Returns true if the creature object is orange skulled.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\32- Creature.isYellowSkull().txt
+SIZE: 97
+<<<CONTENT>>>
+Creature:isYellowSkull()
+Returns true if the creature object is yellow skulled.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\33- Creature.isBlackSkull().txt
+SIZE: 95
+<<<CONTENT>>>
+Creature:isBlackSkull()
+Returns true if the creature object is black skulled.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\34- Creature.PartyStatus().txt
+SIZE: 82
+<<<CONTENT>>>
+Creature:PartyStatus()
+Returns the creature's party shield type.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\35- Creature.isPartyLeader().txt
+SIZE: 99
+<<<CONTENT>>>
+Creature:isPartyLeader()
+Returns true if the creature object is the party leader.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\36- Creature.isPartyMember().txt
+SIZE: 97
+<<<CONTENT>>>
+Creature:isPartyMember()
+Returns true if the creature object is a party member.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\37- Creature.isInvitedToParty().txt
+SIZE: 106
+<<<CONTENT>>>
+Creature:isInvitedToParty()
+Returns true if the creature object is invited to the party.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\38- Creature.isInvitingToParty().txt
+SIZE: 108
+<<<CONTENT>>>
+Creature:isInvitingToParty()
+Returns true if the creature object is inviting to the party.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\39- Creature.isSharingExp().txt
+SIZE: 106
+<<<CONTENT>>>
+Creature:isSharingExp()
+Returns true if the creature object is sharing exp in the party.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\4- Creature.iNpcs(range, sort).txt
+SIZE: 313
+<<<CONTENT>>>
+Creature.iNpcs([range, sort])
+Returns an iteration loop between all NPC's found within the range distance.
+parameter range The minimum range radius to include creatures, default is any range. (optional)
+
+parameter sort The function to sort iteration order. (optional)
+
+returns Creature Name, Creature Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\40- Creature.WarIcon().txt
+SIZE: 74
+<<<CONTENT>>>
+Creature:WarIcon()
+Returns the creature's war icon type.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\41- Creature.isWarEnemy().txt
+SIZE: 91
+<<<CONTENT>>>
+Creature:isWarEnemy()
+Returns true if the creature object is a war enemy.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\42- Creature.isWarAlly().txt
+SIZE: 89
+<<<CONTENT>>>
+Creature:isWarAlly()
+Returns true if the creature object is a war ally.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\43- Creature.isInWar().txt
+SIZE: 85
+<<<CONTENT>>>
+Creature:isInWar()
+Returns true if the creature object is in a war.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\44- Creature.Position().txt
+SIZE: 230
+<<<CONTENT>>>
+Creature:Position()
+Returns the creature's position in x,y,z.
+returns table
+Example: To retrieve a creatures X, Y position and store it in variables:
+local posX = Creature:Position()["x"]
+local posY = Creature:Position()["y"]<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\45- Creature.isReachable().txt
+SIZE: 83
+<<<CONTENT>>>
+Creature:isReachable()
+Returns true if the creature is reachable.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\46- Creature.isAdjacent().txt
+SIZE: 90
+<<<CONTENT>>>
+Creature:isAdjacent()
+Returns true if the creature is right next to you.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\47- Creature.isOnScreen(multifloor).txt
+SIZE: 207
+<<<CONTENT>>>
+Creature:isOnScreen(multifloor)
+Returns true if the creature position is on your screen.
+parameter multifloor True to check all floors, false to check your character floor only. (optional)
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\48- Creature.isAlive().txt
+SIZE: 75
+<<<CONTENT>>>
+Creature:isAlive()
+Returns true if the creature is alive.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\49- Creature.isVisible().txt
+SIZE: 79
+<<<CONTENT>>>
+Creature:isVisible()
+Returns true if the creature is visible.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\5- Creature.iAllies(range, sort).txt
+SIZE: 320
+<<<CONTENT>>>
+Creature.iAllies([range, sort])
+Returns an iteration loop between all war allies found within the range distance.
+parameter range The minimum range radius to include creatures, default is any range. (optional)
+
+parameter sort The function to sort iteration order. (optional)
+
+returns Creature Name, Creature Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\50- Creature.DistanceFromSelf().txt
+SIZE: 93
+<<<CONTENT>>>
+Creature:DistanceFromSelf()
+Returns the creature's squares meters from you.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\51- Creature.Attack().txt
+SIZE: 68
+<<<CONTENT>>>
+Creature:Attack()
+Sets the creature as the target.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\52- Creature.Follow().txt
+SIZE: 69
+<<<CONTENT>>>
+Creature:Follow()
+Sets the creature to be followed.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\6- Creature.iEnemies(range, sort).txt
+SIZE: 322
+<<<CONTENT>>>
+Creature.iEnemies([range, sort])
+Returns an iteration loop between all war enemies found within the range distance.
+parameter range The minimum range radius to include creatures, default is any range. (optional)
+
+parameter sort The function to sort iteration order. (optional)
+
+returns Creature Name, Creature Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\7- Creature.iPartyMembers(range, sort).txt
+SIZE: 329
+<<<CONTENT>>>
+Creature.iPartyMembers([range, sort])
+Returns an iteration loop between all party members found within the range distance.
+parameter range The minimum range radius to include creatures, default is any range. (optional)
+
+parameter sort The function to sort iteration order. (optional)
+
+returns Creature Name, Creature Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\8- Creatureis.Valid().txt
+SIZE: 91
+<<<CONTENT>>>
+Creature:isValid()
+Returns true if the creature object is valid/possible.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Creature\9- Creature.Name().txt
+SIZE: 68
+<<<CONTENT>>>
+Creature:Name()
+Returns the creature object's name.
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\1- setBotEnabled(status).txt
+SIZE: 145
+<<<CONTENT>>>
+setBotEnabled(status)
+Enables or disables walker looter and targeting.
+parameter status True to enable engines, false to disable.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\10- registerEventListener(type, name).txt
+SIZE: 390
+<<<CONTENT>>>
+registerEventListener(type, name)
+Registers a function name to run as a special loop type in the bot.
+parameter type The type of function you want to register. It can be TIMER_TICK (registers a function that run every 200 milliseconds) or WALKER_SELECTLABEL (registers a function to run on every walker label hit).
+
+parameter name The function name you want to register.
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\2- wait(time1, time2).txt
+SIZE: 234
+<<<CONTENT>>>
+wait(time1, time2)
+Delay the script environment for a specified time.
+parameter time1 The time in milliseconds to delay.
+
+parameter time2 The second time to create a random delay between time1 and time2. (optional)
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\3- print(string, format array).txt
+SIZE: 287
+<<<CONTENT>>>
+print(string, format array)
+Used to print debug or informational messages to the client, can be used as print a formatted string.
+parameter string The text to display or the pattern to be formatted.
+
+parameter format The parts to format the string pattern. (optional)
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\4- loadsettings(filename, panel).txt
+SIZE: 29
+<<<CONTENT>>>
+loadsettings(filename, panel)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\5- alert().txt
+SIZE: 7
+<<<CONTENT>>>
+alert()<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\6- screenshot(filename).txt
+SIZE: 20
+<<<CONTENT>>>
+screenshot(filename)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\7- isPositionAdjacent(position, destination).txt
+SIZE: 239
+<<<CONTENT>>>
+isPositionAdjacent(position, destination)
+Returns true if the destination is adjacent to your position.
+parameter position The initial position table.
+
+parameter destination The destination position table to compare.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\8- getDistanceBetween(position, destination).txt
+SIZE: 259
+<<<CONTENT>>>
+getDistanceBetween(position, destination)
+Returns the maximum distance either x or y from your position to the destination.
+parameter position The initial position table.
+
+parameter destination The destination position table to compare.
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Global\9- getPositionFromDirection(position, direction, length).txt
+SIZE: 300
+<<<CONTENT>>>
+getPositionFromDirection(position, direction, length)
+Returns the position coordinates from the direction and range.
+parameter position The initial position table.
+
+parameter direction The direction to search for.
+
+parameter length The range distance from the initial position.
+
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\HUD\1- HUD.New(x, y, value, r, g, b).txt
+SIZE: 569
+<<<CONTENT>>>
+HUD.New(x, y, value, r, g, b)
+Draws a Head-Up Display with the specified text/item.
+parameter x Coordinate of the game window on the x-axis.
+
+parameter y Coordinate of the game window on the y-axis.
+
+parameter value The text or item ID to draw on the screen.
+
+parameter r The intensity of the color red (0-255) or the item size if drawing an item.
+
+parameter g The intensity of the color green (0-255) or the item count if drawing an item.
+
+parameter b The intensity of the color blue (0-255), do not enter this if drawing an item.
+
+returns Display Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\HUD\2- HUD.SetPosition(x, y).txt
+SIZE: 201
+<<<CONTENT>>>
+HUD:SetPosition(x, y)
+Adjust an existing display's coordinates.
+parameter x Coordinate of the game window on the x-axis.
+
+parameter y Coordinate of the game window on the y-axis.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\HUD\3- HUD.SetText(text).txt
+SIZE: 118
+<<<CONTENT>>>
+HUD:SetText(text)
+Adjust an existing display's text.
+parameter text The text to draw on the screen.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\HUD\4- HUD.SetTextColor(r, g, b).txt
+SIZE: 246
+<<<CONTENT>>>
+HUD:SetTextColor(r, g, b)
+Adjust an existing display's text.
+parameter r The intensity of the color red (0-255).
+
+parameter g The intensity of the color green (0-255).
+
+parameter b The intensity of the color blue (0-255).
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\HUD\5- HUD.SetItemID(id).txt
+SIZE: 122
+<<<CONTENT>>>
+HUD:SetItemID(id)
+Adjust an existing display's item id.
+parameter id The item ID to draw on the screen.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\HUD\6- HUD.SetItemSize(size).txt
+SIZE: 132
+<<<CONTENT>>>
+HUD:SetItemSize(size)
+Adjust an existing display's item size.
+parameter size The item size to draw on the screen.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\HUD\7- HUD.SetItemCount(count).txt
+SIZE: 145
+<<<CONTENT>>>
+HUD:SetItemCount(count)
+Adjust an existing display's item badge count.
+parameter count The item counter to draw on the screen.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\1- Item.GetName(id).txt
+SIZE: 119
+<<<CONTENT>>>
+Item.GetName(id)
+Returns the item's name by providing its ID.
+parameter id The item ID to search for.
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\10- Item.GetItemIDFromDualInput(input).txt
+SIZE: 150
+<<<CONTENT>>>
+Item.GetItemIDFromDualInput(input)
+Returns the ID of the string or number item input.
+parameter input The item name or ID to check.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\11- Item.GetItemNameFromDualInput(input).txt
+SIZE: 154
+<<<CONTENT>>>
+Item.GetItemNameFromDualInput(input)
+Returns the name of the string or number item input.
+parameter input The item name or ID to check. 
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\12- Item.MakeDualInputTableIntoIDTable(input).txt
+SIZE: 162
+<<<CONTENT>>>
+Item.MakeDualInputTableIntoIDTable(input)
+Returns a table with items ID of the selected input type.
+parameter input The item name or ID to check.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\2- Item.GetID(name).txt
+SIZE: 122
+<<<CONTENT>>>
+Item.GetID(name)
+Returns the item ID by providing its name.
+parameter name The item name to search for.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\3- Item.isContainer(item).txt
+SIZE: 141
+<<<CONTENT>>>
+Item.isContainer(item)
+Returns true if the item is a container, false if not.
+parameter item The item name or ID to check.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\4- Item.GetWeight(id).txt
+SIZE: 149
+<<<CONTENT>>>
+Item.GetWeight(id)
+
+Returns the item's weight by providing its ID.
+
+parameter id The item ID to search for.
+
+returns integer (ceiling to floor)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\5- Item.isCorpse(item).txt
+SIZE: 135
+<<<CONTENT>>>
+Item.isCorpse(item)
+Returns true if the item is a corpse, false if not.
+parameter item The item name or ID to check.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\6- Item.isStackable(item).txt
+SIZE: 139
+<<<CONTENT>>>
+Item.isStackable(item)
+Returns true if the item is stackable, false if not.
+parameter item The item name or ID to check.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\7- Item.isUseWithable(item).txt
+SIZE: 153
+<<<CONTENT>>>
+Item.isUseWithable(item)
+Returns true if the item is able to be used with another object.
+parameter item The item name or ID to check.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\8- Item.isFood(item).txt
+SIZE: 132
+<<<CONTENT>>>
+Item.isFood(item)
+Returns true if the item is edible, false if not.
+parameter item The item name or ID to check. 
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Item\9- Item.GetRingActiveID(id).txt
+SIZE: 143
+<<<CONTENT>>>
+Item.GetRingActiveID(id)
+Returns the corresponding active id of the unequipped ring item.
+parameter id The item ID to check.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Looter\1- Looter.Start().txt
+SIZE: 14
+<<<CONTENT>>>
+Looter.Start()<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Looter\2- Looter.Stop().txt
+SIZE: 13
+<<<CONTENT>>>
+Looter.Stop()<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Map\1- Map.GetTopMoveItem(x, y, z).txt
+SIZE: 443
+<<<CONTENT>>>
+Map.GetTopMoveItem(x, y, z)
+Returns the item data of the top moveable item located at a specific position.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns table containing 'id' and 'name'
+
+Usage example:
+
+while Map.GetTopMoveItem(x, y, z).id ~= LeverID do
+
+        Map.MoveItem(x, z, Self.Position().x, Self.Position().z)
+
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Map\2- Map.GetTopUseItem(x, y, z).txt
+SIZE: 267
+<<<CONTENT>>>
+Map.GetTopUseItem(x, y, z)
+Returns the item data of the top useable item located at a specific position.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Map\3- Map.GetTopTargetObject(x, y, z).txt
+SIZE: 273
+<<<CONTENT>>>
+Map.GetTopTargetObject(x, y, z)
+Returns the item data of the top target object located at a specific position.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Map\4- Map.IsTileWalkable(x, y, z).txt
+SIZE: 268
+<<<CONTENT>>>
+Map.IsTileWalkable(x, y, z)
+Returns true if the tile at the certain position is walkable, false if not.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Map\5- Map.PickupItem(x, y, z, containerto, slot, amount).txt
+SIZE: 538
+<<<CONTENT>>>
+Map.PickupItem(x, y, z, containerto, slot, amount)
+Picks up an item from a specific position of the map to a certain container.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+parameter container The container index you want to move the item to.
+
+parameter slot The specific slot you want to move the item to in the container.
+
+parameter amount The amount of item stack to move, default is entire stack. (optional)
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Map\6- Map.MoveItem(xfrom, yfrom, xto, yto, amount).txt
+SIZE: 456
+<<<CONTENT>>>
+Map.MoveItem(xfrom, yfrom, xto, yto, amount)
+Moves an item from a specific position of the map to another position.
+parameter xfrom The X coordinate of the source position.
+
+parameter yfrom The Y coordinate of the source position.
+
+parameter xto The X coordinate of the destiny position.
+
+parameter yto The Y coordinate of the destiny position.
+
+parameter amount The amount of items to move, default is entire stack. (optional)
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Module\1- Module.New(name, function, start).txt
+SIZE: 368
+<<<CONTENT>>>
+Module.New(name, function, start)
+Registers the specified function to loop as a module.
+parameter name The module name.
+
+parameter function The module function to run.
+
+parameter start True if you want to run this module after it's created, false if not, default is true. (optional)
+
+returns Module Object
+
+Alternate Invocation: Module(name, function, start)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Module\2- Module.Execute(name, function, start).txt
+SIZE: 297
+<<<CONTENT>>>
+Module:Execute(name, function, start)
+Manually triggers the module function.
+parameter name The module name.
+
+parameter function The module function to run.
+
+parameter start True if you want to run this module after it's created, false if not, default is true. (optional)
+
+returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Module\3- Module.Name().txt
+SIZE: 85
+<<<CONTENT>>>
+Module:Name()
+Returns the name that the module was registered under.
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Module\4- Module.IsActive().txt
+SIZE: 100
+<<<CONTENT>>>
+Module:IsActive()
+Returns whether or not the module function is currently running.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Module\5- Module.Start().txt
+SIZE: 125
+<<<CONTENT>>>
+Module:Start(name)
+Sets the module to active to start executing the function.
+parameter name The module name.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Module\6- Module.Delay(time).txt
+SIZE: 144
+<<<CONTENT>>>
+Module:Delay(time)
+Pauses the module for a specific amount of time.
+parameter time The time in milliseconds to delay the module.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Module\7- Module.Stop().txt
+SIZE: 58
+<<<CONTENT>>>
+Module:Stop()
+Stops the module permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\1- Local Speech Proxy\1- LocalSpeechProxy.New(key).txt
+SIZE: 246
+<<<CONTENT>>>
+LocalSpeechProxy.New(key)
+Registers the local speech proxy callback.
+parameter key The speech type key.
+returns Local Speech Object {proxy object, message type, sender name, sender level, text}
+
+Alternate Invocation:
+
+LocalSpeechProxy(key)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\1- Local Speech Proxy\2- LocalSpeechProxy.OnReceive(callback).txt
+SIZE: 153
+<<<CONTENT>>>
+LocalSpeechProxy:OnReceive(callback)
+Registers the specified function.
+parameter callback The callback function to run on the proxy loop.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\1- Local Speech Proxy\3- LocalSpeechProxy.Execute(key, callback).txt
+SIZE: 204
+<<<CONTENT>>>
+LocalSpeechProxy:Execute(key, callback)
+Registers the local speech proxy callback.
+parameter key The speech type key.
+parameter callback The callback function to run on the proxy loop. returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\1- Local Speech Proxy\4- LocalSpeechProxy.Key().txt
+SIZE: 106
+<<<CONTENT>>>
+LocalSpeechProxy:Key()
+Returns the key that the local speech proxy was registered under.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\1- Local Speech Proxy\5- LocalSpeechProxy.Close().txt
+SIZE: 81
+<<<CONTENT>>>
+LocalSpeechProxy:Close()
+Stops the local speech proxy permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\2- Error Message Proxy\1- ErrorMessageProxy.New(key).txt
+SIZE: 210
+<<<CONTENT>>>
+ErrorMessageProxy.New(key)
+Registers the error message proxy callback.
+parameter key The speech type key.
+
+returns Error Message Object {proxy object, text}
+
+Alternate Invocation:
+
+ErrorSpeechProxy(key)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\2- Error Message Proxy\2- ErrorMessageProxy.OnReceive(callback).txt
+SIZE: 154
+<<<CONTENT>>>
+ErrorMessageProxy:OnReceive(callback)
+Registers the specified function.
+parameter callback The callback function to run on the proxy loop.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\2- Error Message Proxy\3- ErrorMessageProxy.Execute(key, callback).txt
+SIZE: 208
+<<<CONTENT>>>
+ErrorMessageProxy:Execute(key, callback)
+Registers the error message proxy callback.
+parameter key The speech type key. parameter callback The callback function to run on the proxy loop.
+
+returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\2- Error Message Proxy\4- ErrorMessageProxy.Key().txt
+SIZE: 108
+<<<CONTENT>>>
+ErrorMessageProxy:Key()
+Returns the key that the error message proxy was registered under.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\2- Error Message Proxy\5- ErrorMessageProxy.Close().txt
+SIZE: 83
+<<<CONTENT>>>
+ErrorMessageProxy:Close()
+Stops the error message proxy permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\3- Loot Message Proxy\1- LootMessageProxy.New(key).txt
+SIZE: 206
+<<<CONTENT>>>
+LootMessageProxy.New(key)
+Registers the loot message proxy callback.
+parameter key The speech type key.
+
+returns Loot Message Object {proxy object, text}
+
+Alternate Invocation:
+
+LootSpeechProxy(key)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\3- Loot Message Proxy\2- LootMessageProxy.OnReceive(callback).txt
+SIZE: 153
+<<<CONTENT>>>
+LootMessageProxy:OnReceive(callback)
+Registers the specified function.
+parameter callback The callback function to run on the proxy loop.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\3- Loot Message Proxy\3- LootMessageProxy.Execute(key, callback).txt
+SIZE: 209
+<<<CONTENT>>>
+LootMessageProxy:Execute(key, callback)
+Registers the loot message proxy callback.
+parameter key The speech type key.
+
+parameter callback The callback function to run on the proxy loop.
+
+returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\3- Loot Message Proxy\4- LootMessageProxy.Key().txt
+SIZE: 106
+<<<CONTENT>>>
+LootMessageProxy:Key()
+Returns the key that the loot message proxy was registered under.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\3- Loot Message Proxy\5- LootMessageProxy.Close().txt
+SIZE: 81
+<<<CONTENT>>>
+LootMessageProxy:Close()
+Stops the loot message proxy permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\4- Look Message Proxy\1- LootMessageProxy.Close().txt
+SIZE: 206
+<<<CONTENT>>>
+LookMessageProxy.New(key)
+Registers the look message proxy callback.
+parameter key The speech type key.
+
+returns Look Message Object {proxy object, text}
+
+Alternate Invocation:
+
+LookSpeechProxy(key)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\4- Look Message Proxy\2- LookMessageProxy.OnReceive(callback).txt
+SIZE: 153
+<<<CONTENT>>>
+LookMessageProxy:OnReceive(callback)
+Registers the specified function.
+parameter callback The callback function to run on the proxy loop.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\4- Look Message Proxy\3- LookMessageProxy.Execute(key, callback).txt
+SIZE: 209
+<<<CONTENT>>>
+LookMessageProxy:Execute(key, callback)
+Registers the look message proxy callback.
+parameter key The speech type key.
+
+parameter callback The callback function to run on the proxy loop.
+
+returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\4- Look Message Proxy\4- LookMessageProxy.Key().txt
+SIZE: 106
+<<<CONTENT>>>
+LookMessageProxy:Key()
+Returns the key that the look message proxy was registered under.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\4- Look Message Proxy\5- LookMessageProxy.Close().txt
+SIZE: 81
+<<<CONTENT>>>
+LookMessageProxy:Close()
+Stops the look message proxy permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\5- Battle Message Proxy\1- BattleMessageProxy.New(key).txt
+SIZE: 214
+<<<CONTENT>>>
+BattleMessageProxy.New(key)
+Registers the battle message proxy callback.
+parameter key The speech type key.
+
+returns Battle Message Object {proxy object, text}
+
+Alternate Invocation:
+
+BattleSpeechProxy(key)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\5- Battle Message Proxy\2- BattleMessageProxy.OnReceive(callback).txt
+SIZE: 155
+<<<CONTENT>>>
+BattleMessageProxy:OnReceive(callback)
+Registers the specified function.
+parameter callback The callback function to run on the proxy loop.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\5- Battle Message Proxy\3- BattleMessageProxy.Execute(key, callback).txt
+SIZE: 213
+<<<CONTENT>>>
+BattleMessageProxy:Execute(key, callback)
+Registers the battle message proxy callback.
+parameter key The speech type key.
+
+parameter callback The callback function to run on the proxy loop.
+
+returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\5- Battle Message Proxy\4- BattleMessageProxy.Key().txt
+SIZE: 110
+<<<CONTENT>>>
+BattleMessageProxy:Key()
+Returns the key that the battle message proxy was registered under.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\5- Battle Message Proxy\5- BattleMessageProxy.Close().txt
+SIZE: 85
+<<<CONTENT>>>
+BattleMessageProxy:Close()
+Stops the battle message proxy permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\6- Effect Message Proxy\1- EffectMessageProxy.New(key).txt
+SIZE: 250
+<<<CONTENT>>>
+EffectMessageProxy.New(key)
+Registers the battle message proxy callback.
+parameter key The speech type key.
+
+returns Effect Message Object {proxy object, text, position x, position y, position z}
+
+Alternate Invocation:
+
+EffectSpeechProxy(key)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\6- Effect Message Proxy\2- EffectMessageProxy.OnReceive(callback).txt
+SIZE: 155
+<<<CONTENT>>>
+EffectMessageProxy:OnReceive(callback)
+Registers the specified function.
+parameter callback The callback function to run on the proxy loop.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\6- Effect Message Proxy\3- EffectMessageProxy.Execute(key, callback).txt
+SIZE: 213
+<<<CONTENT>>>
+EffectMessageProxy:Execute(key, callback)
+Registers the effect message proxy callback.
+parameter key The speech type key.
+
+parameter callback The callback function to run on the proxy loop.
+
+returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\6- Effect Message Proxy\4- EffectMessageProxy.Key().txt
+SIZE: 110
+<<<CONTENT>>>
+EffectMessageProxy:Key()
+Returns the key that the effect message proxy was registered under.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\6- Effect Message Proxy\5- EffectMessageProxy.Close().txt
+SIZE: 85
+<<<CONTENT>>>
+EffectMessageProxy:Close()
+Stops the effect message proxy permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Proxy\7- Generic_Text_Message_Proxy\All.txt
+SIZE: 450
+<<<CONTENT>>>
+GenericTextMessageProxy Class
+
+The following functions belong to the generic text message proxy class:
+
+EffectMessageProxy.New(key)
+
+EffectMessageProxy:OnReceive(callback)
+
+EffectMessageProxy:Execute(key, callback)
+
+EffectMessageProxy:Key()
+
+EffectMessageProxy:Close()
+
+Example:
+
+function messageProxyCallback(proxy, message)     print(message) end
+
+GenericTextMessageProxy.OnReceive("GenericTextMessageProxy", messageProxyCallback)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\1- Self.Name().txt
+SIZE: 64
+<<<CONTENT>>>
+Self.Name()
+Returns the name of your character.
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\10- Self.Outfit().txt
+SIZE: 176
+<<<CONTENT>>>
+Self.Outfit()
+Returns the outfit information of your character. You can access its properties by appending .mount, .id, .addons, .head, .body, .legs, and .feet.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\11- Self.Speed().txt
+SIZE: 67
+<<<CONTENT>>>
+Self.Speed()
+Returns the speed of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\12- Self.Skull().txt
+SIZE: 75
+<<<CONTENT>>>
+Self.Skull()
+Returns the skull type ID of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\13- Self.PartyStatus().txt
+SIZE: 88
+<<<CONTENT>>>
+Self.PartyStatus()
+Returns the party status type ID of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\14- Self.PvPIcon().txt
+SIZE: 80
+<<<CONTENT>>>
+Self.PvPIcon()
+Returns the PvP icon type ID of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\15- Self.WarIcon().txt
+SIZE: 80
+<<<CONTENT>>>
+Self.WarIcon()
+Returns the war icon type ID of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\16- Self.Level().txt
+SIZE: 67
+<<<CONTENT>>>
+Self.Level()
+Returns the level of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\17- Self.Cap().txt
+SIZE: 78
+<<<CONTENT>>>
+Self.Cap()
+Returns the remaining capacity of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\18- Self.Stamina().txt
+SIZE: 92
+<<<CONTENT>>>
+Self.Stamina()
+Returns the remaining stamina in minutes of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\19- Self.Soul().txt
+SIZE: 82
+<<<CONTENT>>>
+Self.Soul()
+Returns the remaining soul points of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\2- Self.ID().txt
+SIZE: 70
+<<<CONTENT>>>
+Self.ID()
+Returns the creature ID of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\20- Self.Experience().txt
+SIZE: 100
+<<<CONTENT>>>
+Self.Experience()
+Returns the total amount of experience points of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\21- Self.TargetID().txt
+SIZE: 101
+<<<CONTENT>>>
+Self.TargetID()
+Returns the creature ID that your character is currently attacking.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\22- Self.FollowID().txt
+SIZE: 101
+<<<CONTENT>>>
+Self.FollowID()
+Returns the creature ID that your character is currently following.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\23- Self.MeetsSpellRequirements(spell).txt
+SIZE: 172
+<<<CONTENT>>>
+Self.MeetsSpellRequirements(spell)
+Returns true if you meet the spell requirements to cast it, false if not.
+parameter spell The spell you want to check.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\24- Self.CanCastSpell(spell).txt
+SIZE: 146
+<<<CONTENT>>>
+Self.CanCastSpell(spell)
+Returns true if you are able to cast spell, false if not.
+parameter spell The spell you want to check.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\25- Self.Flasks().txt
+SIZE: 76
+<<<CONTENT>>>
+Self.Flasks()
+Returns the amount of empty flasks you have.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\26- Self.Money().txt
+SIZE: 67
+<<<CONTENT>>>
+Self.Money()
+Returns the amount of gold you have.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\3- Self.Health().txt
+SIZE: 91
+<<<CONTENT>>>
+Self.Health()
+Returns the current amount of hit points of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\4- Self.MaxHealth().txt
+SIZE: 94
+<<<CONTENT>>>
+Self.MaxHealth()
+Returns the maximum amount of hit points of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\5- Self.Mana().txt
+SIZE: 90
+<<<CONTENT>>>
+Self.Mana()
+Returns the current amount of mana points of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\6- Self.MaxMana().txt
+SIZE: 93
+<<<CONTENT>>>
+Self.MaxMana()
+Returns the maximum amount of mana points of your character.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\7- Self.Position().txt
+SIZE: 151
+<<<CONTENT>>>
+Self.Position()
+Returns your character's position coordinates. You can access it's positions by appending the .x, .y and .z properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\8- Self.LookDirection().txt
+SIZE: 139
+<<<CONTENT>>>
+Self.LookDirection()
+Returns your direction as either DIRECTION_NORTH, DIRECTION_EAST, DIRECTION_SOUTH or DIRECTION_WEST.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\1- Main Character Information\9- Self.LookPos(range).txt
+SIZE: 147
+<<<CONTENT>>>
+Self.LookPos(range)
+Returns the tile position from your character's look direction.
+parameter range Distance of the tile position.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\1- Self.isHasted().txt
+SIZE: 82
+<<<CONTENT>>>
+Self.isHasted()
+Returns true if you are hasted, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\10- Self.isDrowning().txt
+SIZE: 86
+<<<CONTENT>>>
+Self.isDrowning()
+Returns true if you are drowning, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\11- Self.isDazzled().txt
+SIZE: 84
+<<<CONTENT>>>
+Self.isDazzled()
+Returns true if you are dazzled, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\12- Self.isBleeding().txt
+SIZE: 86
+<<<CONTENT>>>
+Self.isBleeding()
+Returns true if you are bleeding, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\13- Self.isInFight().txt
+SIZE: 95
+<<<CONTENT>>>
+Self.isInFight()
+Returns true if you are with battle status, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\14- Self.isPzLocked().txt
+SIZE: 111
+<<<CONTENT>>>
+Self.isPzLocked()
+Returns true if you are with protection zone block status, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\15- Self.isInPz().txt
+SIZE: 98
+<<<CONTENT>>>
+Self.isInPz()
+Returns true if you are inside a protection zone, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\16- Self.isBuffed().txt
+SIZE: 88
+<<<CONTENT>>>
+Self.isBuffed()
+Returns true if you are strenghtened, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\2- Self.isManaShielded().txt
+SIZE: 106
+<<<CONTENT>>>
+Self.isManaShielded()
+Returns true if you are covered with mana shield, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\3- Self.isParalyzed().txt
+SIZE: 88
+<<<CONTENT>>>
+Self.isParalyzed()
+Returns true if you are paralyzed, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\4- Self.isPoisoned().txt
+SIZE: 86
+<<<CONTENT>>>
+Self.isPoisoned()
+Returns true if you are poisoned, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\5- Self.isBurning().txt
+SIZE: 84
+<<<CONTENT>>>
+Self.isBurning()
+Returns true if you are burning, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\6- Self.isElectrified().txt
+SIZE: 92
+<<<CONTENT>>>
+Self.isElectrified()
+Returns true if you are electrified, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\7- Self.isCursed().txt
+SIZE: 82
+<<<CONTENT>>>
+Self.isCursed()
+Returns true if you are cursed, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\8- Self.isFreezing().txt
+SIZE: 86
+<<<CONTENT>>>
+Self.isFreezing()
+Returns true if you are freezing, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\2- Status Conditions\9- Self.isDrunk().txt
+SIZE: 80
+<<<CONTENT>>>
+Self.isDrunk()
+Returns true if you are drunk, false otherwise.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\1- Self.Head().txt
+SIZE: 162
+<<<CONTENT>>>
+Self.Head()
+Returns the data structure of the item in your helmet slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\10- Self.Ammo().txt
+SIZE: 165
+<<<CONTENT>>>
+Self.Ammo()
+Returns the data structure of the item in your ammunition slot. You can access it's id or count by appending the .id or .countproperties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\2- Self.Armor().txt
+SIZE: 162
+<<<CONTENT>>>
+Self.Armor()
+Returns the data structure of the item in your armor slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\3- Self.Legs().txt
+SIZE: 160
+<<<CONTENT>>>
+Self.Legs()
+Returns the data structure of the item in your legs slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\4- Self.Feet().txt
+SIZE: 161
+<<<CONTENT>>>
+Self.Feet()
+Returns the data structure of the item in your boots slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\5- Self.Amulet().txt
+SIZE: 164
+<<<CONTENT>>>
+Self.Amulet()
+Returns the data structure of the item in your amulet slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\6- Self.Weapon().txt
+SIZE: 164
+<<<CONTENT>>>
+Self.Weapon()
+Returns the data structure of the item in your weapon slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\7- Self.Ring().txt
+SIZE: 160
+<<<CONTENT>>>
+Self.Ring()
+Returns the data structure of the item in your ring slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\8- Self.Backpack().txt
+SIZE: 168
+<<<CONTENT>>>
+Self.Backpack()
+Returns the data structure of the item in your backpack slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\3- Equipment Information\9- Self.Shield().txt
+SIZE: 164
+<<<CONTENT>>>
+Self.Shield()
+Returns the data structure of the item in your shield slot. You can access it's id or count by appending the .id or .count properties.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\1- Self.BrowseField(x, y, z).txt
+SIZE: 240
+<<<CONTENT>>>
+Self.BrowseField(x, y, z)
+Opens the browse field for the coordinates given.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\10- Self.DropItems(x, y, z, items array).txt
+SIZE: 301
+<<<CONTENT>>>
+Self.DropItems(x, y, z, items array)
+Throw all amount of items on the array on the ground.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+parameter items The items array to be thrown.
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\11- Self.Equip(item, slot, amount).txt
+SIZE: 256
+<<<CONTENT>>>
+Self.Equip(item, slot, amount)
+Equip the item on the equipment slot.
+parameter item The item to be equipped.
+
+parameter slot The equipment slot to equip item.
+
+parameter amount The amount of items to equip, default is 1. (optional)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\12- Self.GetCreatureKills(creature).txt
+SIZE: 201
+<<<CONTENT>>>
+Self.GetCreatureKills(creature)
+Returns the amount of killed creatures so far.
+parameter creature The creature name to count, if not set it'll return all creatures killed. (optional)
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\13- Self.GetSpectators(multifloor).txt
+SIZE: 242
+<<<CONTENT>>>
+Self.GetSpectators(multifloor)
+Returns a list of all valid creatures on the screen range.
+parameter multifloor True to consider creatures from other floors, false or nothing to consider creatures on the same floor. (optional)
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\14- Self.GetSpellCooldown(spell).txt
+SIZE: 166
+<<<CONTENT>>>
+Self.GetSpellCooldown(spell)
+Returns true if the cool down for the specific spell is 0, false if not.
+parameter spell The spell to check cool down.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\15- Self.GetTargets(distance).txt
+SIZE: 173
+<<<CONTENT>>>
+Self.GetTargets(distance)
+Returns a list of all valid monsters found on the distance range.
+parameter distance The minimum distance range to count monsters.
+returns table<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\16- Self.isAreaPvPSafe(radius, multifloor, ignoreparty, creatures array).txt
+SIZE: 568
+<<<CONTENT>>>
+Self.isAreaPvPSafe(radius, multifloor, ignoreparty, creatures array)
+Returns true if the radius area is safe from other players, false if not.
+parameter radius The the limit distance to consider creatures.
+
+parameter multifloor True if you want to consider creatures from all floors, false to consider creatures on the same floor. (optional)
+
+parameter ignoreparty True if you want to ignore creatures that are your party friends. (optional)
+
+parameter creatures List of creatures to consider, nothing will consider any creatures. (optional)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\17- Self.ItemCount(item, container, equipment).txt
+SIZE: 330
+<<<CONTENT>>>
+Self.ItemCount(item, container, equipment)
+Returns the amount of items you have.
+parameter item The item name or ID you want to count.
+
+parameter container The specific container to count items. (optional)
+
+parameter equipment True if you want to count equipment items, false or nothing if not. (optional)
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\18- Self.OpenDepot().txt
+SIZE: 75
+<<<CONTENT>>>
+Self.OpenDepot()
+Opens your locker inside depot.
+returns Container Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\19- Self.OpenMainBackpack(minimize).txt
+SIZE: 213
+<<<CONTENT>>>
+Self.OpenMainBackpack(minimize)
+Opens your main backpack and minimize it if you want.
+parameter minimize True to minimize it after opening, false or nothing to let it opened. (optional)
+returns Container Object<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\2- Self.Cast(spell, mana).txt
+SIZE: 175
+<<<CONTENT>>>
+Self.Cast(spell, mana)
+Casts a spell.
+parameter spell The spell to be casted.
+
+parameter mana The amount of mana points needed to cast spell. (optional)
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\20- Self.PrivateMessage(player, message).txt
+SIZE: 186
+<<<CONTENT>>>
+Self.PrivateMessage(player, message)
+Sends a private message to a player.
+parameter player The player name to send message.
+
+parameter message The message to send.
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\21- Self.ResetCreatureKills(creature).txt
+SIZE: 196
+<<<CONTENT>>>
+Self.ResetCreatureKills(creature)
+Resets the amount of killed creatures.
+parameter creature The specific creature name to count, nothing will count all killed creatures. (optional)
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\22- Self.Say(msg, wpm, range).txt
+SIZE: 347
+<<<CONTENT>>>
+Self.Say(msg, wpm, range)
+Sends a say message to the current channel.
+parameter msg The messages you want to talk in a table.
+
+parameter wpm Words per minute you want to talk.
+
+parameter range The randomization for the words per minute value, default is 7, which means the wpm varies between -7 and 7, if wpm is 0. (optional)
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\23- Self.SayToNpc(msg, wpm, range).txt
+SIZE: 344
+<<<CONTENT>>>
+Self.SayToNpc(msg, wpm, range)
+Sends a message to the NPC channel.
+parameter msg The messages you want to talk in a table.
+
+parameter wpm Words per minute you want to talk.
+
+parameter range The randomization for the words per minute value, default is 7, which means the wpm varies between -7 and 7, if wpm is 0. (optional)
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\24- Self.ShopBuyItem(item, amount).txt
+SIZE: 203
+<<<CONTENT>>>
+Self.ShopBuyItem(item, amount)
+Buy the amount of items you want.
+parameter item The item name or ID you want to buy.
+
+parameter amount The amount of items you want to buy.
+
+returns integer, integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\25- Self.ShopBuyItemsUpTo(item, amount).txt
+SIZE: 245
+<<<CONTENT>>>
+Self.ShopBuyItemsUpTo(item, amount)
+Buy the amount of items you need to fill up the current amount.
+parameter item The item name or ID you want to buy.
+
+parameter amount The amount of items you want to fill up to.
+
+returns integer, integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\26- Self.ShopGetItemPurchasePrice(item).txt
+SIZE: 187
+<<<CONTENT>>>
+Self.ShopGetItemPurchasePrice(item)
+Returns the price that the item can be bought on the NPC trade window.
+parameter item The item name or ID you want to get the price.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\27- Self.ShopGetItemSaleCount(item).txt
+SIZE: 182
+<<<CONTENT>>>
+Self.ShopGetItemSaleCount(item)
+Returns the value that the item can be sold on the NPC trade window.
+parameter item The item name or ID you want to get the value. 
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\28- Self.ShopSellAllItems(item).txt
+SIZE: 147
+<<<CONTENT>>>
+Self.ShopSellAllItems(item)
+Sell all amount of items you have.
+parameter item The item name or ID you want to sell out.
+returns integer, integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\29- Self.ShopSellItem(item, amount).txt
+SIZE: 210
+<<<CONTENT>>>
+Self.ShopSellItem(item, amount)
+Sell the amount of the item you have.
+parameter item The item name or ID you want to sell out.
+parameter amount The item amount you want to sell out.
+returns integer, integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\3- Self.CloseContainers().txt
+SIZE: 74
+<<<CONTENT>>>
+Self.CloseContainers()
+Closes all opened container windows.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\30- Self.Speak(msg, type, wpm, range).txt
+SIZE: 473
+<<<CONTENT>>>
+Self.Speak(msg, type, wpm, range)
+Sends a message to the current channel.
+parameter msg The messages you want to talk in a table.
+
+parameter type The type of the message you want to speak. It can be SPEAK_SAY, SPEAK_YELL, SPEAK_WHISPER or SPEAK_NPC.
+
+parameter wpm Words per minute you want to talk.
+
+parameter range The randomization for the words per minute value, default is 7, which means the wpm varies between -7 and 7, if wpm is 0. (optional)
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\31- Self.Step(direction).txt
+SIZE: 227
+<<<CONTENT>>>
+Self.Step(direction)
+Moves your character to the direction.
+parameter direction The direction you want to move your character. It can be NORTH, EAST, SOUTH, WEST, SOUTHWEST, SOUTHEAST, NORTHWEST or NORTHEAST.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\32- Self.StopAttack().txt
+SIZE: 80
+<<<CONTENT>>>
+Self.StopAttack()
+Stops your character from attacking a creature.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\33- Self.StopFollow().txt
+SIZE: 80
+<<<CONTENT>>>
+Self.StopFollow()
+Stops your character from following a creature.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\34- Self.Turn(direction).txt
+SIZE: 183
+<<<CONTENT>>>
+Self.Turn(direction)
+Turns your character to the direction.
+parameter direction The direction you want to move your character. It can be NORTH, EAST, SOUTH or WEST.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\35- Self.UseBed(x, y, z, mode).txt
+SIZE: 350
+<<<CONTENT>>>
+Self.UseBed(x, y, z, mode)
+Uses the bed to sleep and train offline.
+parameter x The X coordinate or the bed.
+
+parameter y The Y coordinate or the bed.
+
+parameter z The Z coordinate or the bed.
+
+parameter mode The offline training mode. It can be TRAINING_SWORD, TRAINING_AXE, TRAINING_CLUB, TRAINING_DIST or TRAINING_MAGIC.
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\36- Self.UseDoor(x, y, z, close).txt
+SIZE: 312
+<<<CONTENT>>>
+Self.UseDoor(x, y, z, close)
+Uses a door on the position.
+parameter x The X coordinate or the door.
+
+parameter y The Y coordinate or the door.
+
+parameter z The Z coordinate or the door.
+
+parameter close True if you want to close a door, false or nothing if you want to open. (optional)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\37- Self.UseItemFromEquipment(slot).txt
+SIZE: 139
+<<<CONTENT>>>
+Self.UseItemFromEquipment(slot)
+Uses an item from the equipment slots.
+parameter slot The slot you want to use the item.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\38- Self.UseItemFromMyPosition().txt
+SIZE: 89
+<<<CONTENT>>>
+Self.UseItemFromMyPosition()
+Uses the top usable item in your position.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\39- Self.UseItemWithFollow(item).txt
+SIZE: 154
+<<<CONTENT>>>
+Self.UseItemWithFollow(item)
+Uses an item on your followed creature.
+parameter item The item you want to use on your followed creature.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\4- Self.CutGrass(x, y, z).txt
+SIZE: 224
+<<<CONTENT>>>
+Self.CutGrass(x, y, z)
+Cuts the grass tile on the position.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\40- Self.UseItemWithMe(item).txt
+SIZE: 127
+<<<CONTENT>>>
+Self.UseItemWithMe(item)
+Uses an item on your characte
+parameter item The item you want to use on yourself. 
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\41- Self.UseItemWithMyPosition(item).txt
+SIZE: 157
+<<<CONTENT>>>
+Self.UseItemWithMyPosition(item)
+Uses an item on the top item in your position.
+parameter item The item you want to use on your position. 
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\42- Self.UseItemWithTarget(item).txt
+SIZE: 150
+<<<CONTENT>>>
+Self.UseItemWithTarget(item)
+Uses an item on your target creature.
+parameter item The item you want to use on your target creature.
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\43- Self.UseLever(x, y, z, item).txt
+SIZE: 269
+<<<CONTENT>>>
+Self.UseLever(x, y, z, item)
+Uses a lever on the position.
+parameter x The X coordinate or the lever.
+
+parameter y The Y coordinate or the lever.
+
+parameter z The Z coordinate or the lever.
+
+parameter item The item ID of the lever. (optional)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\44- Self.UsePick(x, y, z).txt
+SIZE: 205
+<<<CONTENT>>>
+Self.UsePick(x, y, z)
+Uses the pick on the position.
+parameter x The X coordinate or the hole.
+
+parameter y The Y coordinate or the hole.
+
+parameter z The Z coordinate or the hole.
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\45- Self.Whisper(msg, wpm, range).txt
+SIZE: 355
+<<<CONTENT>>>
+Self.Whisper(msg, wpm, range)
+Sends a whisper message to the current channel.
+parameter msg The messages you want to talk in a table.
+
+parameter wpm Words per minute you want to talk.
+
+parameter range The randomization for the words per minute value, default is 7, which means the wpm varies between -7 and 7, if wpm is 0. (optional)
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\46- Self.WithdrawItems(items array).txt
+SIZE: 155
+<<<CONTENT>>>
+Self.WithdrawItems(items array)
+Withdraws all items in array to your container.
+parameter items The item array to move to the container.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\47- Self.WithdrawMoney(amount).txt
+SIZE: 143
+<<<CONTENT>>>
+Self.WithdrawMoney(amount)
+Talks to the NPC and withdraws the amount of money.
+parameter amount The amount of gold to withdraw.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\48- Self.Yell(msg, wpm, range).txt
+SIZE: 349
+<<<CONTENT>>>
+Self.Yell(msg, wpm, range)
+Sends a yell message to the current channel.
+parameter msg The messages you want to talk in a table.
+
+parameter wpm Words per minute you want to talk.
+
+parameter range The randomization for the words per minute value, default is 7, which means the wpm varies between -7 and 7, if wpm is 0. (optional)
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\5- Self.DepositItems(items array).txt
+SIZE: 140
+<<<CONTENT>>>
+Self.DepositItems(items array)
+Deposit all items on your depot backpacks.
+parameter items The list of items to be deposited.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\6- Self.DepositMoney(amount).txt
+SIZE: 146
+<<<CONTENT>>>
+Self.DepositMoney(amount)
+Talks to the bank NPC and deposits the amount of money.
+parameter amount The amount of money to deposit.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\7- Self.DistanceFromPosition(x, y, z).txt
+SIZE: 274
+<<<CONTENT>>>
+Self.DistanceFromPosition(x, y, z)
+Returns the distance from your character position to the destiny position.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns integer<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\8- Self.DropFlasks(x, y, z).txt
+SIZE: 237
+<<<CONTENT>>>
+Self.DropFlasks(x, y, z)
+Throw all the empty flasks to the ground position.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Self\4- Character Actions\9- Self.DropItem(x, y, z, item, amount).txt
+SIZE: 399
+<<<CONTENT>>>
+Self.DropItem(x, y, z, item, amount)
+Throw the amount of item you have on the ground position.
+parameter x The X coordinate of the position.
+
+parameter y The Y coordinate of the position.
+
+parameter z The Z coordinate of the position.
+
+parameter item The item to be thrown.
+
+parameter amount The amount of items to be thrown, if not set it'll throw all items. (optional)
+
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Signal\1- Signal.New(key).txt
+SIZE: 294
+<<<CONTENT>>>
+Signal.New(key)
+Registers the specified function to loop as a signal.
+parameter key The key type to run. It can be "blue-script" or "red-script". Blue scripts runs a static based communication while Red runs in a object-oriented.
+returns Signal Object
+
+Alternate Invocation:
+
+Signal(key)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Signal\2- Signal.OnReceive(callback).txt
+SIZE: 167
+<<<CONTENT>>>
+Signal:OnReceive(callback)
+Sets the callback function to run trough the signal loop.
+parameter callback The callback function to receive signal output.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Signal\3- Signal.Send(data).txt
+SIZE: 108
+<<<CONTENT>>>
+Signal:Send(data)
+Sends data trough the signal loop.
+parameter data The signal data to send.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Signal\4- Signal.Execute().txt
+SIZE: 65
+<<<CONTENT>>>
+Signal:Execute()
+Manually triggers the signal.
+returns function<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Signal\5- Signal.Key().txt
+SIZE: 83
+<<<CONTENT>>>
+Signal:Key()
+Returns the key that the signal was registered under.
+returns string<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Signal\6- Signal.Close().txt
+SIZE: 59
+<<<CONTENT>>>
+Signal:Close()
+Stops the signal permanently.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Targeting\1- Targeting.Start().txt
+SIZE: 41
+<<<CONTENT>>>
+Targeting.Start()
+Starts the targetting.<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Targeting\2- Targeting.Stop().txt
+SIZE: 39
+<<<CONTENT>>>
+Targeting.Stop()
+Stops the targetting.<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Walker\1- Walker.Start().txt
+SIZE: 55
+<<<CONTENT>>>
+Walker.Start()
+Starts the walker engine.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Walker\2- Walker.Stop().txt
+SIZE: 53
+<<<CONTENT>>>
+Walker.Stop()
+Stops the walker engine.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Walker\3- Walker.Delay(time).txt
+SIZE: 133
+<<<CONTENT>>>
+Walker.Delay(time)
+Pause the walker during the time you set.
+parameter time The time in milliseconds to delay walker.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Walker\4- Walker.Goto(label).txt
+SIZE: 114
+<<<CONTENT>>>
+Walker.Goto(label)
+Jumps the waypoint to the label selected.
+parameter label The label name to go.
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\XenoBot Lua Documentation\Walker\5- Walker.ConditionalGoto(condition, truelabel, falselabel).txt
+SIZE: 356
+<<<CONTENT>>>
+Walker.ConditionalGoto(condition, truelabel, falselabel)
+If condition is true then goes to the truelabel if not then it goes to the falselabel.
+parameter condition The condition to go trough labels.
+
+parameter truelabel The label to go if the condition is true.
+
+parameter falselabel The label to go if the condition is false or null.
+
+returns void<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Cassino 2022\CASSINO + AUTO INV\COMO EDITAR O AUTO INVITE.txt
+SIZE: 851
+<<<CONTENT>>>
+WHITELIST - NOME QUE IA FICAR NO ALETA SIO PARA TERMINAR DE POR ATRÁS DOS NICK DO PLAYER PARA KICKAR ELES DA HOUSE, PODE DEIXAR ABC1
+BLACKLIST - NOME DOS PLAYER QUE SERAO IGNORADOS NO ALETA SIO - RECOMENDAVEL DEIXAR NICKS DE TUTORES PARA ELES N PERDEREM E REPORTAREM PROS GM
+
+GAMEMSGS- MENSAGEMS QUE OS PLAYER IRÃO FALAR E NAO VAI TOMAR KICK
+INV MSG- MENSAGEM QUE VAO INVITA OS PLAYER NA HOUSE
+LEAVE- MENSAGEM QUE IRA TIRAR OS PLAYER DO ALETA SIO
+
+KICKAFTER - QUANTIA DE SEGUNDOS QUE IRA TIRAR O PLAYER DA HOUSE CASO ELE NAO FALE ALGUMA DAS MENSAGENS ACIMA
+REPUTARTION POINTS - DEIXA BRANCO
+NEGATIVE REP - REPUTAÇÃO NEGATIVA QUE O PLAYER VAI GANHAR SE FICA AWAY NA CASA
+NEGATIVE FOR BAN - REPUTAÇÃO NEGATIVA QUE O PLAYER VAI SER COLOCADO NA BLACKLIST E VAI SER IGNORADO NO ALETA
+INCRESEREP PER MINUTE- REPUTAÇÃO QUE IRA DIMINUIR POR MINUTOS<<<FILE_END>>>

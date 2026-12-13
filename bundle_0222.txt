@@ -1,0 +1,1739 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Cassino_1.lua
+SIZE: 18726
+<<<CONTENT>>>
+    BetCashBP = "Orange Backpack" 
+     MoneyBP = "Blue Backpack" 
+Bet = 
+{ 
+    Value = 0, -- nie konfigurowalne 
+    min = 5, -- w cc 10 = 10cc 
+    max = 20000, -- w cc  10000 = 3kk 
+} 
+
+payo = 0.8 --    1 == 90%  ,  0.8 == 90%  
+ yellActive = true 
+yellMessage = ("Banco De elera>>>90%payout #Go Jogar?!!!") 
+
+info =  'Min: ' .. Bet.min*10 .. "k. Max: " .. Bet.max*10 .. "k. \nMEUS $*Jogos*$ SAO {High/Low}" 
+cashposx = Self.Position().x  
+cashposy = Self.Position().y 
+cashposz = Self.Position().z 
+Players = {} 
+Rolls = {} 
+cc = 3043 
+Balance = 0 
+Gambler_Name = "" 
+ money = Self.ItemCount(cc) 
+ cash = Self.ItemCount(cc) 
+ Players = {} 
+Rolls = {} 
+AntiSpamTimer = os.clock() 
+function AntiSpam(message, type) 
+if os.difftime(os.clock(), AntiSpamTimer) >= 1.3 then 
+Self.Speak(message, type) 
+AntiSpamTimer = os.clock() 
+end 
+end 
+function onSpeak(channel, msg) 
+  if msg == 'balance' then 
+    channel:SendOrangeMessage('DiceBot', Gambler_Name .. '\'s balance is ' .. Balance) 
+  end 
+  if msg == 'info' then 
+    channel:SendOrangeMessage('DiceBot', "Bet.min = " .. Bet.min) 
+    channel:SendOrangeMessage('DiceBot', "Bet.max = " .. Bet.max) 
+    channel:SendOrangeMessage('DiceBot', "Gambler_Name = " .. Gambler_Name) 
+    channel:SendOrangeMessage('DiceBot', "Balance = " .. Balance) 
+  end 
+end 
+function onClose(channel, msg) 
+  print("Leaving channel") 
+end 
+channel = Channel.New('DiceBot log', onSpeak, onClose) 
+Module.New('Casino_Turn', function(Mod) 
+  Casino_Loaded = true 
+    if (Casino_Loaded) then 
+        Player_Detected = false 
+  
+        for name, creature in Creature.iPlayers(2) do 
+  
+            if (creature:Position().x == Self.Position().x + 2 and creature:Position().y == Self.Position().y and creature:Position().z == Self.Position().z) then 
+                Player_Detected = true 
+                    if Gambler_Name ~= creature:Name() and not table.contains(Players, Gambler_Name) then 
+                    table.insert(Players, Gambler_Name) 
+                    for i = 1, #Players do 
+                    print(Players[i]) 
+               end 
+               end 
+  
+                Gambler_Name = creature:Name() 
+                if (creature:Position().x < Self.Position().x) then 
+                  cashposx = Self.Position().x - 1 
+                  cashposy = Self.Position().y - 1 
+                  cashposz = Self.Position().z 
+                    if (Self.LookDirection() ~= WEST) then 
+                        Self.Turn(WEST) 
+                    end 
+                elseif (creature:Position().x > Self.Position().x) then 
+                                    cashposx = Self.Position().x + 1 
+                                     cashposy = Self.Position().y  - 1 
+                                     cashposz = Self.Position().z 
+                                        if (Self.LookDirection() ~= EAST) then 
+
+
+                        Self.Turn(EAST) 
+                        welcomemsg = ("[Olá Brother ~~>" .. Gambler_Name .. "<~~\nMIN " .. Bet.min * 10 .. "K MAX " .. Bet.max *10 .. " K \n Fale: Info\n Agora 90% De Pagamento ") 
+                                         AntiSpam(welcomemsg, SPEAK_SAY) 
+
+                    end 
+
+
+                else 
+                    if (creature:Position().y < Self.Position().y) then 
+                        if (Self.LookDirection() ~= NORTH) then 
+                            Self.Turn(NORTH) 
+                        end 
+                    elseif (creature:Position().y > Self.Position().y) then 
+                        if (Self.LookDirection() ~= SOUTH) then 
+                            Self.Turn(SOUTH) 
+                        end 
+                    else 
+                        print('Casino: Error. Self character is the potential gambler.') 
+                    end 
+                end 
+                break 
+            end 
+        end 
+        if not (Player_Detected) then 
+                          Balance = 0 
+            if (Self.LookDirection() ~= SOUTH) then 
+              yellDelay = os.time() 
+                Self.Turn(SOUTH) 
+                Balance = 0 
+                   AntiSpam("Quantos Jogaram Hoje ~~> : " .. #Players, SPEAK_SAY) 
+            end 
+        end 
+    end 
+    Mod:Delay(700) 
+end) 
+
+ EffectMessageProxy.OnReceive("DiceSignal", function(proxy, message, x, y, z) 
+roll = string.match(message, Self.Name().." rolled a (.+).") 
+if roll then 
+dice = Signal.New('Dice') 
+dice:Send(roll) 
+end 
+end) 
+Module.New('Check-Bet', function(mod) 
+
+      BetBP = Container.New(BetCashBP) 
+      CashBP = Container.New(MoneyBP) 
+            if (Map.GetTopMoveItem(cashposx, cashposy, cashposz).id == cc and not withdraw and not Casher) then 
+              Casher = true 
+             d =  (Map.GetTopMoveItem(cashposx, cashposy, cashposz)).count 
+            Map.PickupItem(cashposx, cashposy, cashposz, BetBP:Index(), 0) 
+            wait(700 + Self.Ping()) 
+                             print(BetBP:CountItemsOfID(cc)) 
+                  Bet.Value = BetBP:CountItemsOfID(cc) 
+                  Balance   = Balance + Bet.Value 
+                  repeat 
+                  BetBP:MoveItemToContainer(0, CashBP:Index(), 0) 
+                  until 
+                    BetBP:CountItemsOfID(cc) == 0 
+           --  AntiSpam("Bot added " .. Bet.Value * 10 .. " k to your balance. Your balance is " .. Balance * 10 .. "k.", SPEAK_SAY) 
+             channel:SendOrangeMessage('DiceLog', 'Bot added ' .. Bet.Value *10 .. 'k on ' .. Gambler_Name .. '\'s balance and its ' .. Balance *10 .. 'k.') 
+             print('Bet Value is ' .. Bet.Value * 10 .. " " .. Gambler_Name .. " balance is " .. Balance * 10) 
+             wait(300 + Self.Ping()) 
+             Casher = false 
+             Bet.Value = 0 
+              
+end 
+end) 
+ LocalSpeechProxy.OnReceive('bet', function(proxy, mtype, speaker, level, text) 
+  Cyfra = text:match('%d+') 
+  Litera = text:match('%a+') 
+  if speaker == Gambler_Name and Cyfra ~= nil and Litera ~= "" then 
+    Cyfra1 = tonumber(Cyfra) + 0 
+    if table.isStrIn({'l', 'h'}, Litera) and Cyfra ~= nil then 
+      print(Cyfra1 .. " " .. Litera) 
+      if Cyfra1 >= Bet.min * 10 and Cyfra1 <= Bet.max * 10 and Balance >= Cyfra1 / 10 and Litera == "h" or Litera == "l" and speaker == Gambler_Name then 
+                ValidBet = true 
+                playerBet = Cyfra1 
+                playerType = Litera 
+                print('valid ' .. playerBet .. 'valid ' .. playerType) 
+                else  
+                  ValidBet = false 
+              end 
+            else 
+              ValidBet = false 
+            end 
+          end 
+          if Cyfra == nil or Cyfra == 0 and Litera == "" then 
+               ValidBet = false 
+  end 
+  end) 
+ LocalSpeechProxy.OnReceive('Balance', function(proxy, mtype, speaker, level, text) 
+  if speaker == Gambler_Name and text:lower() == 'balance' then 
+    AntiSpam('Seu Saldo É ~~>: ' .. Balance *10 .. " K ", SPEAK_SAY) 
+  end 
+end)
+LocalSpeechProxy.OnReceive('BalanceRolls', function(proxy, mtype, speaker, level, text) 
+  if speaker == Gambler_Name and ValidBet and not Casher then 
+    print(playerBet .. " playerBet " .. "playerType " .. playerType) 
+                             
+                                      if playerType:lower() == 'h' and playerBet / 10  >= Bet.min and playerBet / 10 <= Bet.max and Balance ~= 0 and playerBet /10 <= Balance and ValidBet == true and not Bett and not withdrawthen then 
+                                        Bett = true 
+                                           Self.UseItemFromGround(Self.Position().x, Self.Position().y -1, Self.Position().z) 
+                         Signal.OnReceive('Dice', function(signal, data) 
+                              if (data == "4" or data == "5" or data == "6") and playerType:lower() == 'h' and playerBet / 10 >= Bet.min and not withdraw then 
+                                Self.UseItemFromEquipment('head') 
+                                Self.UseItemFromEquipment('head') 
+                                   Balance = math.floor(Balance + ((playerBet / 10) * payo)) 
+                                   AntiSpam("Jogo : ~~>" .. playerType:upper() .. "<~~ Ganhou : " .. math.floor(playerBet * payo)  .. ".\nBalance: " ..  Balance * 10 .. " k." , SPEAK_SAY) 
+                         channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet .. ' Won:' .. playerBet  .. ' Balance = ' .. Balance * 10) 
+                    
+                         print('won') 
+                         Bett = false 
+                    else 
+                      Bett = true 
+                         Balance = math.floor(Balance - playerBet / 10) 
+                         AntiSpam( "Jogo : ~~>" .. playerType:upper() .. "<~~ Perdeu Sinto Muito : " .. playerBet .. " \nBalance: " .. Balance *10 .. ' K ', SPEAK,SAY) 
+                                                  channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet .. ' Lost:' .. playerBet  .. ' Balance = ' .. Balance * 10) 
+                         print("Perdeu") 
+                         Bett = false 
+                       end 
+                    end) 
+                          elseif playerType:lower() == 'l' and playerBet / 10 >= Bet.min and  playerBet / 10 <= Bet.max  and playerBet /10 <= Balance and Balance ~= 0 and ValidBet == true and not Bett and not withdraw then 
+                        -- browse:UseItem(0) 
+                        Bett = true 
+                         Self.UseItemFromGround(Self.Position().x, Self.Position().y -1, Self.Position().z) 
+                         Signal.OnReceive('Dice', function(signal, data)  
+                              if (data == "1" or data == "2" or data == "3") and playerType:lower() == 'l' and playerBet /10 >= Bet.min and not withdraw then 
+                                Self.UseItemFromEquipment('head') 
+                                Self.UseItemFromEquipment('head') 
+                                   Balance = math.floor(Balance + ((playerBet / 10)*payo)) 
+                                   AntiSpam( "YourType: " .. playerType:upper() .. ". You Won: " .. math.floor(playerBet * payo) .. ".\nBalance: " ..  Balance * 10 .. " k." , SPEAK_SAY) 
+                                  channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet / 1.2 .. ' Won:' .. playerBet * 0.8 .. ' Balance = ' .. Balance * 10) 
+Bett = false 
+                         print('won') 
+                               else 
+                                Bett = true 
+                          Balance =math.floor(Balance - playerBet / 10) 
+                          AntiSpam( "Jogo : ~~>" .. playerType:upper() .. "<~~ Perdeu Sinto Muito : " .. playerBet .. " \nBalance: " .. Balance *10 .. ' K ' , SPEAK_SAY) 
+                                                channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet .. ' Lost:' .. playerBet  .. ' Balance = ' .. Balance * 10) 
+                         print("Perdeu") 
+                         Bett = false 
+                       end 
+                    end)      
+                end 
+            elseif speaker == Gambler_Name and not ValidBet then 
+              if text:lower() == 'h' and Balance >= Bet.min and Balance <= Bet.max and not Bett and not withdraw then 
+                Bett = true 
+                                                           Self.UseItemFromGround(Self.Position().x, Self.Position().y -1, Self.Position().z) 
+                         Signal.OnReceive('Dice', function(signal, data) 
+                              if (data == "4" or data == "5" or data == "6") and text:lower() == 'h'   then 
+                                 Self.UseItemFromEquipment('head') 
+                                 Self.UseItemFromEquipment('head') 
+                                   Balance = math.floor(Balance + (Balance * payo))  
+                                   AntiSpam("Jogo : ~~>" .. text:upper() .. " Voce Venceu! : " .. Balance * 10 .. " \nBalance: " ..  Balance * 10 .. " K " , SPEAK_SAY) 
+                         channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance * 10 .. ' Won:' .. Balance * 10 .. ' Balance = ' .. Balance * 10) 
+                   Bett = false 
+                         print('Ganhou') 
+                    else 
+                         Bett = true 
+                         cash = money + Balance 
+                         AntiSpam( "Jogo : ~~>" .. text:upper() .. "<~~  Perdeu Sino Muito : " .. Balance * 10 .. " k.\nBalance: 0K ", SPEAK,SAY) 
+                         Balance = 0 
+                                                  channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance * 10 .. ' Lost:' .. Balance * 10  .. ' Balance = 0' ) 
+                         print("Perdeu") 
+                         Bett = false 
+                       end 
+                       end) 
+ elseif   text:lower() == 'l' and Balance >= Bet.min and Balance <= Bet.max and not Bett and not withdraw then 
+              Bett = true 
+                                                           Self.UseItemFromGround(Self.Position().x, Self.Position().y -1, Self.Position().z) 
+                         Signal.OnReceive('Dice', function(signal, data) 
+                              if (data == "1" or data == "2" or data == "3") and text:lower() == 'l'   then 
+                               Self.UseItemFromEquipment('head') 
+                               Self.UseItemFromEquipment('head') 
+                                   Balance = math.floor(Balance + (Balance * payo)) 
+                                   AntiSpam("Jogo : ~~>" .. text:upper() .. "<~~ Voce Venceu! : " .. Balance * 10 .. " \nBalance: " ..  Balance * 10 .. " K " , SPEAK_SAY) 
+                         channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance .. ' Won:' .. Balance * 10 .. ' Balance = ' .. Balance * 10) 
+                   Bett = false 
+                         print('Ganhou') 
+                    else 
+                         Bett = true 
+                         AntiSpam( "Jogo : ~~>" .. text:upper() .. "<~~ Não Foi Dessa Vez: " .. Balance * 10 .. "K\nBalance: 0K", SPEAK,SAY) 
+                         Balance = 0 
+                                                  channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance * 10 .. ' Lost:' .. Balance * 10  .. ' Balance = 0' ) 
+                         print("Perdeu") 
+                         Bett = false 
+                       end 
+                       end) 
+end 
+end 
+
+end) 
+  
+LocalSpeechProxy.OnReceive('withdraw', function(proxy, mtype, speaker ,level ,text) 
+  if not Casher and not withdraw then 
+if (speaker:lower() == Gambler_Name:lower() and Balance ~= 0 ) and not withdraw and not Bett and not Casher then 
+
+     if (text:lower() == 'pay' or text:lower() == '>' or text:lower() == 'payout' or text:lower() == 'payo' or text:lower() == 'withdraw' or text:lower() == '<' and not withdraw ) then 
+     withdraw = true 
+     Self.DropItem(cashposx, cashposy, cashposz, cc, Balance) 
+     channel:SendOrangeMessage('DiceLog', 'Moved ' .. Balance .. " Crystal Coins onto " .. Gambler_Name .. '\'s locker.') 
+          Balance = 0 
+     AntiSpam( 'Seu Balance => ' .. Balance .. " <= Go Jogar Mais Uma ", SPEAK_SAY) 
+     wait(5000) 
+     withdraw = false 
+     end 
+   end 
+     end 
+     end ) 
+ LocalSpeechProxy.OnReceive('info', function(proxy, mtype, speaker, level, text) 
+  if (speaker == Gambler_Name and text:lower() == 'info') then 
+AntiSpam(info , SPEAK_SAY) 
+end 
+end) 
+Module.New('Yelling', function(mod) 
+  if yellActive then 
+    if not Player_Detected then 
+     -- Timer2 = yellDelay 
+        local Spam2 = os.difftime(os.time(), Timer2) 
+        if Spam2 >= 120 then 
+        Self.Yell(yellMessage) 
+        Timer2 = os.time() 
+    end 
+    end 
+  end 
+    mod:Delay(1400) 
+    end)  
+
+print("SCRIPT CRACKIADO BY CHARLES SKYPE => AMADORES47")
+
+
+ local LastMessage = os.time() -- this only runs once, it sets the LastMessage variable to the time
+local MessageDelay = 2 -- your bot will only respond to a message every x seconds
+local AdvertisementTimer = 15
+LastAdvertisement = os.time()
+
+-- Advertising, messagedelay means if player sends 2 messages within 1 sec you will answer only 1, it will send each message every 2 second
+-- it will not reply to player when it's ready to advertise within 15 secs, after it did it will start again
+Module.New('Advertisement', function(Mod)
+if (os.time()-LastAdvertisement)>AdvertisementTimer then
+Self.Say('Banco De Fortera>>Vamos Jogar? [90% Payout]')
+LastAdvertisement = os.time()
+end
+end)
+
+-- localspeechs are local messages
+LocalSpeechProxy.OnReceive("DanceStatus", function(proxy, mtype, speaker, level, text)
+if (os.time()-LastMessage)>MessageDelay then
+-- lower text are if player writes like "Hi" it will understand, doesnt matter its uppercase or lower
+lowertext = string.lower(text)
+if text == 'hi' then
+Self.PrivateMessage(speaker, 'Hello '..speaker..', welcome to my casino! Say: info!')
+-- last messages means that when player sends a lot of messages, it will see the LAST one and reply to that one if it's added somewhere
+LastMessage = os.time()
+elseif text == 'info' then
+Self.PrivateMessage(speaker, 'Opa Tudo Bem?? o Meu Minimo é De 5 CrystalCoins e o meu maximo é de 200 CrystalCoins!')
+LastMessage = os.time()
+elseif text == 'COMPRAR' then
+Self.PrivateMessage(speaker, 'olá venha jogar e tente sua sorte!')
+LastMessage = os.time()
+elseif text == 'OUTRAS SCRIPTS' then
+Self.PrivateMessage(speaker, 'TENHO DE CASSINO DEPOT,CASSINO HOUSE, ANTI-TRASH EX:ALGUEM JOGA LIXO NO SEU DP ASSIM COLOCANDO O LIXO ENCIMA DO DADO E ASSIM O SEU DADO NAO IRA PODER GIRAR !!')
+
+LastMessage = os.time()
+-- speaker is only x player written down which says text and it will follow that order, other people can't except speaker with name
+-- if it's only speaker, it means all players, if speaker == 'name' then only Name can
+elseif speaker == 'Wasouf Master' and text == 'yell' then
+Self.Yell('Casino balance system 1.1 with ant trash by Batraw! it is available for free! Dont buy it from anyone! Say "new version".')
+end
+end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Cassino_2.lua
+SIZE: 16638
+<<<CONTENT>>>
+   BetCashBP = "Orange Backpack"
+     MoneyBP = "Blue Backpack"
+Bet =
+{
+    Value = 0, -- nie konfigurowalne
+    min = 5, -- w cc 5 = 5cc
+    max = 50, -- w cc  50 = 500k
+}
+ 
+payo = 0.8 --    1 == 80%  ,  0.8 == 80%
+ 
+ 
+ 
+ 
+ yellActive = true
+yellMessage = ("Min. [50K] - Max. [500K]  -Cast is ON.")
+ 
+info =  'Min: ' .. Bet.min*10 .. "k. Max: " .. Bet.max*10 .. "k. H or L"
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+print('Froskurek\'s casino bot.\n Thanks for subscribe.\n Enjoy.')
+cashposx = Self.Position().x
+cashposy = Self.Position().y
+cashposz = Self.Position().z
+Players = {}
+Rolls = {}
+cc = 3043
+Balance = 0
+Gambler_Name = ""
+ 
+ money = Self.ItemCount(cc)
+ cash = Self.ItemCount(cc)
+ Players = {}
+Rolls = {}
+ 
+AntiSpamTimer = os.clock()
+ 
+ 
+function AntiSpam(message, type)
+if os.difftime(os.clock(), AntiSpamTimer) >= 1.3 then
+Self.Speak(message, type)
+AntiSpamTimer = os.clock()
+end
+end
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+function onSpeak(channel, msg)
+  if msg == 'balance' then
+    channel:SendOrangeMessage('DiceBot', Gambler_Name .. '\'s balance is ' .. Balance)
+  end
+  if msg == 'info' then
+    channel:SendOrangeMessage('DiceBot', "Bet.min = " .. Bet.min)
+    channel:SendOrangeMessage('DiceBot', "Bet.max = " .. Bet.max)
+    channel:SendOrangeMessage('DiceBot', "Gambler_Name = " .. Gambler_Name)
+    channel:SendOrangeMessage('DiceBot', "Balance = " .. Balance)
+  end
+end
+function onClose(channel, msg)
+  print("Leaving channel")
+end
+channel = Channel.New('DiceBot log', onSpeak, onClose)
+ 
+ 
+Module.New('Casino_Turn', function(Mod)
+    Casino_Loaded = true
+ 
+    if (Casino_Loaded) then
+        Player_Detected = false
+ 
+        for name, creature in Creature.iPlayers(2) do
+ 
+            if (creature:Position().x == Self.Position().x + 2 and creature:Position().y == Self.Position().y and creature:Position().z == Self.Position().z) then
+                Player_Detected = true
+                    if Gambler_Name ~= creature:Name() and not table.contains(Players, Gambler_Name) then
+                    table.insert(Players, Gambler_Name)
+                    for i = 1, #Players do
+                    print(Players[i])
+               end
+               end
+ 
+                Gambler_Name = creature:Name()
+                if (creature:Position().x < Self.Position().x) then
+                  cashposx = Self.Position().x - 1
+                  cashposy = Self.Position().y - 1
+                  cashposz = Self.Position().z
+                    if (Self.LookDirection() ~= WEST) then
+                        Self.Turn(WEST)
+                    end
+                elseif (creature:Position().x > Self.Position().x) then
+                                    cashposx = Self.Position().x + 1
+                                     cashposy = Self.Position().y + 1
+                                     cashposz = Self.Position().z
+                                        if (Self.LookDirection() ~= EAST) then
+ 
+ 
+                        Self.Turn(EAST)
+                        welcomemsg = ("Hello " .. Gambler_Name .. "\nMIN " .. Bet.min * 10 .. "K. MAX " .. Bet.max *10 .. " k.\n say: info\n NOW 90% PAYOUT!! ")
+                                         AntiSpam(welcomemsg, SPEAK_SAY)
+ 
+                    end
+ 
+ 
+                else
+                    if (creature:Position().y < Self.Position().y) then
+                        if (Self.LookDirection() ~= SOUTH) then
+                            Self.Turn(SOUTH)
+                        end
+                    elseif (creature:Position().y > Self.Position().y) then
+                        if (Self.LookDirection() ~= NORTH) then
+                            Self.Turn(SOUTH)
+                        end
+                    else
+                        print('Casino: Error. Self character is the potential gambler.')
+                    end
+                end
+                break
+            end
+        end
+        if not (Player_Detected) then
+                          Balance = 0
+            if (Self.LookDirection() ~= NORTH) then
+              yellDelay = os.time()
+                Self.Turn(NORTH)
+                Balance = 0
+                    Self.Say("Goodbye")
+            end
+        end
+    end
+    Mod:Delay(1400)
+end)
+ 
+ EffectMessageProxy.OnReceive("DiceSignal", function(proxy, message, x, y, z)
+roll = string.match(message, Self.Name().." rolled a (.+).")
+if roll then
+dice = Signal.New('Dice')
+dice:Send(roll)
+end
+end)
+ 
+ 
+Module.New('Check-Bet', function(mod)
+ 
+      BetBP = Container.New(BetCashBP)
+      CashBP = Container.New(MoneyBP)
+            if (Map.GetTopMoveItem(cashposx, cashposy, cashposz).id == cc and not withdraw) then
+              Casher = true
+             d =  (Map.GetTopMoveItem(cashposx, cashposy, cashposz)).count
+            Map.PickupItem(cashposx, cashposy, cashposz, BetBP:Index(), 0)
+                wait(1000)
+                             print(BetBP:CountItemsOfID(cc))
+                  Bet.Value = BetBP:CountItemsOfID(cc)
+                  Balance   = Balance + Bet.Value
+                  BetBP:MoveItemToContainer(0, CashBP:Index(), 0)
+           --  AntiSpam("Bot added " .. Bet.Value * 10 .. " k to your balance. Your balance is " .. Balance * 10 .. "k.", SPEAK_SAY)
+             channel:SendOrangeMessage('DiceLog', 'Bot added ' .. Bet.Value *10 .. 'k on ' .. Gambler_Name .. '\'s balance and its ' .. Balance *10 .. 'k.')
+             print('Bet Value is ' .. Bet.Value * 10 .. " " .. Gambler_Name .. " balance is " .. Balance * 10)
+             Casher = false
+             Bet.Value = 0
+             wait(500)
+end
+mod:Delay(1200)
+end)
+ 
+ LocalSpeechProxy.OnReceive('bet', function(proxy, mtype, speaker, level, text)
+  Cyfra = text:match('%d+')
+  Litera = text:match('%a+')
+  if speaker == Gambler_Name and Cyfra ~= nil and Litera ~= "" then
+    Cyfra1 = tonumber(Cyfra) + 0
+    if table.isStrIn({'l', 'h'}, Litera) and Cyfra ~= nil then
+      print(Cyfra1 .. " " .. Litera)
+      if Cyfra1 >= Bet.min * 10 and Cyfra1 <= Bet.max * 10 and Balance >= Cyfra1 / 10 and Litera == "h" or Litera == "l" and speaker == Gambler_Name then
+                ValidBet = true
+                playerBet = Cyfra1
+                playerType = Litera
+                print('valid ' .. playerBet .. 'valid ' .. playerType)
+                else
+                  ValidBet = false
+              end
+            else
+              ValidBet = false
+            end
+          end
+          if Cyfra == nil or Cyfra == 0 and Litera == "" then
+               ValidBet = false
+  end
+  end)
+ 
+ 
+ 
+LocalSpeechProxy.OnReceive('Balance', function(proxy, mtype, speaker, level, text)
+  if speaker == Gambler_Name and text:lower() == 'balance' then
+    AntiSpam('Your balance: ' .. Balance *10 .. " k.", SPEAK_SAY)
+  end
+end)
+ 
+ LocalSpeechProxy.OnReceive('BalanceRolls', function(proxy, mtype, speaker, level, text)
+  if speaker == Gambler_Name and ValidBet then
+    print(playerBet .. " playerBet " .. "playerType " .. playerType)
+                           
+                                      if playerType:lower() == 'h' and playerBet / 10  >= Bet.min and playerBet / 10 <= Bet.max and Balance ~= 0 and playerBet /10 <= Balance and ValidBet == true and not Bett then
+                                        Bett = true
+                                           Self.UseItemFromGround(Self.Position().x, Self.Position().y +1, Self.Position().z)
+                         Signal.OnReceive('Dice', function(signal, data)
+                              if (data == "4" or data == "5" or data == "6") and playerType:lower() == 'h' and playerBet / 10 >= Bet.min  then
+                                Self.UseItemFromEquipment('head')
+                                Self.UseItemFromEquipment('head')
+                                   Balance = math.floor(Balance + ((playerBet / 10) * payo))
+                                   AntiSpam("YourType: " .. playerType:upper() .. ". You Won: " .. math.floor(playerBet * payo)  .. ".\nBalance: " ..  Balance * 10 .. " k." , SPEAK_SAY)
+                         channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet .. ' Won:' .. playerBet  .. ' Balance = ' .. Balance * 10)
+                   
+                         print('won')
+                         Bett = false
+                    else
+                      Bett = true
+                         Balance = math.floor(Balance - playerBet / 10)
+                         AntiSpam( "YourType: " .. playerType:upper() .. ". You Lost: " .. playerBet .. ".\nBalance: " .. Balance *10 .. ' k.', SPEAK,SAY)
+                                                  channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet .. ' Lost:' .. playerBet  .. ' Balance = ' .. Balance * 10)
+                         print("lost")
+                         Bett = false
+                       end
+                    end)
+                          elseif playerType:lower() == 'l' and playerBet / 10 >= Bet.min and  playerBet / 10 <= Bet.max  and playerBet /10 <= Balance and Balance ~= 0 and ValidBet == true and not Bett then
+                        -- browse:UseItem(0)
+                        Bett = true
+                         Self.UseItemFromGround(Self.Position().x, Self.Position().y +1, Self.Position().z)
+                         Signal.OnReceive('Dice', function(signal, data)
+                              if (data == "1" or data == "2" or data == "3") and playerType:lower() == 'l' and playerBet /10 >= Bet.min then
+                                Self.UseItemFromEquipment('head')
+                                Self.UseItemFromEquipment('head')
+                                   Balance = math.floor(Balance + ((playerBet / 10)*payo))
+                                   AntiSpam( "YourType: " .. playerType:upper() .. ". You Won: " .. math.floor(playerBet * payo) .. ".\nBalance: " ..  Balance * 10 .. " k." , SPEAK_SAY)
+                                  channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet / 1.2 .. ' Won:' .. playerBet * 0.8 .. ' Balance = ' .. Balance * 10)
+Bett = false
+                         print('won')
+                               else
+                                Bett = true
+                          Balance =math.floor(Balance - playerBet / 10)
+                          AntiSpam( "YourType: " .. playerType:upper() .. ". You Lost: " .. playerBet .. ".\nBalance: " .. Balance *10 .. ' k.' , SPEAK_SAY)
+                                                channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. playerType .. ' . Bet: ' .. playerBet .. ' Lost:' .. playerBet  .. ' Balance = ' .. Balance * 10)
+                         print("lost")
+                         Bett = false
+                       end
+                    end)    
+                end
+            elseif speaker == Gambler_Name and not ValidBet then
+              if text:lower() == 'h' and Balance >= Bet.min and Balance <= Bet.max and not Bett then
+                Bett = true
+                                                           Self.UseItemFromGround(Self.Position().x, Self.Position().y +1, Self.Position().z)
+                         Signal.OnReceive('Dice', function(signal, data)
+                              if (data == "4" or data == "5" or data == "6") and text:lower() == 'h'   then
+                                 Self.UseItemFromEquipment('head')
+                                 Self.UseItemFromEquipment('head')
+                                   Balance = math.floor(Balance + (Balance * payo))
+                                   AntiSpam("YourType: " .. text:upper() .. ". You Won: " .. Balance * 10 .. ".\nBalance: " ..  Balance * 10 .. " k." , SPEAK_SAY)
+                         channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance * 10 .. ' Won:' .. Balance * 10 .. ' Balance = ' .. Balance * 10)
+                   Bett = false
+                         print('won')
+                    else
+                         Bett = true
+                         cash = money + Balance
+                         AntiSpam( "YourType: " .. text:upper() .. ". You Lost: " .. Balance * 10 .. " k.\nBalance: 0 k.", SPEAK,SAY)
+                         Balance = 0
+                                                  channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance * 10 .. ' Lost:' .. Balance * 10  .. ' Balance = 0' )
+                         print("lost")
+                         Bett = false
+                       end
+                       end)
+ elseif   text:lower() == 'l' and Balance >= Bet.min and Balance <= Bet.max and not Bett then
+              Bett = true
+                                                           Self.UseItemFromGround(Self.Position().x, Self.Position().y +1, Self.Position().z)
+                         Signal.OnReceive('Dice', function(signal, data)
+                              if (data == "1" or data == "2" or data == "3") and text:lower() == 'l'   then
+                               Self.UseItemFromEquipment('head')
+                               Self.UseItemFromEquipment('head')
+                                   Balance = math.floor(Balance + (Balance * payo))
+                                   AntiSpam("YourType: " .. text:upper() .. ". You Won: " .. Balance * 10 .. ".\nBalance: " ..  Balance * 10 .. " k." , SPEAK_SAY)
+                         channel:SendYellowMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance .. ' Won:' .. Balance * 10 .. ' Balance = ' .. Balance * 10)
+                   Bett = false
+                         print('won')
+                    else
+                         Bett = true
+                         AntiSpam( "YourType: " .. text:upper() .. ". You Lost: " .. Balance * 10 .. " k.\nBalance: 0 k.", SPEAK,SAY)
+                         Balance = 0
+                                                  channel:SendOrangeMessage('DiceLog', Gambler_Name .. ": " .. text:upper() .. ' . Bet: ' .. Balance * 10 .. ' Lost:' .. Balance * 10  .. ' Balance = 0' )
+                         print("lost")
+                         Bett = false
+                       end
+                       end)
+end
+end
+ 
+end)
+
+
+LocalSpeechProxy.OnReceive('slotmachine' , function(proxy, speaker, mtype, level, text)
+
+if Player_Detected then
+
+    if Gambler_Name == "Wemx" or Gambler_Name == "Everek" and text:lower() == '>' then
+
+      Self.DropItem(Self.Position().x + 1, Self.Position().y + 1, Self.Position().z, 3043)
+
+  end
+
+end
+end)
+
+ 
+LocalSpeechProxy.OnReceive('withdraw', function(proxy, mtype, speaker ,level ,text)
+  if not Casher then
+   if (speaker:lower() == Gambler_Name:lower() and Balance ~= 0 ) and not withdraw then
+ 
+    if (text:lower() == 'pay' or text:lower() == '>' or text:lower() == 'payout' or text:lower() == 'payo' or text:lower() == 'withdraw' or text:lower() == '<') then
+     withdraw = true
+     Self.DropItem(cashposx, cashposy, cashposz, cc, Balance)
+     channel:SendOrangeMessage('DiceLog', 'Moved ' .. Balance .. " Crystal Coins onto " .. Gambler_Name .. '\'s locker.')
+          Balance = 0
+     AntiSpam( 'Your balance is equal to ' .. Balance .. ", You should charge your account", SPEAK_SAY)
+     wait(5000)
+     withdraw = false
+    end
+   end
+  end
+end)
+ 
+ 
+ 
+ 
+ LocalSpeechProxy.OnReceive('info', function(proxy, mtype, speaker, level, text)
+  if (speaker == Gambler_Name and text:lower() == 'info') then
+AntiSpam(info , SPEAK_SAY)
+end
+end)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Module.New('Yelling', function(mod)
+  if yellActive then
+    if not Player_Detected then
+     -- Timer2 = yellDelay
+        local Spam2 = os.difftime(os.time(), Timer2)
+        if Spam2 >= 120 then
+        Self.Yell(yellMessage)
+        Timer2 = os.time()
+    end
+    end
+  end
+    mod:Delay(1400)
+    end)
+
+local PartyHatID = 6578 -- Item ID of the PartyHat
+
+Module.New('Use Party Hat', function(module)
+if (Self.Head().id == PartyHatID) then
+Self.UseItemFromEquipment("head")
+module:Delay(3000)
+end
+end)
+
+local dirs = {"south", "east", "north", "west"}
+local i = 0
+Module.New("Anti-AFK", function(Module)
+    i = (i + 1) % 4
+    local nextDir = dirs[i + 1]
+    Self.Turn(nextDir)
+    Module:Delay(math.random(300000, 360000)) --5-6 Minutes
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Chat Replier.lua
+SIZE: 4573
+<<<CONTENT>>>
+Alarm              = true -- Play an alarm when you receive a message that's likely for you?
+Reply              = true -- Automatically reply to messages that are likely for you?
+ReplyLimit         = 3    -- Maximum number of replies per player.
+MinLevelForReply   = 10   -- Won't reply or log messages from players below this level.
+MaxPlayersOnScreen = 3    -- If the number of other players on the screen is higher than this we will not reply to local messages
+MinResponseTime    = 1500
+MaxResponseTime    = 3000
+DefaultResponses   = {"greejk?", "hmm?", "?", "what?", "why y here", "bah"}
+ 
+-- TheySay list case-insensitive prefixes, exact matches aren't required.
+SpecificResponses =
+{
+    {TheySay = {"hi", "hello", "hey"}, WeRespond = {"hi", "hello", "Hello", "ghaz"}},
+    {TheySay = {"kill", "dont", "don't", "mine", "my", "me"}, WeRespond = {"sry", "sorry"}},
+    {TheySay = {"bot", "cheat"}, WeRespond = {"i no cheat", "u bot?", "no bot", "lol no", "no", "LOL!!!"}},
+    {TheySay = {"long", "how long"}, WeRespond = {"few hours", "long", "very long"}},
+    {TheySay = {"first", "me first", "im first", "i'm first"}, WeRespond = {"?", "no", "what?", "really?"}},
+    {TheySay = {"?"}, WeRespond = {"im here", "me hunt", "me first", "not leaving"}},
+    {TheySay = {"leave"}, WeRespond = {"no", "no leave", "no bully"}},
+}
+ 
+---------------------------------------------
+-------------- END OF CONFIG ----------------
+---------------------------------------------
+ 
+local function selectResponse(text)
+    for _, responseData in ipairs(SpecificResponses) do
+        for _, prefix in ipairs(responseData["TheySay"]) do
+            if text:match("^"..prefix) then
+                return responseData["WeRespond"][math.random(1, #responseData["WeRespond"])]
+            end
+        end
+    end
+    return DefaultResponses[math.random(1, #DefaultResponses)]
+end
+ 
+-- If there's an npc on screen the player might be speaking to it rather than us.
+local function npcsOnScreen()
+    local count = 0
+    for _, _ in Creature.iNpcs(7) do
+        count = count + 1
+    end
+    return count
+end
+ 
+-- If there's too many players on screen they might be talking to each others. But we'll let the user configure how many that is too many.
+local function playersOnScreen()
+    local count = 0
+    for name, _ in Creature.iPlayers(7) do
+        if name ~= Self.Name() then
+            count = count + 1
+        end
+    end
+    return count    
+end
+ 
+local function isSafeToReply()
+    return (not XenoBot.IsInRealTibia() or npcsOnScreen() == 0) and playersOnScreen() <= MaxPlayersOnScreen
+end
+ 
+-- We also filter out low levels as they often are spamming advertisements.
+local function isValidSpeaker(name, level)
+    return name ~= Self.Name() and level and level > MinLevelForReply
+end
+ 
+-- To avoid spamming we set a maximum number of replies per player.
+local responseCounter = {}
+local function withinReplyLimit(name)
+    local repliesAreWithinLimit = (responseCounter[name] or 0) < ReplyLimit
+    responseCounter[name] = (responseCounter[name] or 0) + 1
+    return repliesAreWithinLimit
+end
+ 
+ 
+local channel = Channel.New("Chat Log", function() end)
+ 
+ 
+-- Replies to local messages
+LocalSpeechProxy.OnReceive("Chat Replier", function(_, msgType, speaker, level, text)
+    local level = tonumber(level)
+    if msgType == "say" and isValidSpeaker(speaker, level) and isSafeToReply() then
+        channel:SendOrangeMessage(speaker .. " [" .. level .. "]", text)
+ 
+        if Alarm then alert() end
+ 
+        if Reply and withinReplyLimit(speaker) then
+            local response = selectResponse(text)
+            if response then
+                wait(MinResponseTime, MaxResponseTime)
+                Self.Say(response, 20)
+                channel:SendOrangeMessage("You", response)
+            end
+        end
+    end
+end)
+ 
+-- Replies to private messages
+PrivateMessageProxy.OnReceive("Chat Replier", function (_, speaker, level, text)
+    local level = tonumber(level)
+    if isValidSpeaker(speaker, level) then
+        channel:SendYellowMessage(speaker .. " [" .. level .. "]", text)
+        if Alarm then alert() end
+ 
+        if Reply and withinReplyLimit(speaker) then
+            local response = selectResponse(text)
+            if response then
+                wait(MinResponseTime, MaxResponseTime)
+                Self.PrivateMessage(speaker, response)
+                channel:SendYellowMessage("You", response)
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Corpse Looter.lua
+SIZE: 4225
+<<<CONTENT>>>
+--  How to use this:
+--  Make a Label Just Outside TP and put a line:
+--  crocModule:Start()
+-- When exiting the boss Room you should:
+-- crocModule:Stop() 
+ 
+function getContainerByIndex(myIndex)
+    for index, container in Container.iContainers() do
+        if(index == myIndex) then
+        return container
+        end
+    end
+    return nil
+end
+ 
+local crocModule = Module.New("LootSpidrisBoss", function()
+    local position
+    local lootItems = {Item.GetID("violet gem"), Item.GetID("carapace shield"), Item.GetID("hive scythe"), Item.GetID("Calopteryx Cape")}   -- Please modify it to include the Croc Rare Items
+    local productItems = {Item.GetID("spidris mandible"), Item.GetID("compund eye"), Item.GetID("small ruby")}
+    local goldContainer = getContainerByIndex(1)                                                                        -- 1 Second Backpack
+    local cpContainer = getContainerByIndex(2)      -- 2 Third Backpack
+    local prodContainer = getContainerByIndex(3)
+    local target = Creature.New(Self.TargetID)                                                                              -- Must create the Creature Object from the current Target
+    if target:Name() == "Spidris" then   
+                                                                               -- If the Creature Name is "The Snapper" then
+        if target:isAlive() then                                                                                                        -- If it's alive...
+            position = target:Position()                                                                                                -- Lets save the position so we loot it later
+        end
+        if not target:isAlive() and position ~= nil then                                                                    -- If there is a position and the Croc died then we can loot it
+            Looter.Stop()                                                                                                                          -- Time to loot the snapper
+            Self.UseItemFromGround(position.x, position.y, position.z)                                              -- Attempt to open Crocodile Boss Corpse
+            wait(300)
+            local crocBody = Container.GetLast()                                                                                -- Container object for the just opened Boss Corpse
+            for slot, item in crocBody:iItems() do                                                                              -- Iterate all Items in the Croc Body
+                if table.contains(lootItems, item.id) then                                                                          -- If the item is in the list then loot it
+                    crocBody:MoveItemToContainer(slot, cpContainer, cpContainer:ItemCount() - 1)        -- This should loot all rares into your Creature Product Backpcak
+                end
+                if(item.id == 3031 or item.id == Item.GetID("platinum coin")) then                                                                                            -- If the Item is Gold Coins
+                    crocBody:MoveItemToContainer(slot, goldContainer, goldContainer:ItemCount() - 1)    -- This should loot all gold Coins into your Gold Backpack
+                end
+                if table.contains(productItems, item.id) then                                                                          -- If the item is in the list then loot it
+                    crocBody:MoveItemToContainer(slot, prodContainer, prodContainer:ItemCount() - 1)        -- This should loot all rares into your Creature Product Backpcak
+                end
+                module:Delay(600)                                                                                                   -- Lets wait 600 MS until we move next item shall we?
+            end
+            Looter.Start()
+            position = nil                                                                                                                  -- We finished looting the Crocodile, lets clear this just to be safe
+        end
+    end
+end, false)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Dasher Equipments.lua
+SIZE: 1999
+<<<CONTENT>>>
+-- BE HAPPY :D
+
+----- SET SAFE -----
+WeaponSafe = Item.GetID("club")
+ArmorSafe  = Item.GetID("frostheart platemail")
+ShieldSafe = Item.GetID("prismatic shield")
+HelmetSafe = Item.GetID("prismatic helmet")
+LegsSafe   = Item.GetID("falcon greaves")
+AcessSafe  = Item.GetID("lit moon mirror")
+
+----- SET HUNT -----
+WeaponHunt = Item.GetID("hammer of destruction")
+ArmorHunt  = Item.GetID("falcon plate")
+HelmetHunt = Item.GetID("falcon coif")
+LegsHunt   = Item.GetID("falcon greaves")
+AcessHunt  = Item.GetID("gleaming starlight vial")
+ShieldHunt = Item.GetID("")
+
+
+
+----- TROCA EQUIPS(SAFE) -----
+elseif (label == "EquipsSAFE") then
+    print("Trocando para Equips SAFE!")
+    wait(100)
+    Walker.Stop()
+    while Self.Weapon().id ~= WeaponSafe do
+    Self.Equip(WeaponSafe, "weapon")
+    end
+    while Self.Shield().id ~= ShieldSafe do
+    Self.Equip(ShieldSafe, "shield")
+    end
+    while Self.Armor().id ~= ArmorSafe do
+    Self.Equip(ArmorSafe, "armor")
+    end
+    while Self.Head().id ~= HelmetSafe do
+    Self.Equip(HelmetSafe, "head")
+    end
+    while Self.Legs().id ~= LegsSafe do
+    Self.Equip(LegsSafe, "legs")
+    end
+    while Self.Ammo().id ~= AcessSafe do
+    Self.Equip(AcessSafe, "ammo")
+    end
+    Walker.Start()
+    
+            
+    ----- TROCA EQUIPS(HUNT) -----
+    elseif (label == "EquipsHUNT") then
+    print("Trocando para Equips HUNT!")
+    wait (100)
+    Walker.Stop()
+    while Self.Weapon().id ~= WeaponHunt do
+    Self.Equip(WeaponHunt, "weapon")
+    end
+    while Self.Armor().id ~= ArmorHunt do
+    Self.Equip(ArmorHunt, "armor")
+    end
+    while Self.Head().id ~= HelmetHunt do
+    Self.Equip(HelmetHunt, "head")
+    end
+    while Self.Legs().id ~= LegsHunt do
+    Self.Equip(LegsHunt, "legs")
+    end
+    while Self.Ammo().id ~= AcessHunt do
+    Self.Equip(AcessHunt, "ammo")
+    end
+    while Self.Shield().id ~= ShieldHunt do
+    Self.Equip(ShieldHunt, "shield")
+    end
+    Walker.Start()<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Exercise Training.lua
+SIZE: 1158
+<<<CONTENT>>>
+Module.New("Exercise Checker", function()
+
+	GenericTextMessageProxy.OnReceive("", function(proxy, text)
+		if string.find(text, "exercise club")
+			then
+			Module.Stop ("Exercise")
+			print ("Training!")
+		end
+
+		if string.find(text, "You stop exercising!")
+			then
+			print ("Waiting for the 30 seconds!")
+			wait(32000)
+
+			Module.Start ("Exercise")
+		end
+	end)
+end)
+
+
+Module.New("Exercise", function(exercising)
+
+local Exercise_Item_ID = 28554 --~ Club
+local Dummies_ID = {28558, 28559, 28560, 28561, 28562, 28563, 28564, 28565}
+
+for y = -1, 1
+	do 
+
+	for x = -1, 1
+		do
+
+		if table.contains(Dummies_ID, Map.GetTopUseItem(Self.Position().x+x, Self.Position().y+y, Self.Position().z).id)
+			then
+			Self.UseItemWithGround(Exercise_Item_ID, Self.Position().x+x, Self.Position().y+y, Self.Position().z)
+		end
+	end
+end
+
+	exercising:Delay(2000)
+
+end)
+
+--[[
+__________________________________________________________________________________________________________________________|
+
+Exercise items list:
+____________________|
+
+Sword: 28552
+Axe:   28553
+Club:  28554
+Bow:   28555
+Rod:   28556
+Wand:  28557
+
+]]<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Exeta Res.lua
+SIZE: 1270
+<<<CONTENT>>>
+local utitoTimer = 10 -- interval to cast utito tempo when creature is near
+local radius = 2 -- radius of selfpos to count creatures
+local creatureList = {"Demon", "Vexclaw", "Hellflayer", "Grimeleech"} -- creaturelist
+local creatureAmount = 2 -- if total creature amount is above this, cast utito tempo
+local timer = utitoTimer -- defualt value
+ 
+for i = 1, #creatureList do
+    creatureList[i] = creatureList[i]:lower()
+end
+ 
+function monstersAround(radius)
+    local tbl = {}
+    for i = CREATURES_LOW, CREATURES_HIGH do
+        local c = Creature.New(i)
+        if (c:isValid() and not c:isSelf()) then
+            if (c:isOnScreen() and c:isVisible() and c:isAlive()) then
+                if (c:DistanceFromSelf() <= radius) then
+                    tbl[#tbl+1] = c:Name():lower()
+                end
+            end
+        end
+    end
+    return tbl
+end
+ 
+Module.New("Exeta Res", function(mod)
+    local mAround = monstersAround(radius)
+    for i = 1, #mAround do
+        if (table.contains(creatureList, mAround[i]) or #mAround > creatureAmount) and os.difftime(os.clock(), timer) > utitoTimer then
+            Self.Cast("Exeta res")
+            timer = os.clock()
+            break
+        end
+    end
+    mod:Delay(2000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Exori if Stuck in spesific position for specific time.lua
+SIZE: 687
+<<<CONTENT>>>
+while (true) do
+
+local posx = Self.Position().x
+local posy = Self.Position().y
+local posz = Self.Position().z
+local counter = 0
+
+    for _, c in Creature.iMonsters() do
+        if c:isAlive() and c:isOnScreen() then
+            while (posx == Self.Position().x and posy == Self.Position().y and posz == Self.Position().z) do
+            counter = counter + 1
+                if counter > 30 then
+                    if Self.isAreaPvPSafe(7, false) == true then
+                        Self.Say("exori")
+                        break
+                    end
+                break
+                end
+                wait(1000)
+            end
+        end
+    end
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Language.lua
+SIZE: 7709
+<<<CONTENT>>>
+---------------------------------
+-----Yalahar Minos or Elves------
+----By Xiaospike & Joshwa534-----
+------------Enjoy!!!-------------
+---------------------------------
+
+--------- BP SETUP ----------
+-- [BP 1] - Main + Rares
+-- [BP 2] - Products
+-- [BP 3] - Gold
+
+--------- DP SETUP ----------
+-- [DP 1] - Rares
+-- [DP 2] - Products
+
+------ REFILL SETTINGS ------
+local MinMana = 1 --- How many mana potions until you leave the hunt.
+local MaxMana = 50 --- How many mana potions you begin the hunt with.
+
+local MinHealth = 1 --- How many health potions until you leave the hunt.
+local MaxHealth = 25 --- How many health potions you begin the hunt with.
+
+local GoldBP = 8860 --- Item ID of your gold backpack.
+local MinCap = 5 --- Leaves spawn when character reaches this cap.
+local HideEquipment = true --- Do you want to minimize your equipment?
+local LogoutStamina = true --- Do you want to logout at 16 hours? (Inside the depot)
+
+local MaxAmmo = 15 --- How many spears you begin the hunt with.
+local MinAmmo = 1 --- How many spears left when you leave the hunt.
+
+----- LOCATION SETTINGS -----
+local Elves = false --- Do you want to hunt the Elves?
+
+--------------------------------------------------------------------
+--------------------------------------------------------------------
+--------------------------------------------------------------------
+-------------------- DO NOT TOUCH THIS CODE ------------------------
+---------------------- IF YOU DO NOT KNOW --------------------------
+---------------------- WHAT YOU ARE DOING --------------------------
+--------------------------------------------------------------------
+--------------------------------------------------------------------
+--------------------------------------------------------------------
+
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")
+
+    print([[
+    Yalahar Minotaurs or Elves by Xiaospike & Joshwa534]])
+    wait(5000)
+
+function onWalkerSelectLabel(labelName)
+    if (labelName == "checker1") then
+        Walker.ConditionalGoto((Self.ItemCount(268) <= MinMana) or (Self.Cap() < MinCap) or (Self.ItemCount(266) <= MinHealth) or (Self.ItemCount(7378) <= MinAmmo) or ((LogoutStamina) and (Self.Stamina() < 840)), "leave1", "keepHunting1")
+
+    elseif (labelName == "checker2") then
+        Walker.ConditionalGoto((Self.ItemCount(268) <= MinMana) or (Self.Cap() < MinCap) or (Self.ItemCount(266) <= MinHealth) or (Self.ItemCount(7378) <= MinAmmo) or ((LogoutStamina) and (Self.Stamina() < 840)), "leave2", "keepHunting2")
+
+    elseif (labelName == "checkHuntSpot") then
+        Walker.ConditionalGoto((Elves), "toElves", "toMinos")
+
+    elseif (labelName == "GotoTown") then
+        Walker.Goto("toTown")
+
+    elseif (labelName == "checkstuff") then
+        local ESTMana = (MaxMana-20)
+        Walker.ConditionalGoto((Self.ItemCount(268) < ESTMana) or (Self.ItemCount(266) < MaxHealth) or (Self.ItemCount(7378) < MaxAmmo), "resupply", "tohunt")
+
+    elseif (labelName == "bank") then
+        local withdrawManas = math.max(MaxMana - Self.ItemCount(268), 0)*50
+        local withdrawHealths = math.max(MaxHealth - Self.ItemCount(266), 0)*45
+        local withdrawAmmo = math.max(MaxAmmo - Self.ItemCount(7378), 0)*15
+        local totalmoneyneeded = (withdrawManas + withdrawHealths + withdrawAmmo)
+        local MATHCEIL = (math.ceil((totalmoneyneeded/1000)))*1000
+        Walker.Stop()
+        Self.SayToNpc({"hi", "deposit all", "yes"}, 65)
+        if (totalmoneyneeded > 0) then
+            Self.SayToNpc({"withdraw " .. MATHCEIL, "yes"}, 65)
+        end
+        wait(2000)
+        Walker.Start()
+
+    elseif (labelName == "deposit") then
+        Walker.Stop()
+        Self.ReachDepot()
+        Self.DepositItems({7438, 0}, {3073, 0}, {3037, 0}, {7401, 0}, {7425, 0}, {3082, 0})
+        Self.DepositItems({5922, 1},{5921, 1},{11473, 1},{11465, 1}, {3061, 1}, {237, 1}, {5878, 1}, {11472, 1}, {11464, 1}, {11482, 1}, {9635, 1}, {11451, 1}, {11483, 1})
+        if (LogoutStamina) and (Self.Stamina() < 960) then
+            Walker.Stop()
+        else
+            Walker.Start()
+        end
+
+    elseif (labelName == "potions") then
+        Walker.Stop()
+        if (Self.ItemCount(268) < MaxMana) or (Self.ItemCount(266) < MaxHealth) then
+            Self.SayToNpc({"hi", "trade"}, 100)
+            wait(2000)
+            if (Self.ItemCount(268) < MaxMana) then
+                BuyItems(268, MaxMana)
+                wait(500)
+            end
+            if (Self.ItemCount(266) < MaxHealth) then
+                BuyItems(266, MaxHealth)
+                wait(500)
+            end
+            wait(200, 500)
+        end
+        Walker.Start()
+
+    elseif (labelName == "buyammo") then
+        Walker.Stop()
+        Self.SayToNpc({"hi", "trade"}, 65)
+        wait(1000)
+        if (Self.ItemCount(7378) < (MaxAmmo)) then
+            BuyItems(7378, MaxAmmo)
+            wait(500)
+        end
+        Walker.Start()
+
+    elseif (labelName == "resetbp") then
+        Walker.Stop()
+        Container.Close(GoldBP)
+        wait(1000)
+        Container.GetFirst():OpenChildren(GoldBP)
+        wait(1000)
+        Container.GetByName(GoldBP):Minimize()
+        if (HideEquipment) then
+            Client.HideEquipment()
+            wait(1000)
+        end
+        Walker.Start()
+    end
+end
+
+----------------------- Functions ----------------------
+function SellItems(item) -- item = item ID
+    wait(300, 1700)
+    Self.ShopSellItem(item, Self.ShopGetItemSaleCount(item))
+    wait(900, 1200)
+end
+
+function BuyItems(item, count) -- item = item id, count = how many you want to buy up to
+    wait(900, 1200)
+    if (Self.ItemCount(item) < count) then
+    Self.ShopBuyItem(item, (count-Self.ItemCount(item)))
+    wait(200, 500)
+    end
+end
+Self.ReachDepot = function (tries)
+    local tries = tries or 3
+    Walker.Stop()
+    local DepotIDs = {3497, 3498, 3499, 3500}
+    local DepotPos = {}
+    for i = 1, #DepotIDs do
+        local dps = Map.GetUseItems(DepotIDs[i])
+        for j = 1, #dps do
+            table.insert(DepotPos, dps[j])
+        end
+    end
+    local function gotoDepot()
+        local pos = Self.Position()
+        print("Depots found: " .. tostring(#DepotPos))
+        for i = 1, #DepotPos do
+            location = DepotPos[i]
+            Self.UseItemFromGround(location.x, location.y, location.z)
+            wait(1000, 2000)
+            if Self.DistanceFromPosition(pos.x, pos.y, pos.z) >= 1 then
+                wait(5000, 6000)
+                if Self.DistanceFromPosition(location.x, location.y, location.z) == 1 then
+                    Walker.Start()
+                    return true
+                end
+            else
+                print("Something is blocking the path. Trying next depot.")
+            end
+        end
+        return false
+    end
+
+    repeat
+        reachedDP = gotoDepot()
+        if reachedDP then
+            return true
+        end
+        tries = tries - 1
+        sleep(100)
+        print("Attempt to reach depot was unsuccessfull. " .. tries .. " tries left.")
+    until tries <= 0
+
+    return false
+end
+
+Map.GetUseItems = function (id)
+    if type(id) == "string" then
+        id = Item.GetID(id)
+    end
+    local pos = Self.Position()
+    local store = {}
+    for x = -7, 7 do
+        for y = -5, 5 do
+            if Map.GetTopUseItem(pos.x + x, pos.y + y, pos.z).id == id then
+                itemPos = {x = pos.x + x, y = pos.y + y, z = pos.z}
+                table.insert(store, itemPos)
+            end
+        end
+    end
+    return store
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Loot Seller.lua
+SIZE: 12347
+<<<CONTENT>>>
+local lootCont = "Brocade Backpack"     -- Loot Container in Depot
+local NPC = "Blue"                     -- "Green"/"Blue"/"Rashid"
+
+local MerchantsAndItems =
+{
+    BlueDjinn = {"Magic Light Wand", "Orb", "Wand of Cosmic Energy", "Stealth Ring", "Wand of Decay", "Wand of Draconia", "Wand of Dragonbreath", "Wand of Inferno", "Wand of Starstorm", "Wand of Voodoo", "Wand of Vortex", "Angelic Axe", "Blue Robe", "Bonelord Shield", "Boots of Haste", "Broadsword", "Butcher's Axe", "Crown Armor", "Crown Helmet", "Crown Legs", "Crown Shield", "Crusader Helmet", "Dragon Lance", "Dragon Shield", "Earth Spike Sword", "Earth War Hammer", "Energy Spike Sword", "Energy War Hammer", "Fiery Spike Sword", "Fiery War Hammer", "Fire Axe", "Fire Sword", "Glorious Axe", "Guardian Shield", "Ice Rapier", "Icy Spike Sword", "Icy War Hammer", "Noble Armor", "Obsidian Lance", "Queen's Sceptre", "Royal Helmet", "Shadow Sceptre", "Spike Sword", "Thaian Sword", "War Hammer"},
+    GreenDjinn = {"Ancient Shield", "Black Shield", "Bonebreaker", "Dark Armor", "Dark Helmet", "Dragon Hammer", "Dreaded Cleaver", "Earth Knight Axe", "Energy Knight Axe", "Fiery Knight Axe", "Giant Sword", "Haunted Blade", "Icy Knight Axe", "Knight Armor", "Knight Axe", "Knight Legs", "Mystic Turban", "Onyx Flail", "Poison Dagger", "Scimitar", "Serpent Sword", "Skull Staff", "Strange Helmet", "Titan Axe", "Tower Shield", "Vampire Shield", "Warrior Helmet", "Hailstorm Rod", "Moonlight Rod", "Mysterious Fetish", "Necrotic Rod", "Northwind Rod", "Snakebite Rod", "Springsprout Rod", "Strange Talisman", "Terra Rod", "Underworld Rod"},
+    Rashid = {"Abyss Hammer", "Amber Staff", "Ancient Amulet", "Assassin Dagger", "Bandana", "Beastslayer Axe", "Beetle Necklace", "Berserker", "Blacksteel Sword", "Blessed Sceptre", "Bone Shield", "Bonelord Helmet", "Buckle", "Brutetamer's Staff", "Castle Shield", "Chaos Mace", "Coconut Shoes", "Composite Hornbow", "Cranial Basher", "Crocodile Boots", "Crystal Mace", "Crystal Necklace", "Crystal Ring", "Crystal Sword", "Crystalline Armor", "Daramanian Mace", "Daramanian Waraxe", "Dark Shield", "Death Ring", "Demon Shield", "Demonbone Amulet", "Demonrage Sword", "Devil Helmet", "Diamond Sceptre", "Doll", "Dragon Scale Mail", "Dragon Slayer", "Dragonbone Staff", "Dreaded Cleaver", "Earth Cranial Basher", "Earth Dragon Slayer", "Earth Heroic Axe", "Earth Mystic Blade", "Earth Relic Sword", "Earth War Axe", "Elvish Bow", "Emerald Bangle", "Energy Cranial Basher", "Energy Dragon Slayer", "Energy Heroic Axe", "Energy Mystic Blade", "Energy Relic Sword", "Energy War Axe", "Epee", "Fiery Cranial Basher", "Fiery Dragon Slayer", "Fiery Heroic Axe", "Fiery Mystic Blade", "Fiery Relic Sword", "Fiery War Axe", "Flower Dress", "Flower Wreath", "Fur Boots", "Furry Club", "Glacier Amulet", "Glacier Kilt", "Glacier Mask", "Glacier Robe", "Glacier Shoes", "Gold Ring", "Golden Armor", "Golden Legs", "Guardian Halberd", "Hammer of Wrath", "Heavy Mace", "Heavy Machete", "Heavy Trident", "Heroic Axe", "Helmet of the Lost", "Hibiscus Dress", "Icy Cranial Basher", "Icy Dragon Slayer", "Icy Heroic Axe", "Icy Mystic Blade", "Icy Relic Sword", "Icy War Axe", "Jade Hammer", "Krimhorn Helmet", "Leaf Legs", "Leopard Armor", "Leviathan's Amulet", "Light Shovel", "Lightning Boots", "Lightning Headband", "Lightning Legs", "Lightning Pendant", "Lightning Robe", "Lunar Staff", "Magic Plate Armor", "Magma Amulet", "Magma Boots", "Magma Coat", "Magma Legs", "Magma Monocle", "Mammoth Fur Cape", "Mammoth Fur Shorts", "Mammoth Whopper", "Mastermind Shield", "Medusa Shield", "Mercenary Sword", "Mystic Blade", "Naginata", "Nightmare Blade", "Noble Axe", "Norse Shield", "Orcish Maul", "Paladin Armor", "Pair of Iron Fists", "Pirate Boots", "Pirate Hat", "Pirate Knee Breeches", "Pirate Shirt", "Pirate Voodoo Doll", "Platinum Amulet", "Ragnir Helmet", "Relic Sword", "Ring of the Sky", "Ruby Necklace", "Ruthless Axe", "Sacred Tree Amulet", "Sapphire Hammer", "Scarab Amulet", "Scarab Shield", "Shockwave Amulet", "Silver Brooch", "Silver Dagger", "Skull Helmet", "Skullcracker Armor", "Spiked Squelcher", "Steel Boots", "Swamplair Armor", "Taurus Mace", "Terra Amulet", "Terra Boots", "Terra Hood", "Terra Legs", "Terra Mantle", "The Justice Seeker", "Tortoise Shield", "Vile Axe", "Voodoo Doll", "War Axe", "War Horn", "Witch Hat", "Wyvern Fang"},
+}
+registerEventListener(WALKER_SELECTLABEL, 'onLabel')
+
+local totalprofit          = 0
+local profit              = HUD.New(10, 23, "Profit:", 255, 255, 255)
+local profitcount         = HUD.New(52, 23, "" .. totalprofit, 255, 255, 0)
+
+function onLabel(label)
+
+    if (label == 'ReachDepot') then
+        Walker.Stop()
+        Self.ReachDepot()
+        Walker.Start()
+
+    elseif (label == 'Start') then
+        if (NPC == 'Green') or (NPC == 'Blue') then
+            Walker.Goto('StartDjinn')
+            print("Going to the Djinns!")
+        elseif (NPC == 'Rashid') then
+            Walker.Goto('StartRashid')
+            print("Going to Rashid!")
+        end
+
+    elseif (label == 'Depot') then
+        Walker.Stop()
+        if (type(lootCont) == 'string') then
+            lootCont = Item.GetID(lootCont)
+        end
+        Self.OpenDepot()
+        local depot = Container.New('Depot Chest')
+        if (depot) then
+            local spot, gotLoot = 0, false
+            repeat
+                for s = 0, depot:ItemCount() do
+                    local item = depot:GetItemData(s)
+                    if (item.id == lootCont) then
+                        spot = s
+                        break
+                    end
+                end
+                local startCap = Self.Cap()
+                depot:MoveItemToContainer(spot, 0, 19)
+                wait(200, 500)
+                if (startCap == Self.Cap()) then
+                    depot:UseItem(spot, true)
+                    depot = Container.New(depot:Index())
+                else
+                    gotLoot = true
+                end
+                wait(200, 500)
+            until gotLoot
+        end
+        Walker.Start()
+
+    elseif (label == 'CheckCity') then
+        if (Self.Position().x > 32249) and (Self.Position().x < 32279) and (Self.Position().y > 31133) and (Self.Position().y < 31149) then
+            Walker.Goto('RashidSvar')
+            print("You are in Svargrond!")
+        elseif (Self.Position().x > 32324) and (Self.Position().x < 32343) and (Self.Position().y > 32828) and (Self.Position().y < 32850) then
+            Walker.Goto('RashidLib')
+            print("You are in Liberty Bay!")
+        elseif (Self.Position().x > 32616) and (Self.Position().x < 32638) and (Self.Position().y > 32734) and (Self.Position().y < 32752) then
+            Walker.Goto('RashidPort')
+            print("You are in Port Hope!")
+        elseif (Self.Position().x > 33116) and (Self.Position().x < 33137) and (Self.Position().y > 32833) and (Self.Position().y < 32855) then
+            Walker.Goto('RashidAnk')
+            print("You are in Ankrahmun!")
+        elseif (Self.Position().x > 33202) and (Self.Position().x < 33225) and (Self.Position().y > 32452) and (Self.Position().y < 32468) then
+            Walker.Goto('RashidDar')
+            print("You are in Darashia!")
+        elseif (Self.Position().x > 33158) and (Self.Position().x < 33177) and (Self.Position().y > 31792) and (Self.Position().y < 31816) then
+            Walker.Goto('RashidEdron')
+            print("You are in Edron!")
+        elseif (Self.Position().x > 32332) and (Self.Position().x < 32347) and (Self.Position().y > 31772) and (Self.Position().y < 31789) then
+            Walker.Goto('RashidCarlin')
+            print("You are in Carlin!")
+        end
+
+    elseif (label == 'PickDjinn') then
+        if (NPC == 'Green') then
+            Walker.Goto('GoToGreen')
+            print("Going to the Green Djinns!")
+        elseif (NPC == 'Green') then
+            Walker.Goto('GoToBlue')
+            print("Going to the Blue Djinns!")
+            end
+
+    elseif (label == 'Alesar') then
+        Walker.Stop()
+        Self.SayToNpc({'hi','trade'}, 65)
+        wait(400)
+        for i = 1, #MerchantsAndItems.GreenDjinn do
+            if (Self.ShopGetItemSaleCount(MerchantsAndItems.GreenDjinn:lower()) >= 1) then
+                Self.ShopSellAllItems(MerchantsAndItems.GreenDjinn)
+                wait(300, 500)
+            end
+        end
+        Walker.Start()
+
+    elseif (label == 'Yaman') then
+        Walker.Stop()
+        Self.SayToNpc({'hi','trade'}, 65)
+        wait(400)
+        for i = 1, #MerchantsAndItems.GreenDjinn do
+            if (Self.ShopGetItemSaleCount(MerchantsAndItems.GreenDjinn:lower()) >= 1) then
+                Self.ShopSellAllItems(MerchantsAndItems.GreenDjinn)
+                wait(300, 500)
+            end
+        end
+        Walker.Start()
+
+    elseif (label == 'Haroun') then
+        Walker.Stop()
+        Self.SayToNpc({'hi','trade'}, 65)
+        wait(400)
+        for i = 1, #MerchantsAndItems.BlueDjinn do
+            if (Self.ShopGetItemSaleCount(MerchantsAndItems.BlueDjinn:lower()) >= 1) then
+                Self.ShopSellAllItems(MerchantsAndItems.BlueDjinn)
+                wait(300, 500)
+            end
+        end
+        Walker.Start()
+
+    elseif (label == 'Nah\'Bob') then
+        Walker.Stop()
+        Self.SayToNpc({'hi','trade'}, 65)
+        wait(400)
+        for i = 1, #MerchantsAndItems.BlueDjinn do
+            if (Self.ShopGetItemSaleCount(MerchantsAndItems.BlueDjinn:lower()) >= 1) then
+                Self.ShopSellAllItems(MerchantsAndItems.BlueDjinn)
+                wait(300, 500)
+            end
+        end
+        Walker.Start()
+
+    elseif (label == 'Rashid') then
+        Walker.Stop()
+        Creature.Follow("Rashid")
+        wait(500)
+        Self.SayToNpc({'hi','trade'}, 65)
+        wait(400)
+        for i = 1, #MerchantsAndItems.Rashid do
+            if (Self.ShopGetItemSaleCount(MerchantsAndItems.Rashid:lower()) >= 1) then
+                Self.ShopSellAllItems(MerchantsAndItems.Rashid)
+                wait(300, 500)
+            end
+        end
+        Walker.Start()
+
+    elseif (label == 'Bank') then
+        Walker.Stop()
+        totalprofit = totalprofit + Self.Money()
+        profitcount:SetText("" .. totalprofit)
+        Self.SayToNpc({"Hi", "deposit all", "yes", "balance"}, 65)
+        Walker.Start()
+
+    end
+end
+
+----------------------- Functions ----------------------
+Self.ReachDepot = function (tries)
+    local tries = tries or 3
+    Walker.Stop()
+    local DepotIDs = {3497, 3498, 3499, 3500}
+    local DepotPos = {}
+    for i = 1, #DepotIDs do
+        local dps = Map.GetUseItems(DepotIDs)
+        for j = 1, #dps do
+            table.insert(DepotPos, dps[j])
+        end
+    end
+    local function gotoDepot()
+        local pos = Self.Position()
+        print("Depots found: " .. tostring(#DepotPos))
+        for i = 1, #DepotPos do
+            location = DepotPos
+            Self.UseItemFromGround(location.x, location.y, location.z)
+            wait(1000, 2000)
+            if Self.DistanceFromPosition(pos.x, pos.y, pos.z) >= 1 then
+                wait(5000, 6000)
+                if Self.DistanceFromPosition(location.x, location.y, location.z) == 1 then
+                    Walker.Start()
+                    return true
+                end
+            else
+                print("Something is blocking the path. Trying next depot.")
+            end
+        end
+        return false
+    end
+
+    repeat
+        reachedDP = gotoDepot()
+        if reachedDP then
+            return true
+        end
+        tries = tries - 1
+        sleep(100)
+        print("Attempt to reach depot was unsuccessfull. " .. tries .. " tries left.")
+    until tries <= 0
+
+    return false
+end
+
+Map.GetUseItems = function (id)
+    if type(id) == "string" then
+        id = Item.GetID(id)
+    end
+    local pos = Self.Position()
+    local store = {}
+    for x = -7, 7 do
+        for y = -5, 5 do
+            if Map.GetTopUseItem(pos.x + x, pos.y + y, pos.z).id == id then
+                itemPos = {x = pos.x + x, y = pos.y + y, z = pos.z}
+                table.insert(store, itemPos)
+            end
+        end
+    end
+    return store
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Mana Percent.lua
+SIZE: 56
+<<<CONTENT>>>
+Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Might Ring Equiper.lua
+SIZE: 153
+<<<CONTENT>>>
+Module.New ('Might Ring Equiper',     function(Module)
+    if Self.Ring().id ~= 3048
+        then
+        Self.Equip (3048, "ring")
+    end
+    end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Monster Alarm.lua
+SIZE: 1303
+<<<CONTENT>>>
+--Config
+
+local config = {
+
+	Creature_Count = 1,                  -- Number of creatures to play alarm
+
+	Distance = 9,                        -- Distance to consider monsters
+
+	Monsters = {"Sight of Surrender"}    -- Name of monster to escape from
+
+}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Creature Escaper        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+
+while (true)
+	do
+
+	local amount = 0
+
+	for _, c in Creature.iMonsters(config.Distance)
+		do
+
+		if c:isAlive() and c:isOnScreen()
+			then
+
+			amount = amount +1
+		end
+	end
+
+	for name, creature in Creature.iMonsters()
+		do
+
+		if (table.contains(config.Monsters, name))
+			then
+
+			if creature:isValid()
+				and creature:isAlive()
+				and amount >= config.Creature_Count
+				and not Self.isInPz()
+				then
+
+				Targeting.Stop()
+				wait (100)
+				Walker.Start()
+				wait (100)
+				Looter.Stop()
+			end
+
+			if creature:isValid()
+				and creature:isAlive()
+				and amount < config.Creature_Count
+				and not Self.isInPz()
+				then
+
+				Targeting.Start()
+				wait (100)
+				Walker.Start()
+				wait (100)
+				Looter.Start()
+			end
+		end
+	end
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Monster Shooter.lua
+SIZE: 379
+<<<CONTENT>>>
+local config = {
+	['Frost Dragon'] = {strikes = {"exori max vis", "exori gran vis", "exori vis"}, hppc = {10, 2}, dist = 3}
+} 
+
+while (true) do
+local targ = Creature.GetByID(Self.TargetID())
+	for name, var in pairs(config) do
+
+		if targ:Name() == name and targ:isAlive() and targ:DistanceFromSelf() <= var.dist
+			then
+			for i=1, #var.strikes do
+		end
+	end
+end
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\NPC Potions Old.lua
+SIZE: 1639
+<<<CONTENT>>>
+------------> F ~--------------| NPC_Potions     |----------------------|
+        elseif Label == "NPC_Potions"
+            then
+            print ("Buying Potions now, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (40000)
+
+            local Items_List = {Vials= {"Empty Potion Flask"}}
+
+            if (Self.ItemCount(283) > 0)
+                or (Self.ItemCount(284) > 0)
+                or (Self.ItemCount(285) > 0)
+                then
+
+                Self.SayToNpc ({"hi", "trade"}, 100)
+
+                for i = 1, #Items_List.Vials
+                    do
+                    wait(150, 200)
+                    Self.ShopSellAllItems(283)
+                    wait(150, 200)
+                    Self.ShopSellAllItems(284)
+                    wait(150, 200)
+                    Self.ShopSellAllItems(285)
+                end
+            end
+
+            if     (Self.ItemCount(Mana_ID)   < Buy_Mana)
+                or (Self.ItemCount(Health_ID) < Buy_Health)
+                then
+                Self.SayToNpc ({"hi", "trade"}, 100)
+                
+                wait(2000)
+
+                while (Self.ItemCount(Mana_ID) < Buy_Mana)
+                    do
+                    Self.ShopBuyItemsUpTo(Mana_ID, Buy_Mana)
+
+                    wait(500,800)
+                end
+
+                while (Self.ItemCount(Health_ID) < Buy_Health)
+                    do
+                    Self.ShopBuyItemsUpTo(Health_ID, Buy_Health)
+
+                    wait(500,800)
+                end
+
+                wait(200, 500)
+            end
+
+            Walker.Start()<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Next Rings Opener.lua
+SIZE: 327
+<<<CONTENT>>>
+--RING CHECKER
+local RingChecker = true
+Module.New ('Ring Checker', function(Module)
+	Container.New("Demon Backpack")
+	local RingBP = Container.New("Demon Backpack")
+    if (Self.ItemCount(3093) < 1) and RingChecker then
+       print("No Rings")
+	   RingBP:UseItem(RingBP:ItemCount()-1, true)
+	   wait(1000)
+	end
+end)<<<FILE_END>>>

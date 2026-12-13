@@ -1,0 +1,3472 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 11.lua
+SIZE: 36131
+<<<CONTENT>>>
+init start
+    -----------------------------------------------------------------------
+    -------------------------------- CONFIG -------------------------------
+    -----------------------------------------------------------------------
+    Config = {
+        pvpsafe = true, -- Do you want to avoid hitting other players with spells?
+        buffersize = 2, -- How far outside of the spell's aoe to check for players?
+        ignoreParty = true, -- Is it ok to hit party members? Enable if you want to team hunt.
+
+        multiFloor = true, -- Check for players on other floors?
+        blacklistIds = {469, 1959, 1960}, -- Enable multi floor checks regardless of above settings if one of these items are on the screen. Add stuff like stairs and rope holes.
+
+        manaPotion = "ultimate mana potion", -- Which mana potion to use?
+
+        useStrongStrikes = true, -- Do you want to use strong strikes?
+        turnForWaves = false, -- Do you want to wave in directions other than the on your are facing?
+        spells = {
+            {name = "exevo gran mas vis", count = 9},
+            {name = "exevo gran mas vis", monsters = {"devourer", "blood Beast", "rot elemental"}, count = 7, minhp = 20},
+            {name = "thunderstorm rune", count = 5, monsters = {"devourer", "blood Beast", "rot elemental", "Quara Predator Scout", "Quara Hydromancer Scout", "quara pincher scout", "quara constrictor scout"}},
+            {name = "exevo vis hur", monsters = 't', count = 2},
+            {name = "thunderstorm rune", count = 2, monsters = {"devourer", "blood Beast", "rot elemental", "Quara Predator Scout", "Quara Hydromancer Scout", "quara pincher scout", "quara constrictor scout"}},
+            {name = "sudden death rune", monsters = {"devourer"}},
+        }
+    }
+
+    -----------------------------------------------------------------------
+    ---------------------------- END OF CONFIG ----------------------------
+    -----------------------------------------------------------------------
+    local NORTH, EAST, SOUTH, WEST = 'n', 'e', 's', 'w'
+    local lastPlayerSeenTime = 0
+    -- All masks must be quadratical. You cannot leave out the zeros.
+    -- Also, all masks must have sizes that are odd numbers.   
+    masks = {
+        
+        ball = {
+            {0,0,1,1,1,0,0},
+            {0,1,1,1,1,1,0},
+            {1,1,1,1,1,1,1},
+            {1,1,1,1,1,1,1},
+            {1,1,1,1,1,1,1},
+            {0,1,1,1,1,1,0},
+            {0,0,1,1,1,0,0},
+        },
+
+        ["exevo gran mas flam"] = {
+            {0,0,0,0,0,1,0,0,0,0,0},
+            {0,0,0,1,1,1,1,1,0,0,0},
+            {0,0,1,1,1,1,1,1,1,0,0},
+            {0,1,1,1,1,1,1,1,1,1,0},
+            {0,1,1,1,1,1,1,1,1,1,0},
+            {1,1,1,1,1,1,1,1,1,1,1},
+            {0,1,1,1,1,1,1,1,1,1,0},
+            {0,1,1,1,1,1,1,1,1,1,0},
+            {0,0,1,1,1,1,1,1,1,0,0},
+            {0,0,0,1,1,1,1,1,0,0,0},
+            {0,0,0,0,0,1,0,0,0,0,0},
+        },
+
+        ["exevo gran mas vis"] = {
+            {0,0,0,0,0,0,1,0,0,0,0,0,0},
+            {0,0,0,0,0,1,1,1,0,0,0,0,0},
+            {0,0,0,0,1,1,1,1,1,0,0,0,0},
+            {0,0,0,1,1,1,1,1,1,1,0,0,0},
+            {0,0,1,1,1,1,1,1,1,1,1,0,0},
+            {0,1,1,1,1,1,1,1,1,1,1,1,0},
+            {1,1,1,1,1,1,1,1,1,1,1,1,1},
+            {0,1,1,1,1,1,1,1,1,1,1,1,0},
+            {0,0,1,1,1,1,1,1,1,1,1,0,0},
+            {0,0,0,1,1,1,1,1,1,1,0,0,0},
+            {0,0,0,0,1,1,1,1,1,0,0,0,0},
+            {0,0,0,0,0,1,1,1,0,0,0,0,0},
+            {0,0,0,0,0,0,1,0,0,0,0,0,0},
+        },
+
+        ["exevo gran mas frigo"] = {
+            {0,0,0,0,0,1,0,0,0,0,0},
+            {0,0,0,0,1,1,1,0,0,0,0},
+            {0,0,0,1,1,1,1,1,0,0,0},
+            {0,0,1,1,1,1,1,1,1,0,0},
+            {0,1,1,1,1,1,1,1,1,1,0},
+            {1,1,1,1,1,1,1,1,1,1,1},
+            {0,1,1,1,1,1,1,1,1,1,0},
+            {0,0,1,1,1,1,1,1,1,0,0},
+            {0,0,0,1,1,1,1,1,0,0,0},
+            {0,0,0,0,1,1,1,0,0,0,0},
+            {0,0,0,0,0,1,0,0,0,0,0},
+        },
+        
+        ["exevo gran mas tera"] = {
+            {0,0,0,0,0,0,1,0,0,0,0,0,0},
+            {0,0,0,0,1,1,1,1,1,0,0,0,0},
+            {0,0,0,1,1,1,1,1,1,1,0,0,0},
+            {0,0,1,1,1,1,1,1,1,1,1,0,0},
+            {0,1,1,1,1,1,1,1,1,1,1,1,0},
+            {0,1,1,1,1,1,1,1,1,1,1,1,0},
+            {1,1,1,1,1,1,1,1,1,1,1,1,1},
+            {0,1,1,1,1,1,1,1,1,1,1,1,0},
+            {0,1,1,1,1,1,1,1,1,1,1,1,0},
+            {0,0,1,1,1,1,1,1,1,1,1,0,0},
+            {0,0,0,1,1,1,1,1,1,1,0,0,0},
+            {0,0,0,0,1,1,1,1,1,0,0,0,0},
+            {0,0,0,0,0,0,1,0,0,0,0,0,0},
+        },
+
+        -- Waves should be entered as their NORTH direction.
+        -- The extra zeros in the other directions are needed for the 
+        -- rotations to work properly.
+
+        -- Also frigo hur and gran frigo hur
+        ["exevo flam hur"] = {
+            {0,0,0,1,1,1,0,0,0,},
+            {0,0,0,1,1,1,0,0,0,},
+            {0,0,0,0,1,0,0,0,0,},
+            {0,0,0,0,1,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,},
+        },
+
+        ["exevo vis hur"] = {
+            {0,0,0,0,1,1,1,0,0,0,0,},
+            {0,0,0,0,1,1,1,0,0,0,0,},
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+        },
+        ["exevo vis lux"] = {
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,1,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,},
+        },
+        ["exevo gran vis lux"] = {
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,},
+        },
+
+        -- Note that the strike mask will be centered over your look position rather than yourself.
+        strikes = {
+            -- Strikes dont get any buffer around them, and are treated sort of like waves in that the mask changes depending on which direction you're facing.
+            {0,0,1,0,0,},
+            {0,1,1,1,0,},
+            {1,1,1,1,1,},
+            {0,1,1,1,0,},
+            {0,0,0,0,0,},
+        }
+    }
+
+    masks["exevo frigo hur"] = masks["exevo flam hur"]
+    masks["exevo gran frigo hur"] = masks["exevo vis hur"]
+
+    -- Positions are stored in one dimensional tables by first converting them to numbers.
+    -- Note that for the sake of this script the z-coordinate is irrelevant.
+    -- Also, the function is linear. The number for a sum of two positions is the sum of the numbers for each position.
+    local function posToNum(x, y)
+        return 100000*x+y
+    end
+    -- Inverse of posToNum.
+    local function numToPos(n)
+        local y = n % 100000
+        local x = (n - y) / 100000
+        return x, y
+    end
+
+    -- Constants representing what to check for in a converted mask
+    local PLAYERS, PLAYERS_AND_MONSTERS = 0, 1
+
+    -- Converts a spell mask to a hashset containing the numerical offsets.
+    -- Every position within *margin* squares from a 1 in the original mask is added to the set.
+    local function convertMask(mask, margin, marginValue)
+        local marginValue = marginValue or PLAYERS
+        -- Node that the size of a mask must be an odd number since all spells are symmetrical.
+        local xmid, ymid = math.ceil(#mask / 2), math.ceil(#mask[1] / 2)
+
+        local convertedMask = {}
+
+        local function fillMask(margin, value)   
+            for y = 1, #mask do
+                for x = 1, #mask[y] do
+                    if mask[y][x] == 1 then
+                        for oy = y - margin, y + margin do
+                            for ox = x - margin, x + margin do 
+                                -- The masks are stored with indexes starting at 1,
+                                -- but in-game we have negative offsets for squares above or to the left of the character.
+                                convertedMask[posToNum(ox - xmid, oy - ymid)] = value
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        -- First write the pvp-safe area
+        if margin > 0 then
+            fillMask(margin, marginValue)
+        end
+        -- Then overwrite the area in which we check for monsters
+        fillMask(0, PLAYERS_AND_MONSTERS)
+        
+        return convertedMask
+    end
+
+    local function getSurroundings(multifloor, blacklist)
+        local monsters, players, shootables = {}, {}, {}
+
+        if not multifloor then
+            -- First check for blacklisted ids and enable multifloor if one is found
+            for x = $posx - 7, $posx + 7 do
+                for y = $posy - 5, $posy + 5 do
+                    local tile = gettile(x, y, $posz)
+                    for i = 1, tile.itemcount do
+                        -- Also treat blacklisted ids as players, since players may arrive
+                        if blacklist[tile.item[i].id] then multifloor = true end
+                    end
+                end
+            end
+        end
+        local maxzdiff = multifloor and 1 or 0
+
+        local xdiff = Config.pvpsafe and math.max(2, 4 - Config.buffersize) or 4
+        local ydiff = Config.pvpsafe and math.max(1, 3 - Config.buffersize) or 4
+        -- First filter out the walkable positions since we cannot shoot on top of walls
+        for x = $posx - xdiff, $posx + xdiff do
+            for y = $posy - ydiff, $posy + ydiff do
+                if tileshootable(x, y, $posz) and tileclickable(x, y, $posz) then
+                    shootables[posToNum(x, y)] = true
+                end
+            end
+        end
+
+        -- Add our creature tiles
+        foreach creature c 'm' do
+            if c.posz == $posz then
+                if c.issummon then
+                    players[posToNum(c.posx, c.posy)] = c
+                else
+                    monsters[posToNum(c.posx, c.posy)] = c
+                end
+            end
+        end
+
+        -- Add our player tiles
+        foreach creature c 'p' do
+            local isPartyMember = c.party >= 3 and c.party <= 10
+            if math.abs(c.posz - $posz) <= maxzdiff and not (Config.ignoreParty and isPartyMember) and
+                c.name ~= $name then
+                players[posToNum(c.posx, c.posy)] = c
+            end
+        end
+
+        return monsters, players, shootables
+    end
+
+    local function creatures(monsters, targetMonsters, filter)
+        local validMonsters = {}
+        local cogx, cogy, numMonsters = 0, 0, 0
+        for pos, c in pairs(monsters) do
+            if (not targetMonsters or targetMonsters[c.name:lower()]) and
+                (not filter or filter(c))
+            then
+                validMonsters[pos] = c
+                cogx = cogx + c.posx
+                cogy = cogy + c.posy
+                numMonsters = numMonsters + 1
+            end
+        end
+
+        return validMonsters, {x = cogx/numMonsters, y = cogy/numMonsters}
+    end
+
+    local function getScore(pos, mask, monsters, players, finalcheck, pvpsafe)
+        local score = 0
+        local effectedMonsters = {}
+        local monsters = monsters or {}
+
+        for offset, TYPE in pairs(mask) do
+            if pvpsafe and players[pos + offset] then
+                return -1
+            elseif TYPE == PLAYERS_AND_MONSTERS and monsters[pos + offset] then
+                score = score + 1
+                table.insert(effectedMonsters, monsters[pos + offset])
+            end
+        end
+        if not finalcheck or finalcheck(effectedMonsters) then
+            return score
+        else
+            return 0
+        end
+    end
+
+    local function getBestBallPos(monsters, players, shootables, mask, monsterNames, pvpsafe, filter, finalcheck)
+        local monsters, cog = creatures(monsters, monsterNames, filter)
+        local cx, cy = cog.x, cog.y
+
+        -- Ties are broken by preference for positions close to the monster's center of gravity
+        local function getTieScore(num)
+            local x, y = numToPos(num)
+            return math.abs(cx-x) + math.abs(cy-y)
+        end
+
+        -- Then find the best one among the shootables
+        local bestScore, bestTieScore, bestPos
+        for pos, _ in pairs(shootables) do
+            local score = getScore(pos, mask, monsters, players, finalcheck, pvpsafe)
+            local tieScore = getTieScore(pos)
+            if not bestScore or score > bestScore or (score == bestScore and tieScore < bestTieScore) then
+                bestScore, bestTieScore, bestPos = score, tieScore, pos
+            end
+        end
+        return bestPos, bestScore
+    end
+
+    -- For printing purposes
+    local SUCCESS, SKIP, RETRY = 0, 1, 2
+    statusString = {
+        [SUCCESS] = "SUCCESS",
+        [SKIP] = "SKIP",
+        [RETRY] = "RETRY"
+    }
+    -- Possible return values for a function that tries to shoot a spell
+    local STRIKE, SINGLE_TARGET_RUNE, BALL, UE, WAVE = 0, 1, 2, 3, 4
+    local typeString = {
+        [STRIKE] = "STRIKE",
+        [SINGLE_TARGET_RUNE] = "SINGLE TARGET RUNE",
+        [BALL] = "BALL",
+        [UE] = "UE",
+        [WAVE] = "WAVE",
+    }
+
+    local function getType(spell)
+        if type(spell) == 'number' then
+            spell = Item.GetName(spell)
+        end
+
+        spell = spell:lower()
+
+        for _, name in ipairs({"thunderstorm", "avalanche", "great fireball", "stone shower"}) do
+            if spell:match(name) then
+                return BALL
+            end
+        end
+
+        if spell:match("exori") then
+            return STRIKE
+        end
+
+        if spell:match("exevo gran mas") then
+            return UE
+        end
+
+        if spell:match("exevo") then
+            return WAVE
+        end
+
+        return SINGLE_TARGET_RUNE
+    end
+
+    local function rotateMask(mask, dir)
+        local ymax, xmax = #mask, #mask[1]
+
+        local function rotate(x, y)
+            if dir == NORTH then
+                return x, y
+            elseif dir == EAST then
+                return (ymax - y) + 1, x
+            elseif dir == SOUTH then
+                return x, (ymax - y) + 1
+            elseif dir == WEST then
+                return y, x
+            end
+        end
+
+        local newMask = {}
+        for y = 1, ymax do
+            table.insert(newMask, {})
+            for x = 1, xmax do
+                table.insert(newMask[y], 0)
+            end
+        end
+
+        for y = 1, ymax do
+            for x = 1, xmax do
+                if mask[y][x] == 1 then
+                    local nx, ny = rotate(x, y)
+                    newMask[ny][nx] = 1
+                end
+            end
+        end
+
+        return newMask
+    end
+
+    local function getMask(spell, TYPE, margin)
+        if TYPE == WAVE then
+            if not masks[spell] then print("Unknown spell: " .. spell) end
+            local convertedMasks = {}
+            for _, dir in ipairs({NORTH, EAST, SOUTH, WEST}) do
+                convertedMasks[dir] = convertMask(rotateMask(masks[spell], dir), margin)
+            end
+            return convertedMasks
+        elseif TYPE == STRIKE then
+            local convertedMasks = {}
+            for _, dir in ipairs({NORTH, EAST, SOUTH, WEST}) do
+                convertedMasks[dir] = convertMask(rotateMask(masks.strikes, dir), 0)
+            end
+            return convertedMasks
+        end
+
+        local base = masks.strikes
+        if TYPE == BALL then
+            base = masks.ball
+        elseif TYPE == UE then
+            if not masks[spell] then print("Unknown spell: " .. spell) end
+            base = masks[spell]
+        end
+        return convertMask(base, margin)
+    end
+
+    local mana = {
+        ["exevo gran mas vis"] = 600,
+        ["exevo gran mas flam"] = 1100,
+        ["exevo gran mas tera"] = 700,
+        ["exevo gran mas frigo"] = 1050,
+        
+        ["exori vis"] = 20,
+        ["exori flam"] = 20,
+        ["exori tera"] = 20,
+        ["exori frigo"] = 20,
+        ["exori mort"] = 20,
+        ["exori moe ico"] = 20,
+        
+        ["exori gran vis"] = 60,
+        ["exori gran flam"] = 60,
+        ["exori gran tera"] = 60,
+        ["exori gran frigo"] = 60,
+        
+        ["exori max frigo"] = 100,
+        ["exori max frigo"] = 100,
+        ["exori max frigo"] = 100,
+        ["exori max frigo"] = 100,
+        
+        ["exori min flam"] = 6,
+        ["exori amp vis"] = 60,
+
+        ["exevo flam hur"] = 25,
+        ["exevo vis hur"] = 170,
+        ["exevo frigo hur"] = 25,
+        ["exevo gran frigo hur"] = 170,
+
+        ["exevo vis lux"] = 40,
+        ["exevo gran vis lux"] = 110,
+    }
+
+    function string:titlecase()
+        return self:gsub("(%a)([%w_']*)", function(first, rest) return first:upper()..rest:lower() end)
+    end
+
+    local function convertCategory(c)
+        local monsters = {}
+        foreach settingsentry e 'Targeting/Creatures' do
+            local name = getsetting(e, 'Name')
+            local cat = getsetting(e, 'Category')
+            if not name:find('category') and (cat ~= '' and c:find(cat)) then
+                monsters[name:lower()] = true
+            end
+        end
+        return monsters
+    end
+
+
+    function convertSpellConfig(arg)
+        local TYPE = getType(arg.name)   
+        local spell = arg.name:lower()
+
+        local monsters
+        -- Build up the target list, if there is one
+        if arg.monsters then
+            if type(arg.monsters) == "string" then
+                monsters = convertCategory(arg.monsters)
+            else
+                monsters = {}
+                for _, name in ipairs(arg.monsters) do
+                    monsters[name:lower()] = true
+                end
+            end
+        end
+
+        -- Range and mana settings.
+        -- Could be rewritten to use spellinfo, but
+        -- I wanted to reuse as much as possible of my old Xeno code.
+        local range = spell == "exori amp vis" and 5 or 3
+        local mana = mana[spell] or 0
+
+        -- Filters determine wheter a given creature is valid or not.
+        -- Generally this will inspect the creatures health percentage
+        local filter
+        if arg.minhp or arg.maxhp then
+            local minhp = arg.minhp or 0
+            local maxhp = arg.maxhp or 100
+            filter = function(c)
+                return c.hppc < maxhp and c.hppc > minhp
+            end
+        end
+
+        -- Final checks determine whether a group of creatures are valid.
+        -- For example, check that an ava cast hits at least one Demon Skeleton, otherwise fall through and try a GFB instead.
+        local finalcheck
+        if arg.atLeastOne then
+            local atLeastOneMonsters = {}
+            for _, name in ipairs(arg.atLeastOne) do
+                atLeastOneMonsters[name] = true
+            end
+
+            finalcheck = function(creatures)
+                for _, c in ipairs(creatures) do
+                    if atLeastOneMonsters[c.name] then return true end
+                end
+                return false
+            end
+        end
+
+        return {
+            spell = spell,
+            type = TYPE,
+            monsters = monsters,
+            range = range,
+            mana = mana,
+            count = function() return arg.count end,
+            enabled = function() return true end,
+            filter = filter,
+            finalcheck = finalcheck,
+         }
+    end
+
+    local opposite = {
+        [NORTH] = SOUTH,
+        [SOUTH] = NORTH,
+        [EAST] = WEST,
+        [WEST] = EAST,
+    }
+
+    local function tryTurnAway()
+        local dirs = {}
+        foreach creature c 'ps' do
+            if math.max(math.abs(c.posx - $posx), math.abs(c.posy - $posy)) <= 3 then
+                if c.posx - $posx > 0 then
+                    dirs[EAST] = true
+                elseif c.posx - $posx < 0 then
+                    dirs[WEST] = true
+                end
+
+                if c.posy - $posy > 0 then
+                    dirs[SOUTH] = true
+                elseif c.posy - $posy < 0 then
+                    dirs[NORTH] = true
+                end
+            end
+        end
+
+        for _, dir in ipairs({NORTH, EAST, SOUTH, WEST}) do
+            if dirs[dir] and not dirs[opposite[dir]] then return turn(opposite[dir]) end
+        end
+    end
+
+    local function getLookPos()
+        if $self.dir == NORTH then
+            return $posx, $posy - 1
+        elseif $self.dir == EAST then
+            return $posx + 1, $posy
+        elseif $self.dir == SOUTH then
+            return $posx, $posy + 1
+        elseif $self.dir == WEST then
+            return $posx - 1, $posy
+        end
+    end
+
+    local currentMasks = {}
+    local function updateMasks()
+        local spells = {}
+        for _, data in ipairs(Config.spells) do
+            local spell = data.name:lower()
+            currentMasks[spell] = getMask(spell, getType(spell), Config.buffersize)
+        end
+
+        currentMasks["exori flam"] = getMask("exori flam", STRIKE, Config.buffersize)
+    end
+    updateMasks()
+
+    lastRuneCast = os.clock()
+    function getShooterFunc(config, blacklist)
+        if config.type == UE then
+            return function(_, monsters, players)
+                local spell = config.spell
+                if not config.enabled() then return SKIP end
+
+                -- UE's cant be checked precisely, so dont cast them when weve seen players around lately.
+                if Config.pvpsafe and (os.clock() - lastPlayerSeenTime) < 10 then
+                    return SKIP
+                end
+                -- Return instantly if the spell is on cooldown or we dont have mana
+                if cooldown(spell) > 2000 or $mp < config.mana then
+                    return SKIP
+                elseif cooldown(spell) > 0 then 
+                    return RETRY 
+                end
+
+                local mask = currentMasks[spell]
+                local monsters = creatures(monsters, config.monsters, config.filter)
+                local score = getScore(posToNum($posx, $posy), mask, monsters, players, config.finalcheck, Config.pvpsafe)
+                -- If we found enough creatures, try casting, else skip the spell
+                -- Also, don't UE if there's more monsters standing just outside the area
+                if score >= config.count() then
+                    cast(spell)
+                    return cooldown(spell) == 0 and RETRY or SUCCESS
+                else
+                    return SKIP
+                end
+            end
+        elseif config.type == BALL then
+            return function(mask, monsters, players, shootables)
+                --print(config.spell, tostring(config.enabled()))
+                if not config.enabled() then return SKIP end
+                -- Skip if we dont have that rune
+                if itemcount(config.spell) == 0 then return SKIP end
+                if cooldown("exori flam") > 0 then return RETRY end
+                -- Find the best position to shoot the rune
+                local numpos, score = getBestBallPos(monsters, players, shootables, mask, config.monsters, Config.pvpsafe, config.filter, config.finalcheck)
+                -- Casting on self is more efficient, so always compare it with the best pos
+                local monsters = creatures(monsters, config.monsters, config.filter)
+                local selfScore = getScore(posToNum($posx, $posy), mask, monsters, players, config.finalcheck, Config.pvpsafe)
+                -- If we found a good position)
+                if numpos and score >= config.count() then
+                    local x, y = numToPos(numpos)
+                    lastRuneCast = os.clock()
+                    pausewalking(1000)
+                    if $fasthotkeys and selfScore + 0 >= score and selfScore >= config.count() then
+                        useoncreature(itemid(config.spell), $self)
+                    else
+                        useitemon(itemid(config.spell), 0, ground(x, y, $posz))
+                    end
+                    pausewalking(100 + $ping)
+                    
+                    if cooldown("exori flam") ~= 0 then
+                        return SUCCESS
+                    else
+                        return RETRY
+                    end
+                end
+                return SKIP
+            end
+        elseif config.type == WAVE then
+            return function(mask, monsters, players)
+                if not config.enabled() then return SKIP end
+
+                -- Skip if the spell is on a long cooldown or we dont have mana
+                if cooldown(config.spell) > 2000 or $mp < config.mana then return SKIP end
+                local pos = posToNum($posx, $posy)
+
+                local monsters = creatures(monsters, config.monsters, config.filter)
+                -- Determine the best direction to wave
+                local bestDir, bestScore
+                for _, dir in ipairs({NORTH, EAST, SOUTH, WEST}) do
+                    local score = getScore(pos, mask[dir], monsters, players, config.finalcheck, Config.pvpsafe)
+
+                    -- All directions must be pvp-safe for us to wave, cause we can fail to turn.
+                    if score == -1 then return SKIP end
+
+                    if (Config.turnForWaves or dir == $self.dir) and (not bestScore or score > bestScore) then
+                        bestDir, bestScore = dir, score
+                    end
+                end
+
+                -- Skip if we couldn't find any sufficiently good directions
+                if not bestDir or bestScore < config.count() then
+                    return SKIP
+                else
+                    pausewalking(1000)
+                    -- Note that for waves we prefer to skip the spell rather than retry if something goes wrong
+                    if $self.dir ~= bestDir then
+                        turn(bestDir)
+                        waitping()
+                    end
+                    if $self.dir ~= bestDir then return end
+                    cast(config.spell)
+                    pausewalking(200)
+                    return cooldown(config.spell) == 0 and SKIP or SUCCESS
+                end
+            end
+        elseif config.type == SINGLE_TARGET_RUNE then
+            return function()
+                -- Skip if we dont have a target or we dont have the rune
+                if itemcount(config.spell) == 0 then return SKIP end
+                -- Retry if the spell is on cooldown    
+                if cooldown("exori flam") > 0 then return SKIP end
+
+                local function wouldDieToAStrike(c)
+                    local distance = math.max(math.abs($posx - c.posx), math.abs($posy - c.posy))
+                    if distance > 3 then return false end
+
+                    local info = creatureinfo(c.name)
+                    local hp = c.hppc * info.hp / 100
+                    local _, dmg = getBestStrike(c)
+                    return dmg >= hp
+                end
+
+                local rinfo = runeinfo(config.spell)
+                local target, bdmg, bkills
+                foreach creature c "mf" do
+                    if ((not config.monsters) or config.monsters[c.name:lower()]) and
+                        (not config.filter or config.filter(c)) and c.isshootable then
+                        if wouldDieToAStrike(c) then
+                            return SKIP
+                        end
+                        local info = creatureinfo(c.name)
+                        local hp = info.hp * c.hppc / 100
+                        local mod = info[rinfo.dmgtype:lower() .. "mod"] / 100
+                        local mindmg = mod * rinfo.mindmg
+                        local dmg = math.min(mindmg, hp)
+                        local kills = mindmg >= hp
+                        if (not target) or
+                           (kills and not bkills) or
+                           (dmg > bdmg)
+                        then
+                            target = c
+                            bdmg = dmg
+                            bkills = kills
+                        end
+                    end
+                end
+                -- Check that the target is valid for out spell before casting
+                local c = $target
+                if target then
+                    -- Retry if the spell is still on a short cooldown
+                    useoncreature(config.spell, target)
+                    if cooldown("exori flam") ~= 0 then
+                        lastRuneCast = os.clock()
+                        return SUCCESS
+                    else
+                        return SKIP
+                    end
+                else
+                    return SKIP
+                end
+            end
+        end
+    end
+
+    function parseConfig(ShooterConfig)
+        local spells = {}
+
+        -- The blacklist is a list of IDs. If an ID from the blacklist is on the screen
+        -- the shooter will enable multi-floor pvp safety.
+        local blacklist = {}
+        for _, id in ipairs(ShooterConfig.blacklistIds) do
+            blacklist[id] = true
+        end
+
+        -- The set of ball targets is used to allow the potion drinker to drink more frequently.
+        local ballTargets = {}
+
+        for _, spell in ipairs(ShooterConfig.spells) do
+            local config = convertSpellConfig(spell)
+
+            local shooter = getShooterFunc(config, blacklist)
+            table.insert(spells, {name = config.spell, type = config.type, shooter = shooter})
+
+            if config.type == BALL then
+                if config.monsters and ballTargets then
+                    for _, name in ipairs(config.monsters) do
+                        ballTargets[name] = true
+                    end
+                else
+                    ballTargets = nil
+                end
+            end
+        end
+
+        return {spells, blacklist}, ballTargets
+    end
+
+    function getBestStrike(target)
+        local targetName = target.Name
+        local info = creatureinfo(targetName)
+        local hp = target.hppc * info.hp / 100
+        local spells = {"exori flam", "exori frigo", "exori vis", "exori tera"}
+        if $vocshort == "S" then
+            table.insert(spells, "exori mort")
+            if Config.useStrongStrikes then
+                table.insert(spells, "exori gran vis")
+                table.insert(spells, "exori gran flam")
+            end
+        elseif $vocshort == "D" then
+            table.insert(spells, "exori moe ico")
+            if Config.useStrongStrikes then
+                table.insert(spells, "exori gran frigo")
+                table.insert(spells, "exori gran tera")
+            end
+        end
+
+        local function priority(spell)
+            local sinfo = spellinfo(spell)
+            local mod = info[sinfo.dmgtype:lower() .. "mod"] / 100
+            if mod * sinfo.mindmg > hp then
+                return hp, sinfo.mp, mod
+            else
+                return mod * sinfo.mindmg, sinfo.mp, mod
+            end
+        end
+        
+        local bspell, bdmg, bmp, bmod
+        for _, spell in ipairs(spells) do
+            local sdmg, smp, smod = priority(spell)
+            local hotkeyed = clientspellhotkey(spell) ~= 'not found' or $fasthotkeys
+            if cooldown(spell) == 0 and hotkeyed and (not bspell or sdmg > bdmg or (sdmg == bdmg and smp < bmp) or (sdmg == bdmg and smp == bmp and smod > bmod)) then
+                bspell, bdmg, bmp, bmod = spell, sdmg, smp, smod
+            end
+        end
+        
+        return bspell, bdmg
+    end
+
+    local function tryCastBestStrike(players)
+        local c = $target
+
+        -- Don't case without a target!
+        if c.id == 0 then return SKIP end
+
+        local spell = getBestStrike(c)
+        -- getBestSpell only returns nil if all strikes are on cooldown
+        if not spell then return SKIP end
+
+        -- Skip if we dont have mana
+        if $mp < spellinfo(spell).mp then return SKIP end
+
+        local lx, ly = getLookPos()
+        local score = getScore(posToNum(lx, ly), currentMasks["exori flam"][$self.dir], nil, players, nil, Config.pvpsafe)
+        -- If the strike isn't pvpsafe, then try turning away from any other player and then skip the spell.
+        -- Don't retry since that may get us stuck in a loop.
+        if score == -1 then
+            tryTurnAway()
+            return SKIP 
+        end
+
+        -- Check that the target is in range before casting
+        if math.max(math.abs(c.posx - $posx), math.abs(c.posy - $posy)) <= 3 and $target.id ~= 0 then
+            cast(spell)
+            return cooldown(spell) == 0 and RETRY or SUCCESS
+        end
+        return SKIP
+    end
+
+    local function tryCastSpell(spells, blacklist)
+        local monsters, players, shootables = getSurroundings(Config.multiFloor, blacklist)
+        for _, spell in ipairs(spells) do
+            status = spell.shooter(currentMasks[spell.name], monsters, players, shootables)
+            if status == SUCCESS or status == RETRY then
+                return
+            end
+            monsters, players, shootables = getSurroundings(Config.multiFloor, blacklist)
+        end
+        tryCastBestStrike(players)
+        
+    end
+
+    pconfig, _RuneMonsters = parseConfig(Config)
+    local pconfig = pconfig
+
+    lastRuneCast = 0
+    lastDrunk = 0
+
+    updateMasks()
+init end
+
+-- Check for players to disable ue
+foreach creature c 'pf' do
+    local isPartyMember = c.party >= 3 and c.party <= 10
+    if c.name ~= $name and not (Config.ignoreParty and isPartyMember) then
+        lastPlayerSeenTime = os.clock()
+    end
+end
+
+-- Cast a spell
+if not $pzone then
+    tryCastSpell(unpack(pconfig))
+end
+
+-- Drink a potion
+local timeToNextCast = cooldown(SPELL_GROUP_ATTACK)
+local timeSinceRuneCast = os.clock() - lastRuneCast
+local potion = Config.manaPotion
+local precount = itemcount(potion)
+
+if precount > 0 then
+    if (timeSinceRuneCast > 1 and os.clock() - lastDrunk > 1) and
+       ($mppc < 30 or ($mppc < 80 and (maround(7, unpack(_RuneMonsters)) < 2 or timeToNextCast > 800))) then
+        useoncreature(potion, $self)
+        if precount ~= itemcount(potion) then
+            lastDrunk = os.clock()
+        end
+    end
+end
+
+
+auto(100)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 12.lua
+SIZE: 4029
+<<<CONTENT>>>
+init start
+ 
+	local Monsters = {"Swampling", "Snake", "Marsh Stalker", "Water Buffalo", "Salamander", "Emerald Damselfly"}
+ 
+	local Players = {
+		Consider = true,
+		Distance = 10,
+		FloorDifference = 1,
+		SafeList = {"Bubble", "Eternal Oblivion"},
+	}
+ 
+	local Spells = {
+		{Name = "exori gran", Amount = 4},
+		{Name = "exori", Amount = 3},
+		{Name = "exori min", Amount = 2},
+		{Name = "exori ico", Hppc = 10},
+		{Name = "exori hur", Hppc = 10},
+		{Name = "utito tempo", Amount = 5},
+	}
+ 
+	local SpecialAreas = {
+--		{min x, max x, min y, max y, z}
+	}
+ 
+	local UseTargetState = false
+	
+	-- DO NOT CHANGE ANYTHING BELOW THIS LINE
+ 
+	local i, LastFloor, Exhaust = 1, $posz, $timems
+ 
+	while Spells[i] ~= nil do
+		Spells[i].Info = spellinfo(Spells[i].Name)
+ 
+		if Spells[i].Info.words == 0 then
+			table.remove(Spells, i)
+		else
+			Spells[i].Monsters = Spells[i].Monsters or Monsters
+			Spells[i].NeedDirection = table.find({"WaveSmall", "WaveMedium", "WaveVerySmall", "WaveBig", "BeamSmall", "BeamBig", "Front", "Strike"}, Spells[i].Info.castarea) ~= nil
+			Spells[i].AttackSupport = Spells[i].Info.group:match("Support") ~= nil
+ 
+			table.lower(Spells[i].Monsters)
+			i = i + 1
+		end
+	end
+ 
+init end
+ 
+auto(200, 400)
+ 
+if $posz ~= LastFloor then
+	LastFloor, Exhaust = $posz, $timems + 2000
+	return
+end
+ 
+if $timems >= Exhaust and ($targeting or not UseTargetState) then
+	for _, Spell in ipairs(Spells) do
+		if cancast(Spell.Info) and not isinsidearea(SpecialAreas) then
+			if Spell.Amount and (not Players.Consider or paroundfloorignore(Players.Distance, Players.FloorDifference, unpack(Players.SafeList)) == 0) then
+				local BestAmount, BestDir = 0, $self.dir
+ 
+				if Spell.NeedDirection then
+					for Dir, Amount in pairs({n = 0, e = 0, s = 0, w = 0}) do
+						Amount = maroundspell(Spell.Name, Dir, unpack(Spell.Monsters))
+						
+						if Amount > BestAmount or (Amount >= BestAmount and Dir == $self.dir) then
+							BestAmount, BestDir = Amount, Dir
+						end
+					end
+				else
+					BestAmount = not Spell.AttackSupport and maroundspell(Spell.Name, BestDir, unpack(Spell.Monsters)) or maround(1, false, unpack(Spell.Monsters))
+				end
+				
+				if BestAmount >= math.max(Spell.Amount, 1) then
+					while $self.dir ~= BestDir do
+						turn(BestDir) waitping()
+					end
+					cast(Spell.Name) waitping()
+				end
+			elseif Spell.Hppc and $attacked.hppc >= math.max(Spell.Hppc, 1) and table.find(Spell.Monsters, $attacked.name:lower()) and cancast(Spell.Info, $attacked) then
+				cast(Spell.Name) waitping()
+			end
+		end
+	end
+end
+
+
+--[[
+Description:
+___________|
+
+Attacks monsters with areas, waves, beams or support spells.
+
+
+Configuration:
+_____________|
+
+Add monsters names on the Monsters variable to consider those monsters on the spells areas, an empty list will use on any monster.
+
+Set Players.
+
+Consider to true if you are playing on PvP worlds, this option will avoid using spells when there are players near, set false to ignore this option.
+
+If you have set Players:
+_______________________|
+
+Consider to true, edit the minimum distance to consider them by changing the Distance parameter.
+
+To consider floors up and down use the FloorDifference parameter.
+
+Optionally you can add friends on the SafeList so the attacker will ignore them.
+
+For each spell entry you can input the Name.
+
+Set Amount if you want to cast on a specific amount of creatures around the spell or Hppc, if you want to shoot on a specific target until it have less than the health percent previously set.
+
+For the SpecialAreas you can input areas where you don't want to cast spell, such as near stairs, holes.
+
+The default entry is x-axis¹, x-axis², y-axis¹, y-axis² and z-axis.
+
+If you want to use this script only when Targeting engine is enabled then set UseTargetState to true, if you want to use it all the time set it to false.
+
+{Name = "exori gran", Amount = 5, Monsters = {"Nightmare", "Nighmare Scion"}}
+
+]]<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 13.lua
+SIZE: 7178
+<<<CONTENT>>>
+--AA
+
+if getuseroption("SafeExori") then
+    init start
+    local Config = {
+    Monsters = {"Tarantula", "Giant Spider", "Mutated Bat"},
+
+    Players = {
+    Consider = true,
+    Distance = 10,
+    FloorDifference = 1,
+    SafeList = {"Bubble", "Eternal Oblivion"},
+    },
+
+    Spells = {
+    {Name = "exori gran", Amount = 4},
+    {Name = "exori", Amount = 2},
+    {Name = "exori min", Amount = 3},
+    {Name = "exori ico", Hppc = 10},
+    {Name = "exori hur", Hppc = 10},
+    {Name = "utito tempo", Amount = 5},
+    },
+    }
+
+    -- DO NOT CHANGE ANYTHING BELOW THIS LINE
+
+    local i, LastFloor, Exhaust, AreaConv = 1, $posz, 0, {["GFB"] = "3x3", ["WaveMedium"] = "smallwave", ["WaveVerySmall"] = "smallwave", ["WaveSmall"] = "smallwave", ["Front"] = "front", ["BeamBig"] = "bigbeam", ["BeamSmall"] = "smallbeam", ["WaveBig"] = "bigwave", ["Dist1"] = "1", ["Dist2"] = "2", ["Dist3"] = "3", ["Dist4"] = "4", ["Dist5"] = "5", ["Dist7"] = "7"}
+
+    table.lower(Config.Monsters)
+
+    while #Config.Spells >= i do
+    local info = spellinfo(Config.Spells[i].Name)
+    Config.Spells[i].Area = AreaConv[info.castarea] or info.castarea:lower()
+    Config.Spells[i].Attack = info.castmode:match("Target") ~= nil
+    if #info.words == 0 then
+    table.remove(Config.Spells, i)
+    else
+    if #Config.Spells[i].Area > 0 and table.find({"smallwave", "bigwave", "smallbeam", "bigbeam", "front"}, Config.Spells[i].Area) then
+    Config.Spells[i].NeedDirection = true
+    else
+    Config.Spells[i].NeedDirection = false
+    end
+    i = i + 1
+    end
+    end
+
+    function cancast(spell)
+    local info = spellinfo(spell)
+    if info.specialeffect:match("Strength") then
+    return not $strenghtened and cooldown(info.words) == 0 and $mp >= info.mp and $level >= info.level and $soul >= info.soul and $mlevel >= info.mlevel
+    end
+    return cooldown(info.words) == 0 and $mp >= info.mp and $level >= info.level and $soul >= info.soul and $mlevel >= info.mlevel
+    end
+
+    function findcreature(c)
+    local c = type(c) == 'userdata' and getcreaturebyid(c.id) or getcreaturebyname(c)
+    return c
+    end
+
+    init end
+
+    auto(200, 400)
+
+    if $posz ~= LastFloor then
+    LastFloor, Exhaust = $posz, $timems + 2000
+    return
+    end
+
+    if $timems > Exhaust then
+    for _, Spell in ipairs(Config.Spells) do
+    if cancast(Spell.Name) then
+    if Spell.Amount and (not Config.Players.Consider or paroundfloorignore(Config.Players.Distance, Config.Players.FloorDifference, unpack(Config.Players.SafeList)) == 0) then
+    local BestAmount, BestDir = 0, $self.dir
+    if Spell.NeedDirection then
+    for Dir, Amount in pairs({["n"] = 0, ["e"] = 0, ["s"] = 0, ["w"] = 0}) do
+    Amount = maroundspell(Spell.Area, Dir, unpack(Spell.Monsters or Config.Monsters))
+    if Amount > BestAmount or (Amount >= BestAmount and Dir == $self.dir) then
+    BestAmount, BestDir = Amount, Dir
+    end
+    end
+    else    
+    BestAmount = Spell.Attack and maroundspell(Spell.Area, BestDir, unpack(Spell.Monsters or Config.Monsters)) or maround(1, unpack(Spell.Monsters or Config.Monsters))
+    end
+    if BestAmount >= Spell.Amount then
+    while $self.dir ~= BestDir do
+    turn(BestDir)
+    waitping()
+    end
+    cast(Spell.Name) waitping()
+    end
+    elseif Spell.Hppc and $attacked.dist <= (tonumber(Spell.Area) or -2) and table.find(Spell.Monsters or Config.Monsters, $attacked.name:lower()) and Spell.Hppc <= $attacked.hppc and $attacked.isshootable then
+    cast(Spell.Name)
+    waitping()
+    end
+    end
+    end
+    end
+else
+    init start
+    local Config = {
+    Monsters = {"Tarantula", "Giant Spider", "Mutated Bat"},
+
+    Players = {
+    Consider = false,
+    Distance = 10,
+    FloorDifference = 1,
+    SafeList = {"Bubble", "Eternal Oblivion"},
+    },
+
+    Spells = {
+    {Name = "exori gran", Amount = 4},
+    {Name = "exori", Amount = 2},
+    {Name = "exori min", Amount = 3},
+    {Name = "exori ico", Hppc = 10},
+    {Name = "exori hur", Hppc = 10},
+    {Name = "utito tempo", Amount = 5},
+    },
+    }
+
+    -- DO NOT CHANGE ANYTHING BELOW THIS LINE
+
+    local i, LastFloor, Exhaust, AreaConv = 1, $posz, 0, {["GFB"] = "3x3", ["WaveMedium"] = "smallwave", ["WaveVerySmall"] = "smallwave", ["WaveSmall"] = "smallwave", ["Front"] = "front", ["BeamBig"] = "bigbeam", ["BeamSmall"] = "smallbeam", ["WaveBig"] = "bigwave", ["Dist1"] = "1", ["Dist2"] = "2", ["Dist3"] = "3", ["Dist4"] = "4", ["Dist5"] = "5", ["Dist7"] = "7"}
+
+    table.lower(Config.Monsters)
+
+    while #Config.Spells >= i do
+    local info = spellinfo(Config.Spells[i].Name)
+    Config.Spells[i].Area = AreaConv[info.castarea] or info.castarea:lower()
+    Config.Spells[i].Attack = info.castmode:match("Target") ~= nil
+    if #info.words == 0 then
+    table.remove(Config.Spells, i)
+    else
+    if #Config.Spells[i].Area > 0 and table.find({"smallwave", "bigwave", "smallbeam", "bigbeam", "front"}, Config.Spells[i].Area) then
+    Config.Spells[i].NeedDirection = true
+    else
+    Config.Spells[i].NeedDirection = false
+    end
+    i = i + 1
+    end
+    end
+
+    function cancast(spell)
+    local info = spellinfo(spell)
+    if info.specialeffect:match("Strength") then
+    return not $strenghtened and cooldown(info.words) == 0 and $mp >= info.mp and $level >= info.level and $soul >= info.soul and $mlevel >= info.mlevel
+    end
+    return cooldown(info.words) == 0 and $mp >= info.mp and $level >= info.level and $soul >= info.soul and $mlevel >= info.mlevel
+    end
+
+    function findcreature(c)
+    local c = type(c) == 'userdata' and getcreaturebyid(c.id) or getcreaturebyname(c)
+    return c
+    end
+
+    init end
+
+    auto(200, 400)
+
+    if $posz ~= LastFloor then
+    LastFloor, Exhaust = $posz, $timems + 2000
+    return
+    end
+
+    if $timems > Exhaust then
+    for _, Spell in ipairs(Config.Spells) do
+    if cancast(Spell.Name) then
+    if Spell.Amount and (not Config.Players.Consider or paroundfloorignore(Config.Players.Distance, Config.Players.FloorDifference, unpack(Config.Players.SafeList)) == 0) then
+    local BestAmount, BestDir = 0, $self.dir
+    if Spell.NeedDirection then
+    for Dir, Amount in pairs({["n"] = 0, ["e"] = 0, ["s"] = 0, ["w"] = 0}) do
+    Amount = maroundspell(Spell.Area, Dir, unpack(Spell.Monsters or Config.Monsters))
+    if Amount > BestAmount or (Amount >= BestAmount and Dir == $self.dir) then
+    BestAmount, BestDir = Amount, Dir
+    end
+    end
+    else    
+    BestAmount = Spell.Attack and maroundspell(Spell.Area, BestDir, unpack(Spell.Monsters or Config.Monsters)) or maround(1, unpack(Spell.Monsters or Config.Monsters))
+    end
+    if BestAmount >= Spell.Amount then
+    while $self.dir ~= BestDir do
+    turn(BestDir)
+    waitping()
+    end
+    cast(Spell.Name) waitping()
+    end
+    elseif Spell.Hppc and $attacked.dist <= (tonumber(Spell.Area) or -2) and table.find(Spell.Monsters or Config.Monsters, $attacked.name:lower()) and Spell.Hppc <= $attacked.hppc and $attacked.isshootable then
+    cast(Spell.Name)
+    waitping()
+    end
+    end
+    end
+    end
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 14.lua
+SIZE: 2744
+<<<CONTENT>>>
+--Area Attack    
+    auto(100)
+    init start
+
+    filteruseroptions(true) -- don't disable this
+
+    local Monsters = {"Insectoid Worker", "Waspoid", "Crawler", "Spitter"}
+
+    local Players = {
+    Consider = getuseroption("SafeExori"),
+    Distance = 10,
+    FloorDifference = 1,
+    SafeList = {"Bubble", "Eternal Oblivion"},
+    }
+
+    local Spells = {
+    {Name = "exori gran", Amount = 3},
+    {Name = "exori", Amount = 2},
+    {Name = "exori min", Amount = 2},
+    {Name = "exori ico", Hppc = 5},
+    {Name = "exori hur", Hppc = 5},
+    {Name = "utito tempo", Amount = 5},
+    }
+
+    local SpecialAreas = {
+    -- {min x, max x, min y, max y, z}
+    }
+
+    local UseTargetState = true
+
+    -- DO NOT CHANGE ANYTHING BELOW THIS LINE
+
+    local i, LastFloor, Exhaust = 1, $posz, $timems
+
+    while Spells[i] ~= nil do
+    Spells[i].Info = spellinfo(Spells[i].Name)
+
+    if Spells[i].Info.words == 0 then
+    table.remove(Spells, i)
+    else
+    Spells[i].Monsters = Spells[i].Monsters or Monsters
+    Spells[i].NeedDirection = table.find({"WaveSmall", "WaveVerySmall", "WaveBig", "BeamSmall", "BeamBig", "Front", "Strike"}, Spells[i].Info.castarea) ~= nil
+    Spells[i].AttackSupport = Spells[i].Info.group:match("Support") ~= nil
+
+    table.lower(Spells[i].Monsters)
+    i = i + 1
+    end
+    end
+
+    init end
+
+    auto(200, 400)
+
+    if $posz ~= LastFloor then
+    LastFloor, Exhaust = $posz, $timems + 2000
+    return
+    end
+
+    if $timems >= Exhaust and ($targeting or not UseTargetState) then
+    for _, Spell in ipairs(Spells) do
+    if cancast(Spell.Info) and not isinsidearea(SpecialAreas) then
+    if Spell.Amount and (not Players.Consider or paroundfloorignore(Players.Distance, Players.FloorDifference, unpack(Players.SafeList)) == 0) then
+    local BestAmount, BestDir = 0, $self.dir
+
+    if Spell.NeedDirection then
+    for Dir, Amount in pairs({n = 0, e = 0, s = 0, w = 0}) do
+    Amount = maroundspell(Spell.Name, Dir, unpack(Spell.Monsters))
+
+    if Amount > BestAmount or (Amount >= BestAmount and Dir == $self.dir) then
+    BestAmount, BestDir = Amount, Dir
+    end
+    end
+    else
+    BestAmount = not Spell.AttackSupport and maroundspell(Spell.Name, BestDir, unpack(Spell.Monsters)) or maround(1, false, unpack(Spell.Monsters))
+    end
+
+    if BestAmount >= math.max(Spell.Amount, 1) then
+    while $self.dir ~= BestDir do
+    turn(BestDir) waitping()
+    end
+    cast(Spell.Name) waitping()
+    end
+    elseif Spell.Hppc and $attacked.hppc >= math.max(Spell.Hppc, 1) and table.find(Spell.Monsters, $attacked.name:lower()) and cancast(Spell.Info, $attacked) then
+    cast(Spell.Name) waitping()
+    end
+    end
+    end
+    end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 15.lua
+SIZE: 768
+<<<CONTENT>>>
+local MonsterList = {"CREATURE NAME", "CREATURE NAME 2", "CREATURE NAME 3"} -- Name of creatures to be checked.
+local MonsterCount = 2 -- Amount of monster to load special areas.
+local MonsterRange = 2 -- SQM distance to load special areas.
+ 
+Module.New("SpecialAreasLoader", function(module)
+    local mob = Self.GetTargets(MonsterRange)
+    local mobCount = 0
+    for i = 1, #mob do
+        if table.contains(MonsterList, mob[i]:Name()) then
+            mobCount = mobCount + 1
+        end
+    end
+    if (mobCount >= MonsterCount) then
+        loadSettings("XB FILE NAME", "Special Areas")	
+            elseif (mobCount < MonsterCount)  then
+            loadSettings("XB FILE NAME 2", "Special Areas")
+        end
+    module:Delay(1000, 1100)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 16.lua
+SIZE: 2045
+<<<CONTENT>>>
+local PvPSafe = false
+local Attacks = {}
+ 
+--[[
+    Options:
+        words - words of spell to cast
+        creatures - table of creatures to consider, if you disclude this it will consider all
+        count - amount of creatures in order to cast
+        range - distance from self to consider creatures
+        padding - for pvpsafe, if enabled each spell must have a padding setting, distance from self players must be in order to cast
+        needTarget - for spells that require a target, no need for a count or padding if this is enabled
+]]--
+ 
+Attacks[1] = { words = 'exori ico', creatures = {'Medusa','Hydra','Serpent Spawn','Eternal Guardian'}, count = 1, range = 1, padding = 1 }
+Attacks[2] = { words = 'exori hur', creatures = {'Medusa','Hydra','Serpent Spawn','Eternal Guardian'}, count = 1, range = 1, padding = 1 }
+ 
+Module.New('auto_attack', function()
+    for _, data in ipairs(Attacks) do
+        if (not PvPSafe) or (Self.isAreaPvPSafe(data.padding, true)) then
+            if data.needTarget then
+                local target = Creature.New(Self.TargetID())
+                if (data.creatures and table.find(data.creatures, target:Name(), false)) or (not data.creatures) then
+                    if target:DistanceFromSelf() <= data.range and Self.CanCastSpell(data.words) then
+                        Self.Say(data.words)
+                    end
+                end
+            else
+                local count, mob = 0, Self.GetTargets(data.range)
+                if data.creatures then
+                    for i = 1, #mob do
+                        if mob[i]:isOnScreen() and table.find(data.creatures, mob[i]:Name(), false) then
+                            count = count + 1
+                        end
+                    end
+                else
+                    count = #mob
+                end
+                if count >= data.count and Self.CanCastSpell(data.words) then
+                    Self.Say(data.words)
+                end
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 17.lua
+SIZE: 1239
+<<<CONTENT>>>
+local info = [[
+Name: Auto Area Attack
+Description: Executes area spells on certain conditions
+Author: Cavitt Glover (Syntax)
+Version: 2.1.00 (updated 04.25.2012)]]
+
+local config = {
+attacks = {
+--[[
+spells should be prioritized from top to bott om, eg: exori gran will be attempted before exori or exori mas.
+
+players:
+true = the area will include players in the threshold
+false = the area will only count the monsters in the area
+
+aggressive:
+0 = attack triggers when no players are in the area.
+1 = attack triggers when only war enemies and skulled players, noone else.
+2 = attack triggers when innocents are in the area but not when friendlies are.
+3 = attack triggers when friendlies are in the area but not when innocents are.
+4 = attack triggers without any regards to players in the area.
+]]
+{words="exori", threshold=3, mana=115, radius=1, aggressive=0, players=false}
+}
+}
+
+local function think()
+for _, info in ipairs(config.attacks)do
+local amount = getTargetsInArea(Self.Position(), info.radius, info.aggressive, info.players)
+if(amount)then
+if(amount >= info.threshold)then
+Self.Cast(info.words, info.mana)
+end
+end
+end
+end
+
+print(info)
+wait(5000)
+while (true) do
+think()
+wait(500)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 2.lua
+SIZE: 5298
+<<<CONTENT>>>
+--[[
+Instructions:
+____________|
+
+NOTE: Attacks are prioritized least to greatest.
+
+Required parameters:
+___________________|
+words    = Spell words or rune id
+min      = Minimum monster amount to trigger spell/rune
+distance = The max range of the attack
+
+Optional parameters:
+___________________|
+max            = The max monsters the spell will attack
+mana           = The minimum mana you want to have before casting
+padding        = The extra sqm's to check for players PAST the attack distance (default is 0)
+needsTarget    = The attack needs a target (exori hur, etc)
+needsDirection = Spells most effective when facing target (exori min)
+multiFloor     = Check for players above/below (stairhop skulling)
+ignoreParty    = Ignore player checks for party members
+whiteList      = Table of players to ignore
+targetList     = Table of monsters to attack, to attack all do not specify this option
+]]
+     
+     
+attack = {}
+attack[1] = {words="exori hur", min=1, max=8, needsTarget=true, distance=4, padding=0, multiFloor=false, ignoreParty=true}
+attack[2] = {words="exori ico", min=1, max=8, needsTarget=true, distance=1, padding=0, multiFloor=false, ignoreParty=true}
+attack[3] = {words="exori min", min=1, mana=100, needsDirection=true, distance=1, padding=0, multiFloor=true, ignoreParty=true, targetList= {'Crystal Spider','Frost Dragon Hatchling'}}
+attack[4] = {words="exori", min=2, mana=100, distance=1, padding=0, multiFloor=true, ignoreParty=true, targetList= {'Crystal Spider','Frost Dragon Hatchling','Frost Dragon','Ice Golem'}}
+attack[5] = {words="exori gran", min=3, mana=340, distance=1, padding=0, multiFloor=true, ignoreParty=true, targetList= {'Crystal Spider','Frost Dragon Hatchling','Frost Dragon','Ice Golem'}}
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+function getTargetCount(distance, padding, multiFloor, ignoreParty, whiteList, targetList)
+    local n = 0
+    padding = padding or 0
+    whiteList = whiteList or {}
+    targetList = targetList or {}
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+
+        local C_ID = Creature.GetFromIndex(i)
+        local CH_Player = C_ID:isPlayer() and padding or 0
+
+        if  C_ID:isValid()
+        and C_ID:isVisible()
+        and C_ID:isAlive()
+        and C_ID:DistanceFromSelf() <= (distance + CH_Player)
+        and not C_ID:isSelf()
+        then
+
+            if getSelfPosition().z == C_ID:Position().z
+            or (multiFloor and C_ID:isPlayer())
+            then
+
+                if C_ID:isPlayer()
+                and (not C_ID:isPartyMember() or not ignoreParty)
+                and not table.find(whiteList, C_ID:Name(), false)
+                then
+                    return 0
+
+                elseif C_ID:isMonster()
+                and (table.find(targetList, C_ID:Name(), false) or #targetList<1)
+                then
+                    n = n + 1
+                end
+            end
+        end
+    end
+    return n
+end
+     
+function main()
+    for i = 1, #attack
+    do
+        local atk = attack[i]
+        local count = getTargetCount(atk.distance, atk.padding, atk.multiFloor, atk.ignoreParty, atk.whiteList, atk.targetList)
+
+        if count > 0
+        then
+
+            if count >= atk.min
+            and count <= ((atk.max == nil) and count or atk.max)
+            then
+
+                if(type(atk.words) == 'number')
+                and (Self.CanCastSpell(atk.words)
+                    and (not atk.mana or Self.Mana() >= atk.mana))
+                then
+
+                    local target = Creature.GetByID(Self.TargetID())
+
+                    if(atk.needsTarget or atk.needsDirection)
+                    then
+
+                        if target:isOnScreen()
+                        and target:isVisible()
+                        and target:isAlive()
+                        then
+
+                            if target:DistanceFromSelf() <= atk.distance
+                            then
+                                if atk.needsDirection
+                                then
+                                    local pos, toPos = getSelfPosition(), target:Position()
+                                    local dir = pos.x > toPos.x and WEST or pos.x < toPos.x
+                                    and EAST or pos.y > toPos.y and NORTH or SOUTH
+                                    Self.Turn(dir)
+                                    wait(100, 200)
+                                else
+                                    Self.Say(atk.words)
+                                end
+                            end
+                        end
+                    end
+
+                    if not atk.needsTarget
+                    then
+                        Self.Say(atk.words)
+                    end
+                    wait(600, 1000)
+                end
+            end
+        end
+    end
+end
+
+
+registerEventListener(TIMER_TICK, "main")<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 3.lua
+SIZE: 1432
+<<<CONTENT>>>
+local Spells = {
+
+	{words = 'exori gran vis', hppc = 20, range = 3, mana = 70, list = {'crystal spider'}},
+
+	{words = 'exori gran vis', hppc = 50, range = 3, mana = 70, list = {'water elemental'}},
+
+	{words = 'exori gran vis', hppc = 60, range = 3, mana = 70, list = {'ice golem'}},
+
+	{words = 'exori vis', hppc = 0, range = 3, mana = 20, list = {'crystal spider', 'ice golem', 'water elemental', 'quara mantassin scout'}}
+
+}
+
+
+
+local PvPRadiusSafety = 3
+
+
+
+function SafeRadius(radius)
+
+	for n, c in Creature.iPlayers() do
+
+		if c:DistanceFromSelf() < radius then
+
+			return true
+
+		end
+
+	end
+
+end
+
+
+
+BattleMessageProxy.OnReceive('shooter', function(proxy, message)
+
+	local givendmg = string.match(message, "(.+) due to your attack.")
+
+	if (givendmg) then
+
+		local id = Self.TargetID()
+
+		if (id ~= 0) then
+
+			local mp = Self.Mana()
+
+			local c = Creature.New(id)
+
+			for i = 1, #Spells do
+
+				if table.contains(Spells[i].list, c:Name():lower()) then
+
+					if Self.CanCastSpell(Spells[i].words) and mp > Spells[i].mana and c:HealthPercent() >= Spells[i].hppc then
+
+						local isUnsafe = SafeRadius(PvPRadiusSafety)
+
+						if not (isUnsafe) and c:DistanceFromSelf() <= Spells[i].range then
+
+							if c:isTarget() then
+
+								Self.Cast(Spells[i].words, Spells[i].mana)
+
+							end
+
+						end
+
+						break
+
+					end
+
+				end
+
+			end
+
+		end
+
+	end
+
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 4.lua
+SIZE: 6923
+<<<CONTENT>>>
+local config = {
+            attacks = {
+					['exori ico'] = {
+                            min = 2, -- minimum targets in to use this spell
+                            spellRadius = 1, -- range to count targets to attack
+                            checkRadius = 1, -- safe range to check for players (should always be larger or at least equal to spellRadius)
+                            countPlayers = false, -- include players in the target count (incase you are intending on attacking players)
+                            attackMode = 'none' -- none, enemies, strangers, friends, everyone
+                    },
+					['exori hur'] = {
+                            min = 2, -- minimum targets in to use this spell
+                            spellRadius = 1, -- range to count targets to attack
+                            checkRadius = 1, -- safe range to check for players (should always be larger or at least equal to spellRadius)
+                            countPlayers = false, -- include players in the target count (incase you are intending on attacking players)
+                            attackMode = 'none' -- none, enemies, strangers, friends, everyone
+                    },
+					['exori'] = {
+                            min = 3,
+                            spellRadius = 1,
+                            checkRadius = 4,
+                            countPlayers = false,
+                            attackMode = 'none'
+                    },
+					['exori gran'] = {
+                            min = 4, -- minimum targets in to use this spell
+                            spellRadius = 1, -- range to count targets to attack
+                            checkRadius = 4, -- safe range to check for players (should always be larger or at least equal to spellRadius)
+                            countPlayers = false, -- include players in the target count (incase you are intending on attacking players)
+                            attackMode = 'none' -- none, enemies, strangers, friends, everyone
+                    }
+            }
+    }
+     
+function xrayPlayersAround(radius, ...)
+	local radius = 4
+	local t = {...}
+	local players = {}
+	if (radius == 0) then
+		radius = 8
+	end
+	for i = CREATURES_LOW, CREATURES_HIGH do
+		local creature = Creature.GetFromIndex(i)
+		if (creature:isValid()) and creature:ID() ~= Self.ID() then
+			if creature:isVisible() and creature:isAlive() then
+				if creature:isPlayer() then
+					local name = creature:Name()
+					local selfpos = Self.Position()
+					local creaturepos = creature:Position()
+					local distance = math.max(math.abs(selfpos.x - creaturepos.x), math.abs(selfpos.y - creaturepos.y))
+					if (distance <= radius) then
+						if not table.contains(t, name) then
+							table.insert(players, creature)
+						end
+					end
+				end
+			end
+		end
+	end
+	return players
+end
+	
+function rayPlayersAround(radius, ...) -- Count players around. Names are excluded from the count.
+	if xrayPlayersAround(radius, ...) then
+		return #xrayPlayersAround(radius, ...)
+	else
+		return 0
+	end
+end	
+     
+    function getTargetCount(pos, atkRadius, chkRadius, incPlayers, atkMode)
+            local n = 0
+            for i = CREATURES_LOW, CREATURES_HIGH do
+                    local creature = Creature.GetFromIndex(i)
+                    if(creature:isValid() and creature:ID() ~= Self.ID())then
+                            if(creature:isOnScreen() and creature:isVisible() and creature:isAlive())then
+                                    local name = creature:Name()
+                                    if(getDistanceBetween(creature:Position(), pos) <= chkRadius)then
+                                            if(atkMode == 'none' and (creature:isPlayer()))then
+                                                    return false
+                                            elseif(atkMode == 'enemies' and (creature:isFriendly() or creature:isInnocent()))then
+                                                    return false
+                                            elseif(atkMode == 'strangers' and creature:isFriendly())then
+                                                    return false
+                                            elseif(atkMode == 'friends' and creature:isInnocent())then
+                                                    return false
+                                            end
+                                            if(getDistanceBetween(creature:Position(), pos) <= atkRadius)then
+                                                    if(not creature:isPlayer() or incPlayers)then
+                                                            n = n + 1
+                                                    end
+                                            end
+                                    end
+                            end
+                    end
+            end
+            return n
+    end
+     
+    function think()
+            for spell, dat in pairs(config.attacks)do
+                    local amnt = getTargetCount(Self.Position(), dat.spellRadius, dat.checkRadius, dat.countPlayers, dat.attackMode)
+                    if(amnt)then
+                local _max = (dat.max==nil) and amnt or dat.max
+                            if(amnt >= dat.min) and (amnt <= _max) and rayPlayersAround(radius) == 0 then
+                                    if(type(spell) == 'number')then
+                                            Self.UseItemWithMe(spell)
+                                            wait(900, 1200)
+                                    elseif(Self.CanCastSpell(spell))then
+                                            if(dat.needTarget)then
+                                                    local target = Creature.GetByID(Self.TargetID())
+                                                    if(target:isOnScreen() and target:isVisible() and target:isAlive())then
+                                                            if(target:DistanceFromSelf() <= dat.spellRadius)then
+                                                                    Self.Say(spell)
+                                                                    wait(600, 1000)
+                                                            end
+                                                    end
+                                            end
+                                            Self.Say(spell)
+                                            wait(600, 1000)
+                                    end
+                            end
+                    end
+            end
+    end
+
+
+while (true) do 
+	local creature = Creature.GetByID(Self.ID())
+	think()
+	if Self.ItemCount(236) >= 1 and (creature:HealthPercent() <= 1) then
+		Self.UseItemWithMe(236)
+		sleep(math.random(200, 600))							
+						break
+    end
+	wait(200)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 5.lua
+SIZE: 7827
+<<<CONTENT>>>
+local config = {
+	delay = 100, -- delay time in between checks [default = 500ms]
+	attacks = {
+		['exori gran'] = {
+			min = 3,
+			spellRadius = 1,
+			checkRadius = 2,
+			countPlayers = false,
+			attackMode = 'none',
+			useBuff = false,
+			buffSpell = 'utito tempo',
+			buffDelay = 10
+		},
+		['exori'] =
+		{
+			min = 2,
+			spellRadius = 1,
+			checkRadius = 2,
+			countPlayers = false,
+			attackMode = 'none',
+			cooldown = 2000
+		},
+		['exori gran ico'] =
+		{
+			min = 1,
+			spellRadius = 3,
+			checkRadius = 3,
+			countPlayers = false,
+			attackMode = 'none',
+			needTarget = true,
+			targetList = {"Kollos", "Spidris", "Spidris Elite", "Spitter", "Deepling Elite", "Deepling Guard", "Deepling Tyrant", "Deepling Warrior"},
+			useBuff = false,
+			buffSpell = 'utito tempo',
+			buffDelay = 10,
+			healthPercent = 30
+		},
+		['exori ico'] =
+		{
+			min = 1,
+			spellRadius = 3,
+			checkRadius = 3,
+			countPlayers = false,
+			attackMode = 'none',
+			needTarget = true,
+			targetList = {"Waspoid", "Crawler", "Deepling Brawler", "Deepling Warrior", "Deepling Master Librarian", "Deepling Scout", "Deepling Spellsinger"},
+			cooldown = 15000
+		},
+		['exori hur'] =
+		{
+			min = 1,
+			spellRadius = 3,
+			checkRadius = 3,
+			countPlayers = false,
+			attackMode = 'none',
+			needTarget = true,
+			targetList = {"Spitter", "Insectoid Worker", "Spidris", "Kollos", "Deepling Warrior", "Deepling Master Librarian", "Deepling Scout", "Deepling Spellsinger"},
+			cooldown = 15000
+		},
+		['utori kor'] =
+		{
+			min = 1,
+			spellRadius = 3,
+			checkRadius = 3,
+			countPlayers = false,
+			attackMode = 'none',
+			needTarget = true,
+			targetList = {"Kollos", "Spidris", "Deepling Guard", "Deepling Tyrant"},
+			healthPercent = 50
+		},
+
+
+		['exori min'] =
+		{
+			func = function()
+				local countPlayers = false
+				local useBuff = false
+				local buffSpell = 'utito tempo'
+				local buffDelay = 10
+
+				local nextBuff = {}
+				local nextUtito = 0
+				local tmp =
+				{
+					{dir = "north", t = {}},
+					{dir = "south", t = {}},
+					{dir = "east", t = {}},
+					{dir = "west", t = {}}
+				}
+				local p = Self.Position()
+				local positions =
+				{
+					["north"] =
+					{
+						{x = p.x - 1, y = p.y - 1, z = p.z},
+						{x = p.x, y = p.y - 1, z = p.z},
+						{x = p.x + 1, y = p.y - 1, z = p.z}
+					},
+					["south"] =
+					{
+						{x = p.x - 1, y = p.y + 1, z = p.z},
+						{x = p.x, y = p.y + 1, z = p.z},
+						{x = p.x + 1, y = p.y + 1, z = p.z}
+					},
+					["east"] =
+					{
+						{x = p.x + 1, y = p.y + 1, z = p.z},
+						{x = p.x + 1, y = p.y, z = p.z},
+						{x = p.x + 1, y = p.y - 1, z = p.z}
+					},
+					["west"] =
+					{
+						{x = p.x - 1, y = p.y + 1, z = p.z},
+						{x = p.x - 1, y = p.y, z = p.z},
+						{x = p.x - 1, y = p.y - 1, z = p.z}
+					}
+				}
+				for k, v in pairs(positions) do
+					for i = CREATURES_LOW, CREATURES_HIGH do
+						local creature = Creature.GetFromIndex(i)
+						if(creature:isValid() and creature:ID() ~= Self.ID())then
+							if(creature:isOnScreen() and creature:isVisible() and creature:isAlive())then
+								if creature:DistanceFromSelf() < 3 then
+									if not countPlayers and creature:isPlayer() then
+										return false
+									end
+								
+									for _, p in ipairs(v) do
+										if doComparePositions(p, creature:Position()) then
+											for _, info in ipairs(tmp) do
+												if info.dir == k then
+													table.insert(info.t, creature)
+												end
+											end
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+
+				table.sort(tmp, function(a, b) return #a.t > #b.t end)
+				if #tmp[1].t >=2 then
+					Self.Turn(tmp[1].dir)
+					if useBuff and Self.CanCastSpell(buffSpell) then
+						if not nextBuff[buffSpell] then
+							nextBuff[buffSpell] = 0
+						end
+						if os.time() >= nextBuff[buffSpell] then
+							Self.Say(buffSpell)
+							nextBuff[buffSpell] = os.time() + buffDelay
+							wait(1000)
+						end
+					end
+					if Self.CanCastSpell('exori min') then
+						Self.Say('exori min')
+						return true
+					end
+				end
+			end
+		}
+	}
+}
+
+Ignore = {"Jellyfish", "Fish", "Deepling Worker", "Deepling Scout", "Lesser Swarmer"}
+
+function getTargetCount(pos, atkRadius, chkRadius, incPlayers, atkMode)
+	local n = 0
+	for i = CREATURES_LOW, CREATURES_HIGH do
+		local creature = Creature.GetFromIndex(i)
+		if(creature:isValid() and creature:ID() ~= Self.ID())then
+			if(creature:isOnScreen() and creature:isVisible() and creature:isAlive() and creature:isReachable())then
+				local name = creature:Name()
+				if(getDistanceBetween(creature:Position(), pos) <= chkRadius)then
+					if(atkMode == 'none' and creature:isPlayer() and not creature:isFriendly()) and creature:PvPIcon() ~= PVP_GUILDMATE then
+						return false
+					elseif(atkMode == 'enemies' and (creature:isFriendly() or creature:isInnocent()))then
+						return false
+					elseif(atkMode == 'strangers' and creature:isFriendly())then
+						return false
+					elseif(atkMode == 'friends' and creature:isInnocent())then
+						return false
+					end
+					if(getDistanceBetween(creature:Position(), pos) <= atkRadius)then
+						if(not creature:isPlayer() or incPlayers or creature:isFriendly())then
+							local deny = false
+							if table.contains(Ignore, creature:Name()) then
+								deny = true
+							end
+							if not deny then
+								n = n + 1
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return n
+end
+
+nextBuff = {}
+nextUtito = 0
+UtoriTargets = {}
+function onThink()
+	local ma = Self.MaxHealth()
+	local cu = Self.Health()
+	if math.floor(cu*100/ma) <= 60 then return true end
+	for words, spell in pairs(config.attacks) do
+		if spell.func then
+			spell.func()
+		else
+			local amount = getTargetCount(Self.Position(), spell.spellRadius, spell.checkRadius, spell.countPlayers, spell.attackMode)
+			if amount then
+				local max = spell.max or amount
+				if amount >= spell.min and amount <= max then
+					if spell.useBuff and Self.CanCastSpell(spell.buffSpell) then
+						if not nextBuff[spell.buffSpell] then
+							nextBuff[spell.buffSpell] = 0
+						end
+						if os.time() >= nextBuff[spell.buffSpell] then
+							Self.Say(spell.buffSpell)
+							nextBuff[spell.buffSpell] = os.time() + spell.buffDelay
+							wait(70)
+						end
+					end
+					if(spell.needTarget)then
+						local target = Creature.GetByID(Self.TargetID())
+						local percent = spell.healthPercent or 1
+						if(target:isOnScreen() and target:isVisible() and target:isAlive())then
+							if target:DistanceFromSelf() <= spell.spellRadius and table.contains(spell.targetList, target:Name()) and target:HealthPercent() >= percent then
+								if Self.CanCastSpell(words) then
+									local deny = false
+									if words == 'utori kor' and table.contains(UtoriTargets, Self.TargetID()) then
+										deny = true
+									end
+									if not deny then
+										Self.Say(words)
+									end
+								end
+							end
+						end
+					else
+						if Self.CanCastSpell(words) then
+							Self.Say(words)
+							return true
+						end
+					end
+				end
+			end
+		end
+	end
+	wait(config.delay)
+end
+
+function doComparePositions(position, positionEx)
+	return position.x == positionEx.x and position.y == positionEx.y and position.z == positionEx.z
+end
+
+while(true)do
+	local spell = config.attacks['exori']
+	local amount = getTargetCount(Self.Position(), spell.spellRadius, spell.checkRadius, spell.countPlayers, spell.attackMode)
+	local percent = 70
+	local r = math.floor((Self.Health() * 100 / Self.MaxHealth()))
+	--[[if amount and amount <= 2 and r <= percent then
+		Self.Say("exura ico")
+	end]]
+	onThink()
+	wait(config.delay)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 6.lua
+SIZE: 1890
+<<<CONTENT>>>
+local PvPSafe = false
+local Attacks = {} 
+--[[
+    Options:
+        words - words of spell to cast
+        creatures - table of creatures to consider, if you disclude this it will consider all
+        count - amount of creatures in order to cast
+        range - distance from self to consider creatures
+        padding - for pvpsafe, if enabled each spell must have a padding setting, distance from self players must be in order to cast
+        needTarget - for spells that require a target, no need for a count or padding if this is enabled
+]]--
+Attacks[1] = { words = 'exori', creatures = {'Poison Spider', 'Orc', 'Snake', 'Orc Berserker'}, count = 4, range = 1, padding = 2} 
+Module.New('auto_attack', function()
+    for _, data in ipairs(Attacks) do
+        if (not PvPSafe) or (Self.isAreaPvPSafe(data.padding, true)) then
+            if data.needTarget then
+                local target = Creature.New(Self.TargetID())
+                if (data.creatures and table.find(data.creatures, target:Name(), false)) or (not data.creatures) then
+                    if target:DistanceFromSelf() <= data.range and Self.CanCastSpell(data.words) then
+                        Self.Say(data.words)
+                    end
+                end
+            else
+                local count, mob = 0, Self.GetTargets(data.range)
+                if data.creatures then
+                    for i = 1, #mob do
+                        if mob[i]:isOnScreen() and table.find(data.creatures, mob[i]:Name(), false) then
+                            count = count + 1
+                        end
+                    end
+                else
+                    count = #mob
+                end
+                if count >= data.count and Self.CanCastSpell(data.words) then
+                    Self.Say(data.words)
+                end
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 7.lua
+SIZE: 636
+<<<CONTENT>>>
+local spellName = "exori gran" -- Spell to use
+local spellRange = 1 
+local spellCount = 1
+local pvpServer = true -- PvP Server? true/false
+local creaturesToHit = {"Deepling", "Deepling Warrior", "Deepling Spellsinger"} -- List of monsters to hit
+
+if pvpServer and maround(spellRange, unpack(creaturesToHit)) >= spellCount and paround(7, true) == 0 and cancast(spellName) then
+cast(spellName)
+elseif not pvpServer and maround(spellRange, unpack(creaturesToHit)) >= spellCount and cancast(spellName) then
+cast(spellName) 
+end
+
+As i was testing a few things, I noticed that if I create a script such as:
+
+cast('exori')
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 8.lua
+SIZE: 1402
+<<<CONTENT>>>
+local use_gran = true --Use exori gran
+local gran_amount = 4 --Amount of monsters for exori gran
+local use_exori = true --Use exori
+local exori_amount = 3 --Amount of monsters for exori
+  
+local use_ico = true --Use exori ico
+local ico_hppc = 100 --Hp percentage of monster to use exori ico
+local use_hur = true --Use exori hur
+local hur_hppc = 20 --Hp percentage of monster to use exori hur
+  
+local monstersnames = {'Dragon', 'Dragon Lord', 'Frost Dragon'} --Names of monsters, need to be with capital letters in correct spot
+  
+for i=1,#monstersnames do
+  
+if (paround(10, true) == 0 and lasttimeplayeronscreen > 4000) then -- Will only cast if 0 players on screen and no player has been on screen for 4seconds
+  
+   if cancast('exori gran') and use_gran and maround(1,unpack(monstersnames)) >= gran_amount then
+      cast('exori gran')
+      updateworld()
+   elseif cancast('exori') and use_exori and maround(1, unpack(monstersnames)) >= exori_amount then
+      cast('exori')
+      updateworld()
+   elseif cancast('exori ico') and use_ico and target.dist == 1 and target.hppc <= ico_hppc and target.name == monstersnames[i] then
+      cast('exori ico')
+      updateworld()
+   elseif cancast('exori hur') and use_hur and target.dist <= 5 and target.hppc <= hur_hppc and target.name == monstersnames[i] then
+      cast('exori hur')
+      updateworld()
+   end
+  
+end
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Targeting\File 9.lua
+SIZE: 1398
+<<<CONTENT>>>
+-------------------
+-- [ Settings ] ---
+------------------
+local radius = 1 -- Radius to consider
+local spells = {
+{words = "exori", targets = 3, mana = 120}, -- Spell to cast.
+{words = "exori gran", targets = 4, mana = 320},
+}
+local monsters = {"Nightmare", "Nightmare Scion", "Bog Raider", "Destroyer", "Death Blob"}
+local playerSafe = true -- true will not cast the spell if there are players nearby (radius+2). false will execute regardless of other players, only recommended for Optional pvp.
+local floorSafe = true -- true will hold fire if someone is on the floor above/below you.
+local pSafeRange = radius + 6 -- how far away must other players be to cast spell
+-------------------------
+-- [ End of Settings ] --
+-------------------------
+
+dofile("Forgee.lua")
+
+while true do
+local targets = monstersAround(radius, unpack(monsters))
+local count = 0
+if playerSafe then
+count = playersAround(pSafeRange)
+end
+if floorSafe then
+local players = xrayPlayersAround(5)
+for i = 1, #players do
+local p = players[i]
+if math.abs(Self.Position().z - p:Position().z) <= 1 then
+count = count + 1
+end
+end
+end
+if count == 0 then 
+if targets > 0 then
+for _, spell in ipairs(spells) do
+if Self.CanCastSpell(spell.words) then
+if Self.Mana() > spell.mana and targets >= spell.targets then
+Self.Say(spell.words)
+wait(200,600)
+end
+end 
+end
+end
+end
+wait(400, 600)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Special New\Smart Advanced Res - [PageD].lua
+SIZE: 4237
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown.Button} - {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+Time_Delay = 100                                                     --~ Time Delay Per Milleseconds - (0.5 Second)
+-------------------------------------|       Smart Advanced Res      |----------------------------------------------------|
+Module.New ("Smart Advanced Res", function(module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i)
+
+        if Automaion_State
+            and creature:isValid()
+            and creature:ID() ~= Self.ID()
+            and not Self.isInPz()
+            then
+                if creature:isOnScreen()
+                    and creature:isVisible()
+                    and creature:isAlive()
+                    then
+                        if creature:DistanceFromSelf() <= 1
+                            then
+                                Self.Cast("Exeta Res", 30)
+
+                                if creature:DistanceFromSelf() > 1
+                                    then
+                                        Self.Cast("Exeta Amp Res", 80)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Smart Advanced Res"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Smart Advanced Res")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Smart Advanced Res"
+                    HudUpdateState()
+                    print("OFF:  Smart Advanced Res")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Smart Advanced Res"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Special New\Smart Shooter Party\Smart Shooter Party.MFF [PageUp].lua
+SIZE: 6081
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Spells Index List      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Area_Spells_List     = {"Exori Gran", "Exori Gran", "Exori"}      --~ Spell index arranged from the strongest to thr weakest
+Targeted_Spells_List = {"Exori Gran Ico", "Exori hur"}            --~ Spell index arranged from the strongest to thr weakest
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambient       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Count = 1                                          --~ Amount of monsters are shown in screen for Area_Spells_List
+Players_Range = 8                                          --~ The space range radius among your Self.Position and players
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}
+Ignore_Party = true                                        --~ If you want to ignore creatures that are your party friends.
+-- - - - - - - - - -- ~------------: Settings :------------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button}     {Registered.Hotkey} Enabled by default
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+----------------------------------------------------------------------------------------------------------------------------|
+
+---------------------------------------------------------| Smart Shooter [Party] [1] |--------------------------------------|
+Module.New ('Smart Shooter [1]', function(Module)
+    if  Automaion_State
+    and Self.Weapon().id > 0
+    and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:   Safe.Mode PVP
+    and #Self.GetTargets(1) >= Monster_Count                         --~ Target: (Range) = 1 &  (Count) = Monster_Count
+    then           
+        for spellIndex = 1, #Area_Spells_List
+        do
+            Self.Cast(Area_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Smart Shooter [Party] [2] |--------------------------------------|
+Module.New ('Smart Shooter [3]', function(Module)
+    if  Automaion_State
+    and Self.Weapon().id > 0
+    and Self.TargetID() ~= 0                               --~ Mode:   Require Targetting
+    and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Ignore Players
+    and #Self.GetTargets(1) >= 1                           --~ Target: (Range) = 1  & (Count) >= 1
+    then
+        for spellIndex = 1, #Targeted_Spells_List
+        do
+            Self.Cast(Targeted_Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   Smart Shooter [Party]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Smart Shooter [Party]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Smart Shooter [Party]"
+                    HudUpdateState()
+                    print("OFF:  Smart Shooter [Party]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Smart Shooter [Party]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 300, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 300, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Special New\Smart Shooter Party\Smart Shooter Party.MFT [PageUp].lua
+SIZE: 6081
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Spells Index List      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Area_Spells_List     = {"Exori Gran", "Exori Gran", "Exori"}      --~ Spell index arranged from the strongest to thr weakest
+Targeted_Spells_List = {"Exori Gran Ico", "Exori hur"}            --~ Spell index arranged from the strongest to thr weakest
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambient       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Count = 1                                          --~ Amount of monsters are shown in screen for Area_Spells_List
+Players_Range = 8                                          --~ The space range radius among your Self.Position and players
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}
+Ignore_Party = true                                        --~ If you want to ignore creatures that are your party friends.
+-- - - - - - - - - -- ~------------: Settings :------------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button}     {Registered.Hotkey} Enabled by default
+Automaion_State = false                                    --~ Operated automatically {Performence, Action and Ecxecution}
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+----------------------------------------------------------------------------------------------------------------------------|
+
+---------------------------------------------------------| Smart Shooter [Party] [1] |--------------------------------------|
+Module.New ('Smart Shooter [1]', function(Module)
+    if  Automaion_State
+    and Self.Weapon().id > 0
+    and Self.isAreaPvPSafe(Players_Range, Multi_Floor, Ignore_Party) --~ Mode:   Safe.Mode PVP
+    and #Self.GetTargets(1) >= Monster_Count                         --~ Target: (Range) = 1 &  (Count) = Monster_Count
+    then           
+        for spellIndex = 1, #Area_Spells_List
+        do
+            Self.Cast(Area_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Smart Shooter [Party] [2] |--------------------------------------|
+Module.New ('Smart Shooter [3]', function(Module)
+    if  Automaion_State
+    and Self.Weapon().id > 0
+    and Self.TargetID() ~= 0                               --~ Mode:   Require Targetting
+    and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Ignore Players
+    and #Self.GetTargets(1) >= 1                           --~ Target: (Range) = 1  & (Count) >= 1
+    then
+        for spellIndex = 1, #Targeted_Spells_List
+        do
+            Self.Cast(Targeted_Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:   Smart Shooter [Party]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Smart Shooter [Party]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Smart Shooter [Party]"
+                    HudUpdateState()
+                    print("OFF:  Smart Shooter [Party]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Smart Shooter [Party]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 300, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 300, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\06.1 Weapon Changer - [End].lua
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\3- Index.lua
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\A N T I - P U S H - [End].lua
+SIZE: 2274
+<<<CONTENT>>>
+-- - - - - - - -- ~-------------------~ Backpack Opener ~------------|-~__________________________________________________|
+Anti_Push = false                                                    --~ Auto Enabled Anti_Push by Default
+Hotkey_Enabled = 35                                                  --~ {END.Button} NO.35 {Registered.Hotkey}
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+---------------------------------------------------~ Hotkeys Register ~---------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Enabled)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Enabled .. ") is Valid")
+end
+---------------------------------------------------~ Hotkeys Register Function ~------------------------------------------|
+function pressHandler(key, control, shift)
+    if Anti_Push
+        then
+        print ("OFF ..  'Anti_Push'")
+
+        Anti_Push = false
+
+    else
+        print ("ON ..  'Anti_Push'")
+
+        Anti_Push = true
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+
+-------------------------------------------------------~ Anti Push ~------------------------------------------------------|
+function dropItem(id, count)
+	local cont = Container.GetFirst()
+
+	while cont:isOpen()
+		do
+		for spot = 0, cont:ItemCount()
+			do
+
+			local item = cont:GetItemData(spot)
+
+			if item.id == id
+				and Anti_Push
+				then
+				cont:MoveItemToGround(spot, Self.Position().x, Self.Position().y, Self.Position().z, count)
+				return true
+			end
+		end
+		cont = cont:GetNext()
+	end
+	return false
+end
+--------------------------------------------------------------------------------------------------------------------------|
+local last = 1
+local trash = {3031, 3035, 3492}
+--local trash = {3031, 3492, 3035}
+--------------------------------------------------------------------------------------------------------------------------|
+
+Module.New ('Anti_Push', function(Module)
+	local thisone
+	
+	while (thisone == last)
+		do
+		thisone = math.random(1, #trash)
+	end
+
+	if (dropItem(trash[thisone], math.random(1, 2)))
+		then
+	end
+
+	last = thisone
+
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Advanced Shooter.lua
+SIZE: 5857
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Spells Index List      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+
+Area_Spells_List       = {"Exori Gran", "Exori"}                  --~ Spell index arranged from the strongest to thr weakest
+Targeted_Spells_List   = {"Exori Gran Ico", "Exori Ico"}          --~ Spell index arranged from the strongest to thr weakest
+Targeted_Spells_List_2 = {"Exori Hur"}                            --~ Spell index arranged from the strongest to thr weakest
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambient       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Count = 1                                          --~ Amount of monsters are shown in screen for Area_Spells_List
+Players_Range = 9                                          --~ The space range radius among your Self.Position and players
+
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Multi_Floor  = false                                       --~ Involving several floor parts to considered PVP {Above/Below}
+-- - - - - - - - - -- ~------------: Settings :------------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button}     {Registered.Hotkey} Enabled by default
+Automated_Casting = true                                   --~ Operated automatically {Performence, Action and Ecxecution}
+
+
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+----------------------------------------------------------------------------------------------------------------------------|
+
+---------------------------------------------------------| Smart Shooter [1] |----------------------------------------------|
+Module.New ('Advanced_Shooter_1', function(Module)
+    if  Automated_Casting                              --~ Mode: Action and Ecxecution
+    and Self.Weapon().id > 0                           --~ Mode: Have Weapon
+    and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode: Safe.Mode PVP Disabled (No Players), Range: 9
+    and #Self.GetTargets(1) >= Monster_Count           --~ Target: Monster_Range = 1 &  (Count) = Monster_Count >> (1)
+    then           
+        for spellIndex = 1, #Area_Spells_List
+        do
+            Self.Cast(Area_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Smart Shooter [2] |----------------------------------------------|
+Module.New ('Advanced_Shooter_2', function(Module)
+    if  Automated_Casting                                  --~ Mode: Action and Ecxecution
+    and Self.Weapon().id > 0                               --~ Mode: Have Weapon
+    and Self.TargetID() ~= 0                               --~ Mode: Require Targetting
+    and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode: Safe.Mode PVP Enabled (Have Players), Range: 9
+    and #Self.GetTargets(1) >= Monster_Count               --~ Target: Monster_Range = 1 &  (Count) = Monster_Count >= (1)
+    then
+        for spellIndex = 1, #Targeted_Spells_List
+        do
+            Self.Cast(Targeted_Spells_List[spellIndex])
+        end
+    end
+end)
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Advanced_Shooter_3', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+
+    if  Automated_Casting                                  --~ Mode: Action and Ecxecution
+    and Self.Weapon().id > 0                               --~ Mode: Have Weapon
+    and Self.TargetID() ~= 0                               --~ Mode: Require Targetting
+    and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode: Safe.Mode PVP Enabled (Have Players), Range: 9
+    and #Self.GetTargets(5) >= Monster_Count               --~ Target: (Range) = 5  & (Count) >= 1
+    then
+        if c:DistanceFromSelf() > 1
+            then
+                for spellIndex = 1, #Targeted_Spells_List_2
+                do
+                    Self.Cast(Targeted_Spells_List_2[spellIndex])
+                end
+            end
+        end
+    end)
+---------------------------------------------------------| Hotkeys Register         |---------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+---------------------------------------------------------| Press Handler            |---------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'Advanced Shooter'")
+            Automated_Casting = false
+        else
+            print ("ON  ..  'Advanced Shooter'")
+            Automated_Casting = true
+        end
+    end
+end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------| <<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti AFK - Speed.lua
+SIZE: 221
+<<<CONTENT>>>
+local Direction = {"south", "east", "north", "west"}
+
+local i = 0
+
+Module.New("Anti-AFK", function(Module)
+
+    i = (i + 1) % 4
+
+    local Next_Direction = Direction[i + 1]
+
+    Self.Turn(Next_Direction)
+
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti AFK.lua
+SIZE: 286
+<<<CONTENT>>>
+local Direction = {"south", "east", "north", "west"}
+
+local i = 0
+
+Module.New("Anti-AFK", function(Module)
+
+    i = (i + 1) % 4
+
+    local Next_Direction = Direction[i + 1]
+
+    Self.Turn(Next_Direction)
+
+    Module:Delay(math.random(600000, 780000)) --10-13 minutes
+
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti Lure Special Energy Ring.lua
+SIZE: 6728
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Alarm Sound          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Auto_Alarm     = true                                                --~ Auto Play Alarm Sound
+Hotkey_Enabled = 35                                                  --~ {END.Button} NO.35 {Registered.Hotkey}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|              Rings             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Normal_R_ID = 3063                                                   --~ Gold Ring
+-- - - - - - - - - -- ~--------------------: Special.Rings :---------|-~__________________________________________________|
+Energy_Ring  = true                                                  --~ Equip Energy Ring if HP% <= {HP_Equip}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Equip  = 55                                                       --~ HP% Percent to Equip Energy Ring
+HP_Dequip = 75                                                       --~ HP% Percent to Unequip Energy Ring
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Without setting {Energy_Ring_HP [Safer, Dequiper]} limits numbers, BOTH {Special_Rings} module won't be performed.
+--NOTE: Even if you won't use {Energy_Ring}, you'll also have to set the HP {Percent_Edge} of rings, for {Dwarven_Ring}.
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: Remove its module if you won't use rings.
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+---------------------------------------------------~ Hotkeys Register ~---------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Enabled)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Enabled .. ") is Valid")
+end
+---------------------------------------------------~ Hotkeys Register Function ~------------------------------------------|
+function pressHandler(key, control, shift)
+    if Auto_Alarm
+        then
+        print ("OFF ..  Auto Alarm & Energy Ring\nSpecial Anti Lure System")
+
+        Auto_Alarm = false
+
+    else
+        print ("ON ..  Auto Alarm & Energy Ring\nSpecial Anti Lure System")
+
+        Auto_Alarm = true
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Configuration      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count = 5,                                   --~ Number of monsters to play alarm
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters
+--____________________________________________________________|___________________________________________________________|
+      Monsters_List = {"Medusa", "Serpent Spawn", "Hydra", "Giant Spider", "Bonebeast"} --~ Names of Monsters_List to play sound alarm
+}
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Safer Energy Ring',    function(Module)
+    if Energy_Ring
+        and Creature:HealthPercent() <= HP_Equip
+        and Self.ItemCount (3051) > 0 --~ Energy Ring
+        and Self.Ring().id ~= 3088    --~ Equiped Energy Ring
+        then
+        print ("Safer { Energy Ring } Enabled ..")
+
+        Self.Equip (3051, "ring")     --~ Energy Ring
+
+    elseif Energy_Ring
+        and Creature:HealthPercent() >= HP_Dequip
+        and Self.ItemCount (Normal_R_ID) > 0
+        and Self.Ring().id ~= Normal_R_ID
+        then
+        Self.Equip (Normal_R_ID, "ring")
+    end
+    end)
+-----------------------------------------------| Anti Lure  |-------------------------------------------------------------|
+Module.New ('Special Anti Lure', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+
+    for name, creature in Creature.iMonsters()
+    do
+        if table.contains(Configuration.Monsters_List, name)
+        then
+
+            if  Auto_Alarm
+            and creature:isValid()
+            and creature:isAlive()
+            and Count >= Configuration.Creatures_Count
+            then
+            print ("Anti Lure ( WARNING! ) Death Alert\nEquipping Energy Ring for 10 Seconds ..")
+
+            alert()
+
+            Module.Stop ("Safer Energy Ring")
+
+            if Self.ItemCount (3051) > 0   --~ Energy Ring
+                and Self.Ring().id ~= 3088 --~ Equiped Energy Ring
+                then
+                print ("Safer { Energy Ring } Enabled ..")
+
+                Self.Equip (3051, "ring")  --~ Energy Ring
+            end
+
+            wait(10000)  --~ Waiting for 10 Seconds
+
+            Module.Start ("Safer Energy Ring")
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti Lure.lua
+SIZE: 4990
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Alarm Sound          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Auto_Alarm     = true                                                --~ Auto Play Alarm Sound
+Hotkey_Enabled = 35                                                  --~ {END.Button} NO.35 {Registered.Hotkey}
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+---------------------------------------------------~ Hotkeys Register ~---------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Enabled)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Enabled .. ") is Valid")
+end
+---------------------------------------------------~ Hotkeys Register Function ~------------------------------------------|
+function pressHandler(key, control, shift)
+    if Auto_Alarm
+        then
+        print ("OFF ..  Auto Alarm & Escaper\nAnti Lure System")
+
+        Auto_Alarm = false
+
+    else
+        print ("ON ..  Auto Alarm & Escaper\nAnti Lure System")
+
+        Auto_Alarm = true
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Configuration      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count = 10,                                   --~ Number of monsters to play alarm
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters
+--____________________________________________________________|___________________________________________________________|
+      Monsters_List = {"Juggernaut"}                          --~ Names of Monsters_List to play sound alarm
+}
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~~==~=|    Runner    |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Runner = true                                                        --~ Do {Runner_Spell} on Leave Hunting
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+Runner_Spell = "Utani Tempo Hur"                                     --~ Charge
+-- - - - - - - - - -- ~--------------------: Spells' Manas :---------|-~__________________________________________________|
+Runner_Mana = 100                                                    --~ 100
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Runner', function(Module)
+    if Runner
+        and not Self.isInPz()
+        and not Self.isHasted() 
+        and Self.CanCastSpell (Runner_Spell)
+        then
+        Self.Cast (Runner_Spell, Runner_Mana)
+    end
+    end, false)
+-----------------------------------------------| Anti Lure  |-------------------------------------------------------------|
+Module.New ('Anti Lure', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+
+    for name, creature in Creature.iMonsters()
+    do
+        if table.contains(Configuration.Monsters_List, name)
+        then
+
+            if  Auto_Alarm
+            and creature:isValid()
+            and creature:isAlive()
+            and Count >= Configuration.Creatures_Count
+            then
+            print ("Anti Lure ( WARNING! ) Death Alert\nRunning Away for 10 Seconds ..")
+
+            alert()
+
+            Module.Start ("Runner")
+            Targeting.Stop()
+            Walker.Start()
+            Looter.Stop()
+
+            wait(10000)  --~ Waiting for 10 Seconds
+
+            Module.Stop ("Runner")
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti Red-Skull.lua
+SIZE: 4042
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Anti Red-Skull         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Anti_Red_Skull = true                                               --~ Perform {Anti_Red_Skull} System
+Frags_Checker  = "!frags"                                            --~ Say This Spell to Check, How Many of Your Frags ?
+-- - - - - - - - - -- ~--------------------: Procedure :-------------|-~__________________________________________________|
+Running_Away_Frags = 0                                               --~ Stop Hunting and Run Away, for 1 Minute
+Leave_Hunt_Frags   = 0                                               --~ Stop Hunting and Goto Label {Leave_Hunt}
+EXIT_Tibia_Frags   = 0                                               --~ Exit Tibia Game if you Reached this NO. of Frags
+EXIT_Directly      = true                                            --~ Exit Game Once you Have Got a Frag, {Recommended}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Every function process will be executed when its number of frags exist, else set it to ZERO.
+--NOTE: MAKE SURE THAT {YOUR NUMBER OF FRAGS} lower than THOSE ABOVE SETTINGS FRAGS, ELSE THE SCRIPT WON'T BE PERFORMED.
+--NOTE: You can also apply the {EXIT_Directly} option, Which will exit the game directly once you have got any frag.
+
+
+
+-----------------------------------------------| A.Red-Skull |------------------------------------------------------------|
+Module.New ('Anti Red-Skull', function(Module)
+    GenericTextMessageProxy.OnReceive("", function(proxy, message)
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "not justified"))
+            then
+
+            if EXIT_Directly
+                then
+                Self.Say ("Anti { Red-Skull } System Enabled\nExiting Tibia ..")
+                
+                os.exit()
+
+            else
+                Self.Say (Frags_Checker)
+            end
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..Running_Away_Frags.." unjustified"))
+            then
+            Self.Say ("lol, Running Away ..")  
+            
+            wait (2000)
+            
+            Self.Say ("Fucking noobs, Filho Da Puta")
+            
+            wait (100)
+
+            Looter.Stop()
+            wait (100)
+            Targeting.Stop()
+            wait (100)
+
+            Module.Stop  ('Haster')
+            wait (100)
+            Module.Start ('Runner')
+            wait (100)
+            Module.Stop  ('Speller')
+            
+            wait (60000)
+
+            Looter.Start()
+            wait (100)
+            Targeting.Start()
+            wait (100)
+
+            Module.Start ('Haster')
+            wait (100)
+            Module.Stop  ('Runner')
+            wait (100)
+            Module.Start ('Speller')
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..Leave_Hunt_Frags.." unjustified"))
+            then
+            Self.Say ("Really ?, Aha oki I am Leaving Hunt")
+            
+            wait (2000)
+
+            Self.Say ("Fucking noobs, Filho Da Puta")
+            
+            wait (100)
+
+            Looter.Stop()
+            wait (100)
+            Targeting.Stop()
+            wait (100)
+
+            gotoLabel ("Leave_Hunt")
+        end
+
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "have "..EXIT_Tibia_Frags.." unjustified"))
+            then
+            Self.Say ("Anti { Red-Skull } System Enabled\nExiting Tibia ..")
+            
+            wait (2000)
+
+            Self.Say ("Bye.., Son of Bitch, Kurwa Skurwysyn , Filho Da Puta")
+
+            os.exit()
+        end
+    end)
+    Module:Delay (1000)
+    end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Area Attack - Modified - EK.lua
+SIZE: 5953
+<<<CONTENT>>>
+ --[[
+            Instructions:
+                    Attacks are prioritized least to greatest.
+
+                    Required parameters:
+                            words    = spell words or rune id
+                            min      = minimum monster amount to trigger spell/rune
+                            distance = the max range of the attack
+
+                    Optional parameters:
+                            max            = the max monsters the spell will attack
+                            mana           = the minimum mana you want to have before casting
+                            padding        = the extra sqm's to check for players PAST the attack distance (default is 0)
+                            needsTarget    = the attack needs a target (exori hur, etc)
+                            needsDirection = spells most effective when facing target (exori min)
+                            multiFloor     = check for players above/below (stairhop skulling)
+                            ignoreParty    = ignore player checks for party members
+                            whiteList      = table of players to ignore
+                            targetList     = table of monsters to attack, to attack all do not specify this option
+
+    ]]
+
+
+    attack = {}
+    --attack[6] = {words="ExorI Hur",    min=1, max=8,    needsTarget=true,    distance=4, padding= -1, multiFloor=false, ignoreParty=true}
+    --attack[5] = {words="ExorI Ico",      min=1, max=8,    needsTarget=true,    distance=1, padding= -1, multiFloor=false, ignoreParty=true}
+    attack[3] = {words="ExorI Gran Ico", min=1, max=8,    needsTarget=true,    distance=1, padding= -1, multiFloor=false, ignoreParty=true}
+    --attack[3] = {words="ExorI Min",  min=2, mana=100, needsDirection=true,   distance=1, padding=0, multiFloor=true,  ignoreParty=true, targetList= {}}
+    attack[2] = {words="Exori",      min=2, mana=100, distance=1, padding= -1, multiFloor=false, ignoreParty=true, targetList= {}}
+    attack[1] = {words="Exori Gran", min=2, mana=340, distance=1, padding= -1, multiFloor=false, ignoreParty=true, targetList= {}}
+
+
+    function getTargetCount(distance, padding, multiFloor, ignoreParty, whiteList, targetList)
+            local n = 0
+            padding = padding or 0
+            whiteList = whiteList or {}
+            targetList = targetList or {}
+            for i = CREATURES_LOW, CREATURES_HIGH do
+                    local cid = Creature.GetFromIndex(i)
+                    local checkPad = cid:isPlayer() and padding or 0
+                    if(cid:isValid() and cid:isVisible() and cid:isAlive() and cid:DistanceFromSelf() <= (distance + checkPad) and not cid:isSelf())then
+                            if(getSelfPosition().z == cid:Position().z or (multiFloor and cid:isPlayer()))then
+                                    if(cid:isPlayer() and (not cid:isPartyMember() or not ignoreParty) and not table.find(whiteList, cid:Name(), false))then
+                                            return 0
+                                    elseif(cid:isMonster() and (table.find(targetList, cid:Name(), false) or #targetList<1))then
+                                            n = n + 1
+                                    end
+                            end
+                    end
+            end
+            return n
+    end
+
+    function main()
+            for i = 1, #attack do
+                    local atk = attack[i]
+                    local count = getTargetCount(atk.distance, atk.padding, atk.multiFloor, atk.ignoreParty, atk.whiteList, atk.targetList)
+                    if(count > 0)then
+                            if(count >= atk.min and count <= ((atk.max == nil) and count or atk.max))then
+                                    if(type(atk.words) == 'number')then
+                                            Self.UseItemWithMe(atk.words)
+                                            wait(900, 1200)
+                                    elseif(Self.CanCastSpell(atk.words) and (not atk.mana or Self.Mana() >= atk.mana))then
+                                            local target = Creature.GetByID(Self.TargetID())
+                                            if(atk.needsTarget or atk.needsDirection)then
+                                                    if(target:isOnScreen() and target:isVisible() and target:isAlive())then
+                                                            if(target:DistanceFromSelf() <= atk.distance)then
+                                                                    if(atk.needsDirection)then
+                                                                            local pos, toPos = getSelfPosition(), target:Position()
+                                                                            local dir = pos.x > toPos.x and WEST or pos.x < toPos.x and EAST or pos.y > toPos.y and NORTH or SOUTH
+                                                                            Self.Turn(dir)
+                                                                            wait(100, 200)
+                                                                    else
+                                                                            Self.Say(atk.words)
+                                                                    end
+                                                            end
+                                                    end
+                                            end
+                                            if(not atk.needsTarget)then
+                                                    Self.Say(atk.words)
+                                            end
+                                            wait(600, 1000)
+                                    end
+                            end
+                    end
+            end
+    end
+
+    registerEventListener(TIMER_TICK, "main")<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Area Attack - Original - EK.lua
+SIZE: 6094
+<<<CONTENT>>>
+ --[[
+            Instructions:
+                    Attacks are prioritized least to greatest.
+
+                    Required parameters:
+                            words = spell words or rune id
+                            min = minimum monster amount to trigger spell/rune
+                            distance = the max range of the attack
+
+                    Optional parameters:
+                            max = the max monsters the spell will attack
+                            mana = the minimum mana you want to have before casting
+                            padding = the extra sqm's to check for players PAST the attack distance (default is 0)
+                            needsTarget = the attack needs a target (exori hur, etc)
+                            needsDirection = spells most effective when facing target (exori min)
+                            multiFloor = check for players above/below (stairhop skulling)
+                            ignoreParty = ignore player checks for party members
+                            whiteList = table of players to ignore
+                            targetList = table of monsters to attack, to attack all do not specify this option
+
+    ]]
+
+
+    attack = {}
+    attack[1] = {words="exori hur", min=1, max=8, needsTarget=true, distance=4, padding=0, multiFloor=false, ignoreParty=true}
+    attack[2] = {words="exori ico", min=1, max=8, needsTarget=true, distance=1, padding=0, multiFloor=false, ignoreParty=true}
+    attack[3] = {words="exori min", min=1, mana=100, needsDirection=true, distance=1, padding=0, multiFloor=true, ignoreParty=true, targetList= {'Crystal Spider','Frost Dragon Hatchling'}}
+    attack[4] = {words="exori", min=2, mana=100, distance=1, padding=0, multiFloor=true, ignoreParty=true, targetList= {'Crystal Spider','Frost Dragon Hatchling','Frost Dragon','Ice Golem'}}
+    attack[5] = {words="exori gran", min=3, mana=340, distance=1, padding=0, multiFloor=true, ignoreParty=true, targetList= {'Crystal Spider','Frost Dragon Hatchling','Frost Dragon','Ice Golem'}}
+
+
+    function getTargetCount(distance, padding, multiFloor, ignoreParty, whiteList, targetList)
+            local n = 0
+            padding = padding or 0
+            whiteList = whiteList or {}
+            targetList = targetList or {}
+            for i = CREATURES_LOW, CREATURES_HIGH do
+                    local cid = Creature.GetFromIndex(i)
+                    local checkPad = cid:isPlayer() and padding or 0
+                    if(cid:isValid() and cid:isVisible() and cid:isAlive() and cid:DistanceFromSelf() <= (distance + checkPad) and not cid:isSelf())then
+                            if(getSelfPosition().z == cid:Position().z or (multiFloor and cid:isPlayer()))then
+                                    if(cid:isPlayer() and (not cid:isPartyMember() or not ignoreParty) and not table.find(whiteList, cid:Name(), false))then
+                                            return 0
+                                    elseif(cid:isMonster() and (table.find(targetList, cid:Name(), false) or #targetList<1))then
+                                            n = n + 1
+                                    end
+                            end
+                    end
+            end
+            return n
+    end
+
+    function main()
+            for i = 1, #attack do
+                    local atk = attack[i]
+                    local count = getTargetCount(atk.distance, atk.padding, atk.multiFloor, atk.ignoreParty, atk.whiteList, atk.targetList)
+                    if(count > 0)then
+                            if(count >= atk.min and count <= ((atk.max == nil) and count or atk.max))then
+                                    if(type(atk.words) == 'number')then
+                                            Self.UseItemWithMe(atk.words)
+                                            wait(900, 1200)
+                                    elseif(Self.CanCastSpell(atk.words) and (not atk.mana or Self.Mana() >= atk.mana))then
+                                            local target = Creature.GetByID(Self.TargetID())
+                                            if(atk.needsTarget or atk.needsDirection)then
+                                                    if(target:isOnScreen() and target:isVisible() and target:isAlive())then
+                                                            if(target:DistanceFromSelf() <= atk.distance)then
+                                                                    if(atk.needsDirection)then
+                                                                            local pos, toPos = getSelfPosition(), target:Position()
+                                                                            local dir = pos.x > toPos.x and WEST or pos.x < toPos.x and EAST or pos.y > toPos.y and NORTH or SOUTH
+                                                                            Self.Turn(dir)
+                                                                            wait(100, 200)
+                                                                    else
+                                                                            Self.Say(atk.words)
+                                                                    end
+                                                            end
+                                                    end
+                                            end
+                                            if(not atk.needsTarget)then
+                                                    Self.Say(atk.words)
+                                            end
+                                            wait(600, 1000)
+                                    end
+                            end
+                    end
+            end
+    end
+
+    print([[
+    Name: Auto Area Attack
+    Description: Shoots area spells/rune on certain conditions
+    Author: Cavitt Glover (Syntax)
+    Version: 5.0.00 (updated 11.26.2012)]])
+    wait(2000)
+
+    registerEventListener(TIMER_TICK, "main")<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Area Attack - Party - EK_X1.lua
+SIZE: 5789
+<<<CONTENT>>>
+ --[[
+            Instructions:
+                    Attacks are prioritized least to greatest.
+
+                    Required parameters:
+                            words = spell words or rune id
+                            min = minimum monster amount to trigger spell/rune
+                            distance = the max range of the attack
+
+                    Optional parameters:
+                            max = the max monsters the spell will attack
+                            mana = the minimum mana you want to have before casting
+                            padding = the extra sqm's to check for players PAST the attack distance (default is 0)
+                            needsTarget = the attack needs a target (exori hur, etc)
+                            needsDirection = spells most effective when facing target (exori min)
+                            multiFloor = check for players above/below (stairhop skulling)
+                            ignoreParty = ignore player checks for party members
+                            whiteList = table of players to ignore
+                            targetList = table of monsters to attack, to attack all do not specify this option
+
+    ]]
+
+    attack = {}
+    attack[1] = {words="exori gran",     min=1, mana=340, distance=1, padding=5, multiFloor=false, ignoreParty=true, targetList= {}}
+    attack[2] = {words="exori",          min=1, mana=100, distance=1, padding=5, multiFloor=false, ignoreParty=true, targetList= {}}
+    attack[3] = {words="exori gran ico", min=1, max=8, needsTarget=true, distance=1, padding=0, multiFloor=false, ignoreParty=true}
+    attack[4] = {words="exori ico",      min=1, max=8, needsTarget=true, distance=1, padding=0, multiFloor=false, ignoreParty=true}
+
+    function getTargetCount(distance, padding, multiFloor, ignoreParty, whiteList, targetList)
+            local n = 0
+            padding = padding or 0
+            whiteList = whiteList or {}
+            targetList = targetList or {}
+            for i = CREATURES_LOW, CREATURES_HIGH do
+                    local cid = Creature.GetFromIndex(i)
+                    local checkPad = cid:isPlayer() and padding or 0
+                    if(cid:isValid() and cid:isVisible() and cid:isAlive() and cid:DistanceFromSelf() <= (distance + checkPad) and not cid:isSelf())then
+                            if(getSelfPosition().z == cid:Position().z or (multiFloor and cid:isPlayer()))then
+                                    if(cid:isPlayer() and (not cid:isPartyMember() or not ignoreParty) and not table.find(whiteList, cid:Name(), false))then
+                                            return 0
+                                    elseif(cid:isMonster() and (table.find(targetList, cid:Name(), false) or #targetList<1))then
+                                            n = n + 1
+                                    end
+                            end
+                    end
+            end
+            return n
+    end
+
+    function main()
+            for i = 1, #attack do
+                    local atk = attack[i]
+                    local count = getTargetCount(atk.distance, atk.padding, atk.multiFloor, atk.ignoreParty, atk.whiteList, atk.targetList)
+                    if(count > 0)then
+                            if(count >= atk.min and count <= ((atk.max == nil) and count or atk.max))then
+                                    if(type(atk.words) == 'number')then
+                                            Self.UseItemWithMe(atk.words)
+                                            wait(900, 1200)
+                                    elseif(Self.CanCastSpell(atk.words) and (not atk.mana or Self.Mana() >= atk.mana))then
+                                            local target = Creature.GetByID(Self.TargetID())
+                                            if(atk.needsTarget or atk.needsDirection)then
+                                                    if(target:isOnScreen() and target:isVisible() and target:isAlive())then
+                                                            if(target:DistanceFromSelf() <= atk.distance)then
+                                                                    if(atk.needsDirection)then
+                                                                            local pos, toPos = getSelfPosition(), target:Position()
+                                                                            local dir = pos.x > toPos.x and WEST or pos.x < toPos.x and EAST or pos.y > toPos.y and NORTH or SOUTH
+                                                                            Self.Turn(dir)
+                                                                            wait(100, 200)
+                                                                    else
+                                                                            Self.Say(atk.words)
+                                                                    end
+                                                            end
+                                                    end
+                                            end
+                                            if(not atk.needsTarget)then
+                                                    Self.Say(atk.words)
+                                            end
+                                            wait(600, 1000)
+                                    end
+                            end
+                    end
+            end
+    end
+
+    print([[
+    Name: Auto Area Attack
+    Description: Shoots area spells/rune on certain conditions
+    Author: Cavitt Glover (Syntax)
+    Version: 5.0.00 (updated 11.26.2012)]])
+    wait(2000)
+
+    registerEventListener(TIMER_TICK, "main")<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Area Damage - [PageUp].K.lua
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Area Damage.lua
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Avalanche Rune.lua
+SIZE: 86
+<<<CONTENT>>>
+Module.New ('Sudden Death Rune', function(Module)
+	Self.UseItemWithTarget(3161)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpack Opener.lua
+SIZE: 268
+<<<CONTENT>>>
+local MainBp1       = 'Demon Backpack'
+
+local numberOfBackpacks = 1
+
+
+
+Module('Alarm Containers', function(mod)
+
+	if #Container.GetAll() < numberOfBackpacks then
+
+	    Self.OpenMainBackpack(true)
+
+	    wait(200, 500)
+
+	end
+
+	mod:Delay(2000)
+
+
+
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Bow Changer.lua
+SIZE: 1632
+<<<CONTENT>>>
+--Script change bow to one-hand weapon and shield when you are underattack by many monsters--
+-- Weapon Settings
+local WeaponID = 7438 -- Item ID of the your default weapon. (Default: Mycological Bow)
+local StarID = 7368 -- Item ID of your stars. (Default: Assassin Star)
+-- Shield Settings
+local ShieldID = 3415 -- Item ID of your shield. (Default: Demon Shield)
+-- Creature Settings
+local CreatureList = {"Bug", "Rat", "Elephant", "Nomad", "Hyaena","Bug", "Bandit"}
+local CreatureCount = 1 -- How many monsters until you equip stars?
+local CreatureRange = 6 -- Range of the monsters until you equip stars?
+-- Do not edit anything below
+Module.New('equip bow or stars and shield', function(module)
+local mob = Self.GetTargets(CreatureRange)
+local count = 0
+    for i =1, #mob do
+        if table.contains(CreatureList, mob[i]:Name()) then
+            count = count + 1
+        end
+    end
+    if count >= CreatureCount then
+        if (Self.Weapon().id ~= StarID) or (Self.Shield().id ~= ShieldID) then
+            if (Self.ItemCount(StarID) > 0) then        
+                Self.Equip(StarID, "weapon", 100)
+            else Self.Equip(WeaponID, "weapon")
+            end
+            module:Delay(1000)
+            if (Self.ItemCount(ShieldID) > 0) then
+                Self.Equip(ShieldID, "shield")
+            end
+            module:Delay(3000)
+        end
+    elseif (Self.Weapon().id ~= WeaponID) then
+        if (Self.ItemCount(WeaponID) > 0) then
+            Self.Equip(WeaponID, "weapon")
+        else Self.Equip(StarID, "weapon", 100)
+        end
+    end
+    module:Delay(3000)
+end)<<<FILE_END>>>

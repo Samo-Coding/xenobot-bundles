@@ -1,0 +1,3502 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 3.lua
+SIZE: 8557
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold            = true
+LootAboveValue      = 1000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 10    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Tainted Glooth Capsule",
+    "Great Mana Potion",
+    "Ultimate Health Potion",
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 4 - Aurox.lua
+SIZE: 9116
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold = true
+LootAboveValue      = 1000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 500    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Ring of Healing",
+    "Life Ring",
+    "Hydra Egg",
+    "Stone Skin Amulet",
+    "Hydra Head",
+    "Strand of Medusa Hair",
+    "Tainted Glooth Capsule",
+    "Great Mana Potion",
+    "Ultimate Health Potion",
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+    "Some grimeleech wings",
+    "Vexclaw talon",
+    "Rift bow",
+    "Rift crossbow",
+    "Rift lance",
+    "Rift shield",
+    "Oriental Shoes",
+    "Steel Boots",
+    "Nightmare Blade",
+    "Fire Mushroom",
+    "Energy Ball",
+    "Energy vein",
+    "Demon shield",
+    "Mastermind shield",
+    "Golden Legs",
+    "Magic Plate Armor",
+    "Heavy Mace",
+    "Fire Axe",
+    "Giant Sword",
+    "Mushroom Backpack",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 4 - Gold.lua
+SIZE: 8999
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold = true
+LootAboveValue      = 1000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 500    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Tainted Glooth Capsule",
+    "Great Mana Potion",
+    "Ultimate Health Potion",
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+    "Some grimeleech wings",
+    "Vexclaw talon",
+    "Rift bow",
+    "Rift crossbow",
+    "Rift lance",
+    "Rift shield",
+    "Oriental Shoes",
+    "Steel Boots",
+    "Nightmare Blade",
+    "Fire Mushroom",
+    "Energy Ball",
+    "Energy vein",
+    "Demon shield",
+    "Mastermind shield",
+    "Golden Legs",
+    "Magic Plate Armor",
+    "Heavy Mace",
+    "Fire Axe",
+    "Giant Sword",
+    "Mushroom Backpack",
+    "Gold Coin",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 4 - Hellhounds.lua
+SIZE: 9190
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold            = true
+LootAboveValue      = 2001   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 500    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Tainted Glooth Capsule",
+    "Great Mana Potion",
+    "Ultimate Health Potion",
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+    "Some grimeleech wings",
+    "Vexclaw talon",
+    "Rift bow",
+    "Rift crossbow",
+    "Rift lance",
+    "Rift shield",
+    "Oriental Shoes",
+    "Steel Boots",
+    "Nightmare Blade",
+    "Fire Mushroom",
+    "Energy Ball",
+    "Energy vein",
+    "Demon shield",
+    "Mastermind shield",
+    "Golden Legs",
+    "Magic Plate Armor",
+    "Heavy Mace",
+    "Fire Axe",
+    "Giant Sword",
+    "Mushroom Backpack",
+    "incantation notes",
+    "Blue Piece of Cloth",
+    "Red Piece of Cloth",
+    "Yellow Piece of Cloth",
+    "Green Piece of Cloth",
+    "White Piece of Cloth",
+    "Brown Piece of Cloth",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 4 - Lumera.lua
+SIZE: 9080
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold            = true
+LootAboveValue      = 10000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 10000    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Silver Token",
+    "Gold Token",
+    "Premium Scroll",
+    "Chaos Mace",
+    "Jewelled Backpack",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+    "Some grimeleech wings",
+    "Vexclaw talon",
+    "Rift bow",
+    "Rift crossbow",
+    "Rift lance",
+    "Rift shield",
+    "Oriental Shoes",
+    "Steel Boots",
+    "Nightmare Blade",
+    "Fire Mushroom",
+    "Energy Ball",
+    "Energy vein",
+    "Demon shield",
+    "Mastermind shield",
+    "Golden Legs",
+    "Magic Plate Armor",
+    "Heavy Mace",
+    "Fire Axe",
+    "Giant Sword",
+    "Mushroom Backpack",
+    "incantation notes",
+    "Blue Piece of Cloth",
+    "Red Piece of Cloth",
+    "Yellow Piece of Cloth",
+    "Green Piece of Cloth",
+    "White Piece of Cloth",
+    "Brown Piece of Cloth",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 4 - Manual.lua
+SIZE: 9670
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold            = false
+LootAboveValue      = 1000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 500    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Tainted Glooth Capsule",
+    "Great Mana Potion",
+    "Ultimate Health Potion",
+    "Magic Sulpher",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+    "Some grimeleech wings",
+    "Vexclaw talon",
+    "Rift bow",
+    "Rift crossbow",
+    "Rift lance",
+    "Rift shield",
+    "Oriental Shoes",
+    "Steel Boots",
+    "Nightmare Blade",
+    "Fire Mushroom",
+    "Energy Ball",
+    "Energy vein",
+    "Demon shield",
+    "Mastermind shield",
+    "Golden Legs",
+    "Magic Plate Armor",
+    "Heavy Mace",
+    "Fire Axe",
+    "Giant Sword",
+    "boots of waterwalking",
+    "falcon plate",
+    "falcon coif",
+    "blade of destruction",
+    "soft boots",
+    "backpack of holding",
+    "wolf backpack",
+    "prismatic shield",
+    "ornate shield",
+    "prismatic armor",
+    "umbral masterblade",
+    "umbal master blade",
+    "slayer of destruction",
+    "umbral master slayer",
+    "Ornate Legs",
+    "Ornate chestplate",
+    "gleaming starlight vial",
+    "foxtail amulet",
+    "axe of destruction",
+    "chopper of destruction",
+    "umbral master axe",
+    "umbral master chopper",
+    "butterfly ring",
+    "Falcon Greaves",
+    "Falcon Escutcheon",
+    "Falcon shield",
+    "falcon mace",
+    "falcon longsword",
+    "falcon axe",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = false
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 4 - Without Potions.lua
+SIZE: 9173
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold            = true
+LootAboveValue      = 1000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 500    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Tainted Glooth Capsule",
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Silver Token",
+    "Gold Token",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+    "Some grimeleech wings",
+    "Vexclaw talon",
+    "Rift bow",
+    "Rift crossbow",
+    "Rift lance",
+    "Rift shield",
+    "Oriental Shoes",
+    "Steel Boots",
+    "Nightmare Blade",
+    "Fire Mushroom",
+    "Energy Ball",
+    "Energy vein",
+    "Demon shield",
+    "Mastermind shield",
+    "Golden Legs",
+    "Magic Plate Armor",
+    "Heavy Mace",
+    "Fire Axe",
+    "Giant Sword",
+    "Mushroom Backpack",
+    "incantation notes",
+    "Blue Piece of Cloth",
+    "Red Piece of Cloth",
+    "Yellow Piece of Cloth",
+    "Green Piece of Cloth",
+    "White Piece of Cloth",
+    "Brown Piece of Cloth",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 4.lua
+SIZE: 8993
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold            = false
+LootAboveValue      = 1000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 500    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Tainted Glooth Capsule",
+    "Great Mana Potion",
+    "Ultimate Health Potion",
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+    "Some grimeleech wings",
+    "Vexclaw talon",
+    "Rift bow",
+    "Rift crossbow",
+    "Rift lance",
+    "Rift shield",
+    "Oriental Shoes",
+    "Steel Boots",
+    "Nightmare Blade",
+    "Fire Mushroom",
+    "Energy Ball",
+    "Energy vein",
+    "Demon shield",
+    "Mastermind shield",
+    "Golden Legs",
+    "Magic Plate Armor",
+    "Heavy Mace",
+    "Fire Axe",
+    "Giant Sword",
+    "Mushroom Backpack",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter.lua
+SIZE: 2268
+<<<CONTENT>>>
+--This is automatic looter when you hunting manualy, its open mobs and take loot for you--
+
+local config = {
+        GoldContainer = "Backpack",
+        Gold = {"Gold Coin", "Platinum Coin"},
+        GoldEnabled = true,
+         
+        StackableContainer = "Red Backpack",
+        Stackables = {"Ultimate Health Potion"},
+         
+        NonStackableContainer = "Purple Backpack",
+        NonStackables = {"Bamboo Leaves", "Harness", "Draken Trophy", "Ring of the Sky", "Spellweaver's Robe", "Zaoan Robe", "Zaoan Legs", "Zaoan Shoes", "Drakinata",
+        "Zaoan Armo", "Tower Shield", "Zaoan Halberd"}
+}
+   
+while true do
+    for i = 0, #Container.GetIndexes() - 1 do
+        local c = Container.GetFromIndex(i)
+        if c:isOpen() and (c:Name():find("The") or c:Name():find("Demonic") or c:Name():find("Dead") or c:Name():find("Slain") or c:Name():find("Dissolved") or c:Name():find("Remains") or c:Name():find("Elemental")) then
+            for s = 0, c:ItemCount() - 1 do
+                local item = Item.GetName(c:GetItemData(s).id):titlecase()
+                if config.GoldEnabled and table.contains(config.Gold, item) and Self.Cap() > 100 then
+                    local destCont = Container.GetByName(config.GoldContainer)
+                    c:MoveItemToContainer(s, destCont:Index(), math.min(destCont:ItemCount() + 1, destCont:ItemCapacity() - 1))
+                    wait(150, 180)
+                    break
+                elseif table.contains(config.Stackables, item) then
+                    local destCont = Container.GetByName(config.StackableContainer)
+                    c:MoveItemToContainer(s, destCont:Index(), math.min(destCont:ItemCount() + 1, destCont:ItemCapacity() - 1))
+                    wait(150, 180)
+                    break                        
+                elseif table.contains(config.NonStackables, item) then
+                    local destCont = Container.GetByName(config.NonStackableContainer)
+                    c:MoveItemToContainer(s, destCont:Index(), math.min(destCont:ItemCount() + 1, destCont:ItemCapacity() - 1))
+                    wait(150, 180)
+                    break                
+                end
+            end
+        end
+    end
+    wait(50)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looting Corpses & Close.lua
+SIZE: 5669
+<<<CONTENT>>>
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 1
+MaxWait = 1
+OpenCorpses = true
+--________________________________________________________________________________________________________________________|
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+--________________________________________________________________________________________________________________________|
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+--________________________________________________________________________________________________________________________|
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+--________________________________________________________________________________________________________________________|
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+--________________________________________________________________________________________________________________________|
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+    for _, CPartName in ipairs(CorpseNames) do
+        if name:find(CPartName) then
+            return true
+        end
+    end
+    return false
+end
+--________________________________________________________________________________________________________________________|
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+--________________________________________________________________________________________________________________________|
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+        -- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+--________________________________________________________________________________________________________________________|
+if OpenCorpses then
+    Module("Open Corpses", function(open)
+        local UpdatedCorpses = {}
+        for numPos, count in pairs(Corpses) do
+            local pos = ToPos(numPos)
+            if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+                if remaining > 0 then
+                    UpdatedCorpses[numPos] = remaining
+                end
+            else
+                UpdatedCorpses[numPos] = count
+            end
+        end
+        Corpses = UpdatedCorpses
+    end)
+end
+--________________________________________________________________________________________________________________________|
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            Wait() 
+            c:Close()
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 420, "ON: Looting Corpses", 255,0,127)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Looting Corpses")
+end)
+--________________________________________________________________________________________________________________________|
+local HUDText = HUD.CreateTextDisplay(1, 430, "-----------------------------", 128,128,128)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looting Corpses & Only.lua
+SIZE: 5305
+<<<CONTENT>>>
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 1
+MaxWait = 1
+OpenCorpses = true
+--________________________________________________________________________________________________________________________|
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+--________________________________________________________________________________________________________________________|
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+--________________________________________________________________________________________________________________________|
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+--________________________________________________________________________________________________________________________|
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+--________________________________________________________________________________________________________________________|
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+    for _, CPartName in ipairs(CorpseNames) do
+        if name:find(CPartName) then
+            return true
+        end
+    end
+    return false
+end
+--________________________________________________________________________________________________________________________|
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+--________________________________________________________________________________________________________________________|
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+        -- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+--________________________________________________________________________________________________________________________|
+if OpenCorpses then
+    Module("Open Corpses", function(open)
+        local UpdatedCorpses = {}
+        for numPos, count in pairs(Corpses) do
+            local pos = ToPos(numPos)
+            if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+                if remaining > 0 then
+                    UpdatedCorpses[numPos] = remaining
+                end
+            else
+                UpdatedCorpses[numPos] = count
+            end
+        end
+        Corpses = UpdatedCorpses
+    end)
+end
+--________________________________________________________________________________________________________________________|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 420, "ON: Looting Corpses", 255,0,127)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Looting Corpses")
+end)
+--________________________________________________________________________________________________________________________|
+local HUDText = HUD.CreateTextDisplay(1, 430, "-----------------------------", 128,128,128)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Sorter ( Selling ).lua
+SIZE: 6743
+<<<CONTENT>>>
+--Very usefull script for sorting items. It sort items for blue djinn, green djinn, rashid--
+
+MerchantsAndItems =
+{
+    BlueDjinn = {"Magic Light Wand", "Orb", "Wand of Cosmic Energy", "Wand of Decay", "Wand of Draconia", "Wand of Dragonbreath", "Wand of Inferno", "Wand of Starstorm", "Wand of Voodoo", "Wand of Vortex", "Angelic Axe", "Blue Robe", "Bonelord Shield", "Boots of Haste", "Broadsword", "Butcher's Axe", "Crown Armor", "Crown Helmet", "Crown Legs", "Crown Shield", "Crusader Helmet", "Dragon Lance", "Dragon Shield", "Earth Spike Sword", "Earth War Hammer", "Energy Spike Sword", "Energy War Hammer", "Fiery Spike Sword", "Fiery War Hammer", "Fire Axe", "Fire Sword", "Glorious Axe", "Guardian Shield", "Ice Rapier", "Icy Spike Sword", "Icy War Hammer", "Noble Armor", "Obsidian Lance", "Queen's Sceptre", "Royal Helmet", "Shadow Sceptre", "Spike Sword", "Thaian Sword", "War Hammer"},
+    GreenDjinn = {"Ancient Shield", "Black Shield", "Bonebreaker", "Dark Armor", "Dark Helmet", "Dragon Hammer", "Dreaded Cleaver", "Earth Knight Axe", "Energy Knight Axe", "Fiery Knight Axe", "Giant Sword", "Haunted Blade", "Icy Knight Axe", "Knight Armor", "Knight Axe", "Knight Legs", "Mystic Turban", "Onyx Flail", "Poison Dagger", "Scimitar", "Serpent Sword", "Skull Staff", "Strange Helmet", "Titan Axe", "Tower Shield", "Vampire Shield", "Warrior Helmet", "Hailstorm Rod", "Moonlight Rod", "Mysterious Fetish", "Necrotic Rod", "Northwind Rod", "Snakebite Rod", "Springsprout Rod", "Strange Talisman", "Terra Rod", "Underworld Rod"},
+    Rashid = {"Abyss Hammer", "Amber Staff", "Ancient Amulet", "Assassin Dagger", "Bandana", "Beastslayer Axe", "Beetle Necklace", "Berserker", "Blacksteel Sword", "Blessed Sceptre", "Bone Shield", "Bonelord Helmet", "Brutetamer's Staff", "Castle Shield", "Chaos Mace", "Coconut Shoes", "Composite Hornbow", "Cranial Basher", "Crocodile Boots", "Crystal Mace", "Crystal Necklace", "Crystal Ring", "Crystal Sword", "Crystalline Armor", "Daramanian Mace", "Daramanian Waraxe", "Dark Shield", "Death Ring", "Demon Shield", "Demonbone Amulet", "Demonrage Sword", "Devil Helmet", "Diamond Sceptre", "Doll", "Dragon Scale Mail", "Dragon Slayer", "Dragonbone Staff", "Dreaded Cleaver", "Earth Cranial Basher", "Earth Dragon Slayer", "Earth Heroic Axe", "Earth Mystic Blade", "Earth Relic Sword", "Earth War Axe", "Elvish Bow", "Emerald Bangle", "Energy Cranial Basher", "Energy Dragon Slayer", "Energy Heroic Axe", "Energy Mystic Blade", "Energy Relic Sword", "Energy War Axe", "Epee", "Fiery Cranial Basher", "Fiery Dragon Slayer", "Fiery Heroic Axe", "Fiery Mystic Blade", "Fiery Relic Sword", "Fiery War Axe", "Flower Dress", "Flower Wreath", "Fur Boots", "Furry Club", "Glacier Amulet", "Glacier Kilt", "Glacier Mask", "Glacier Robe", "Glacier Shoes", "Gold Ring", "Golden Armor", "Golden Legs", "Guardian Halberd", "Hammer of Wrath", "Heavy Mace", "Heavy Machete", "Heavy Trident", "Heroic Axe", "Hibiscus Dress", "Icy Cranial Basher", "Icy Dragon Slayer", "Icy Heroic Axe", "Icy Mystic Blade", "Icy Relic Sword", "Icy War Axe", "Jade Hammer", "Krimhorn Helmet", "Leaf Legs", "Leopard Armor", "Leviathan's Amulet", "Light Shovel", "Lightning Boots", "Lightning Headband", "Lightning Legs", "Lightning Pendant", "Lightning Robe", "Lunar Staff", "Magic Plate Armor", "Magma Amulet", "Magma Boots", "Magma Coat", "Magma Legs", "Magma Monocle", "Mammoth Fur Cape", "Mammoth Fur Shorts", "Mammoth Whopper", "Mastermind Shield", "Medusa Shield", "Mercenary Sword", "Mystic Blade", "Naginata", "Nightmare Blade", "Noble Axe", "Norse Shield", "Orcish Maul", "Paladin Armor", "Pirate Boots", "Pirate Hat", "Pirate Knee Breeches", "Pirate Shirt", "Pirate Voodoo Doll", "Platinum Amulet", "Ragnir Helmet", "Relic Sword", "Ring of the Sky", "Ruby Necklace", "Ruthless Axe", "Sacred Tree Amulet", "Sapphire Hammer", "Scarab Amulet", "Scarab Shield", "Shockwave Amulet", "Silver Brooch", "Silver Dagger", "Skull Helmet", "Skullcracker Armor", "Spiked Squelcher", "Steel Boots", "Swamplair Armor", "Taurus Mace", "Terra Amulet", "Terra Boots", "Terra Hood", "Terra Legs", "Terra Mantle", "The Justice Seeker", "Tortoise Shield", "Vile Axe", "Voodoo Doll", "War Axe", "War Horn", "Witch Hat", "Wyvern Fang"},
+}
+ 
+BackpacksToSortTo =
+{
+    BlueDjinn = "Blue Backpack",
+    GreenDjinn = "Green Backpack",
+    Rashid = "Orange Backpack",
+    Others = "Jewelled Backpack",
+    Main = "Grey Backpack"
+}
+ 
+function itemMoveHelper(contFrom, fromSpot, contTo)
+ 
+    print("Moving from %s spot %d to %s", contFrom:Name(), fromSpot, contTo:Name())
+    if (contTo:ItemCount() == contTo:ItemCapacity()) then --opens the next container
+        local openAt = contTo:ItemCount() - 1
+        if (Item.isContainer(contTo:GetItemData(openAt).id)) then
+            contTo:UseItem(openAt, true)
+            wait(1500)
+        else
+            print("No more room for items in %s. Please fix the problem and restart the script.", contTo:Name())
+            wait(99999999)
+        end
+    end
+     
+    contFrom:MoveItemToContainer(fromSpot, contTo:Index(), contTo:ItemCapacity() - 1)
+end
+ 
+function itemFound(nameTable, itemId)
+    local itemName = string.upper(Item.GetName(itemId))
+    for _, name in pairs(nameTable) do
+        if (itemName == string.upper(name)) then
+            return true
+        end
+    end
+     
+    return false
+end
+ 
+local error = false
+local backpacks = {}
+for merchant, bpName in pairs(BackpacksToSortTo) do
+    backpacks[merchant] = Container.GetByName(bpName)
+    if (not backpacks[merchant]:isOpen()) then
+        error = true
+        print("You must open a %s as your %s backpack. Please fix the problem and restart the script.", bpName, merchant)
+        break
+    end
+end
+ 
+if (not error) then
+    repeat
+     
+        while (backpacks["Main"]:ItemCount() > 0) do
+            local item = backpacks["Main"]:GetItemData(0)
+             
+            if (Item.isContainer(item.id) and backpacks["Main"]:ItemCount() == 1) then --open next backpack of loot
+                backpacks["Main"]:UseItem(backpacks["Main"]:ItemCount()-1, true)
+                wait(1000)
+                break
+            else --move it the loot
+                local foundBp = backpacks["Others"]
+                for merchant, _ in pairs(MerchantsAndItems) do
+                    if (itemFound(MerchantsAndItems[merchant], item.id)) then
+                        foundBp = backpacks[merchant]
+                        break
+                    end
+                end
+             
+                itemMoveHelper(backpacks["Main"], 0, foundBp)
+                wait(500, 900)
+            end
+        end
+    until (backpacks["Main"]:ItemCount() == 0)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Sorter.lua
+SIZE: 1105
+<<<CONTENT>>>
+CONFIG = {
+  [0] = {"Platinum Coin"},
+  [1] = {"Waspoid Wing", "Waspoid Claw", "Swarmer Antenna", "Spitter Nose", "Spidris Mandible", "Kollos Shell", "Dung Ball", "Crawler Head Plating", "Compound Eye"},
+  [2] = {"Carapace Shield", "Steel Boots", "Calopteryx Cape", "Grasshopper Legs", "Hive Scythe"},
+  [3] = {"Violet Gem", "Gold Ingot", "Giant Shimmering Pearl", "Mastermind Potion", "Small Emerald", "Small Topaz", "Small Amethyst", "Black Pearl", "Small Ruby", "Gold Coin"}
+}
+ 
+list = {"The", "Dead", "Slain", "Dissolved", "Remains", "Elemental"}
+while true do
+  for i = 0, 15 do
+  c = Container.New(i)
+    for i = 1, #list do
+      if (c:Name():find(list[i])) then
+        for SPOT = c:ItemCount() - 1, 0, -1 do
+          for BACKPACK, ITEMS in pairs(CONFIG) do
+            if (table.contains(ITEMS, Item.GetName(c:GetItemData(SPOT).id):titlecase())) then
+            tmp = Container.New(BACKPACK)
+              c:MoveItemToContainer(SPOT, tmp:Index(), tmp:ItemCapacity() - 1)
+              break
+            end
+          end
+        end
+      end
+    end
+  end
+wait(5)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mage\1- Advanced Mage Healer.lua
+SIZE: 4059
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Index              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Cast_Healing  = true                                                 --~ Auto Casting Healing Spell.
+Mana_Potion   = true                                                 --~ Auto Healing Mana Potion.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell_1 = "Exura Gran"                                       --~ Name of Spell_1 (Lower).
+Healing_Spell_2 = "Exura Vita"                                       --~ Name of Spell_2 (Higher).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage_1 = 95                                            --~ Health Percentage to Cast (Healing_Spell_1).
+Healing_Percentage_2 = 70                                            --~ Health Percentage to Cast (Healing_Spell_1).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required_1 = 70                                                 --~ Mana (Healing_Spell_1) Needed to Cast Spell.
+Mana_Required_2 = 160                                                --~ Mana (Healing_Spell_2) Needed to Cast Spell.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 23373                                                      --~ Mana Potion ID, (Ultimate Mana Potion).
+Mana_Percentage = 40                                                 --~ Mana Percentage to Heal.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+-----------------------------------------------------| Cast Healing_1       |---------------------------------------------|
+Module.New("Cast Healing_1", function(Module)
+	if Cast_Healing == true
+		and Self.HealthPercent() <= Healing_Percentage_1
+		and Self.Mana() >= Mana_Required_1
+		then
+		Self.Say(Healing_Spell_1)
+	end
+end)
+-----------------------------------------------------| Cast Healing_2       |---------------------------------------------|
+Module.New("Cast Healing_2", function(Module)
+	if Cast_Healing == true
+		and Self.HealthPercent() <= Healing_Percentage_2
+		and Self.Mana() >= Mana_Required_2
+		then
+		Self.Say(Healing_Spell_2)
+	end
+end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+	if Mana_Potion == true
+		and Self.ManaPercent() <= Mana_Percentage
+		and Self.ItemCount(Mana_ID) >= 1
+		then
+		Self.UseItemWithMe(Mana_ID)
+	end
+end)
+--________________________________________________________________________________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mage\2- Sio Healer - Special.lua
+SIZE: 2554
+<<<CONTENT>>>
+--Advenced script for elder druid who using sio spell for healing friends--
+
+local PercentHPtoHeal = 85              -- PERCENTAGE of health and below to sio party members/war allies
+local RandHP = 3                        -- Health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfMP = 500                      -- Minimum amount of mana to have when using sio (actual mana, not a percentage)
+local RandMP = 3                        -- Mana randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfHP = 700                      -- Minimum health to have before using sio (actual health, not a percentage)
+local RandHP2 = 3                       -- Self health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local HealParty = false                 -- Heal Party, true/false
+local HealWarAllies = true              -- HealWarAllies, true/false
+local HealWhiteList = true              -- Heal White list players, true/false
+ 
+local WhiteList = {"Samoxx", "Mini Samoxx", "Samoxx Knight", "Samox", "Death New", "Death Ek", "Head Knocker", "Pvp Onlywar", "The Egyptian"} -- names of players to heal as long as "HealWhiteList" is true
+ 
+--    ! ! ! ! ! ! ! ! !     DO NOT TOUCH BELOW HERE     ! ! ! ! ! ! ! ! !    --
+function AutoSio()
+local PercentHPtoHeal = (PercentHPtoHeal + (math.random((RandHP*-1),RandHP)))
+local MPpercent = ((Self.Mana() / Self.MaxMana())*100)
+local HPpercent = ((Self.Health() / Self.MaxHealth())*100)
+local SelfMP = (((SelfMP / Self.MaxMana())*100) + (math.random((RandMP*-1),RandMP)))
+local SelfHP = (((SelfHP / Self.MaxHealth())*100) + (math.random((RandHP2*-1),RandHP2)))
+local mob = Self.GetSpectators(false)
+    for i = 1, #mob do
+        if mob[i]:isPlayer() then
+            playername = mob[i]:Name()
+            AfriendPos = mob[i]:Position()
+            if (HealWarAllies and mob[i]:isWarAlly()) or (HealParty and mob[i]:isPartyMember()) or (HealWhiteList and table.find(WhiteList, playername, false)) then
+                if (mob[i]:HealthPercent() <= PercentHPtoHeal) and (MPpercent >= SelfMP) and (HPpercent >= SelfHP) and (Self.DistanceFromPosition(AfriendPos.x, AfriendPos.y, AfriendPos.z) <= 7) and (Self.Position().z == AfriendPos.z) then
+                    Self.Cast("exura sio \""..playername, 140)
+                    wait(800,900)
+                    break
+                end
+            end
+        end
+    end
+end
+while true do
+    AutoSio()
+    wait(100,125)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mage\2- Sio Healer.lua
+SIZE: 2538
+<<<CONTENT>>>
+--Advenced script for elder druid who using sio spell for healing friends--
+
+local PercentHPtoHeal = 85              -- PERCENTAGE of health and below to sio party members/war allies
+local RandHP = 3                        -- Health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfMP = 500                      -- Minimum amount of mana to have when using sio (actual mana, not a percentage)
+local RandMP = 3                        -- Mana randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfHP = 700                      -- Minimum health to have before using sio (actual health, not a percentage)
+local RandHP2 = 3                       -- Self health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local HealParty = true                  -- Heal Party, true/false
+local HealWarAllies = true              -- HealWarAllies, true/false
+local HealWhiteList = true              -- Heal White list players, true/false
+ 
+local WhiteList = {"Samoxx", "Mini Samoxx", "Samoxx Knight", "Samox", "Death New", "Death Ek", "Head Knocker", "Pvp Onlywar"} -- names of players to heal as long as "HealWhiteList" is true
+ 
+--    ! ! ! ! ! ! ! ! !     DO NOT TOUCH BELOW HERE     ! ! ! ! ! ! ! ! !    --
+function AutoSio()
+local PercentHPtoHeal = (PercentHPtoHeal + (math.random((RandHP*-1),RandHP)))
+local MPpercent = ((Self.Mana() / Self.MaxMana())*100)
+local HPpercent = ((Self.Health() / Self.MaxHealth())*100)
+local SelfMP = (((SelfMP / Self.MaxMana())*100) + (math.random((RandMP*-1),RandMP)))
+local SelfHP = (((SelfHP / Self.MaxHealth())*100) + (math.random((RandHP2*-1),RandHP2)))
+local mob = Self.GetSpectators(false)
+    for i = 1, #mob do
+        if mob[i]:isPlayer() then
+            playername = mob[i]:Name()
+            AfriendPos = mob[i]:Position()
+            if (HealWarAllies and mob[i]:isWarAlly()) or (HealParty and mob[i]:isPartyMember()) or (HealWhiteList and table.find(WhiteList, playername, false)) then
+                if (mob[i]:HealthPercent() <= PercentHPtoHeal) and (MPpercent >= SelfMP) and (HPpercent >= SelfHP) and (Self.DistanceFromPosition(AfriendPos.x, AfriendPos.y, AfriendPos.z) <= 7) and (Self.Position().z == AfriendPos.z) then
+                    Self.Cast("exura sio \""..playername, 140)
+                    wait(800,900)
+                    break
+                end
+            end
+        end
+    end
+end
+while true do
+    AutoSio()
+    wait(100,125)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mage\3- SD_Rune - [Insert].lua
+SIZE: 2598
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3155                                                       --~ Sudden Death Rune
+Hotkey_Controller = 45                                               --~ {Insert_45.Button}   {Registered.Hotkey}
+Automated_Casting = false                                            --~ Automatic Operation and Execution
+Mana_Percent  = 10                                                   --~ Minimun Amount of Mana Percentage Ratio to Shot SD
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Targeted Rune', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+
+	if Automated_Casting
+	and Self.TargetID() ~= 0
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then
+        Self.UseItemWithTarget(Rune_ID)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'Targeted Rune'")
+            Automated_Casting = false
+        else
+            print ("ON  ..  'Targeted Rune'")
+            Automated_Casting = true
+        end
+    end
+end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mage\3- ThR_Rune - [Insert].lua
+SIZE: 2598
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3202                                                       --~ Thunderstorm Rune
+Hotkey_Controller = 45                                               --~ {Insert_45.Button}   {Registered.Hotkey}
+Automated_Casting = false                                            --~ Automatic Operation and Execution
+Mana_Percent  = 10                                                   --~ Minimun Amount of Mana Percentage Ratio to Shot SD
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Targeted Rune', function(Module)
+    local c = Creature.GetByID(Self.TargetID())
+
+	if Automated_Casting
+	and Self.TargetID() ~= 0
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then
+        Self.UseItemWithTarget(Rune_ID)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'Targeted Rune'")
+            Automated_Casting = false
+        else
+            print ("ON  ..  'Targeted Rune'")
+            Automated_Casting = true
+        end
+    end
+end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mode\0- ALL - ON.lua
+SIZE: 929
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Module.New ('Mode Setup', function(Module)
+
+Targeting.Start()                                                    --~ Set {Targeting} Option Enabled, else set to .Start
+Walker.Start()                                                       --~ Set {Walker}    Option Enabled, else set to .Start
+Looter.Start()                                                       --~ Set {Looter}    Option Enabled, else set to .Start
+
+end)
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mode\1- Targeting - ON.lua
+SIZE: 927
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Module.New ('Mode Setup', function(Module)
+
+Targeting.Start()                                                    --~ Set {Targeting} Option Enabled, else set to .Start
+Walker.Stop()                                                        --~ Set {Walker}    Option Enabled, else set to .Stop
+Looter.Stop()                                                        --~ Set {Looter}    Option Enabled, else set to .Stop
+
+end)
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mode\2- Walker - ON.lua
+SIZE: 927
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Module.New ('Mode Setup', function(Module)
+
+Targeting.Stop()                                                     --~ Set {Targeting} Option Enabled, else set to .Stop
+Walker.Start()                                                       --~ Set {Walker}    Option Enabled, else set to .Start
+Looter.Stop()                                                        --~ Set {Looter}    Option Enabled, else set to .Stop
+
+end)
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mode\3- Looter - ON.lua
+SIZE: 927
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Module.New ('Mode Setup', function(Module)
+
+Targeting.Stop()                                                     --~ Set {Targeting} Option Enabled, else set to .Stop
+Walker.Stop()                                                        --~ Set {Walker}    Option Enabled, else set to .Stop
+Looter.Start()                                                       --~ Set {Looter}    Option Enabled, else set to .Start
+
+end)
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mode\Targeting - Looter - ON.lua
+SIZE: 928
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Module.New ('Mode Setup', function(Module)
+
+Targeting.Start()                                                    --~ Set {Targeting} Option Enabled, else set to .Start
+Walker.Stop()                                                        --~ Set {Walker}    Option Enabled, else set to .Stop
+Looter.Start()                                                       --~ Set {Looter}    Option Enabled, else set to .Start
+
+end)
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mode\Targeting - ON.lua
+SIZE: 927
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Module.New ('Mode Setup', function(Module)
+
+Targeting.Start()                                                    --~ Set {Targeting} Option Enabled, else set to .Start
+Walker.Stop()                                                        --~ Set {Walker}    Option Enabled, else set to .Stop
+Looter.Stop()                                                        --~ Set {Looter}    Option Enabled, else set to .Stop
+
+end)
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Mode\Targeting - Walker - ON.lua
+SIZE: 928
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Module.New ('Mode Setup', function(Module)
+
+Targeting.Start()                                                    --~ Set {Targeting} Option Enabled, else set to .Start
+Walker.Start()                                                       --~ Set {Walker}    Option Enabled, else set to .Start
+Looter.Stop()                                                        --~ Set {Looter}    Option Enabled, else set to .Stop
+
+end)
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Netherworld\00- Ring Changer [Delete].lua
+SIZE: 5980
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Control              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 46                                               --~ {Delete.Button_NO.46} - {Registered.Hotkey}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|              Rings             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Normal_R_ID = 25698                                                  --~ Butterfly Ring
+-- - - - - - - - - -- ~--------------------: Special.Rings :---------|-~__________________________________________________|
+Automaion_State = true                                               --~ Equip Energy Ring if HP% <= {HP_Equip}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Equip  = 65                                                       --~ HP% Percent to Equip Energy Ring
+HP_Dequip = 80                                                       --~ HP% Percent to Unequip Energy Ring
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Without setting {Energy_Ring_HP [Safer, Dequiper]} limits numbers, BOTH {Special_Rings} module won't be performed.
+--NOTE: Even if you won't use {Energy_Ring}, you'll also have to set the HP {Percent_Edge} of rings, for {Dwarven_Ring}.
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: Remove its module if you won't use rings.
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Ring Changer',    function(Module)
+    if Automaion_State
+        and Creature:HealthPercent() <= HP_Equip
+        and Self.ItemCount (3051) > 0 --~ Energy Ring
+        and Self.Ring().id ~= 3088    --~ Equiped Energy Ring
+        then
+        Self.Equip (3051, "ring")     --~ Energy Ring
+
+    elseif Automaion_State
+        and Creature:HealthPercent() >= HP_Dequip
+        and Self.ItemCount (Normal_R_ID) > 0
+        and Self.Ring().id ~= Normal_R_ID
+        then
+        Self.Equip (Normal_R_ID, "ring")
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Ring Changer"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Ring Changer")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Ring Changer"
+                    HudUpdateState()
+                    print("OFF:  Ring Changer")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = "ON:  Ring Changer"
+data.DeActive_State = ""
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 360, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 360, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Netherworld\01- Advanced Healer.H [RP].lua
+SIZE: 4181
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Index              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell = "Exura Gran San"                                     --~ Name of Spell (Higher).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage = 85                                              --~ Health Percentage to Cast (Healing_Spell).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required = 210                                                  --~ Mana (Healing_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Health Potion         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Health_ID = 23374                                                    --~ Health Potion ID , (Ultimate Spirit Potion).
+Health_Percentage = 75                                               --~ Health Percentage to Start Heal.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 23374                                                      --~ Mana Potion ID, (Ultimate Spirit Potion).
+Mana_Percentage = 50                                                 --~ Mana Percentage to Heal.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+--________________________________________________________________________________________________________________________|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Cast Healing_2       |---------------------------------------------|
+Module.New("Cast Healing", function(Module)
+    if Self.HealthPercent() <= Healing_Percentage
+        and Self.Mana() >= Mana_Required
+        then
+            Self.Say(Healing_Spell)
+        end
+    end)
+-----------------------------------------------------| Health Potion        |---------------------------------------------|
+Module.New("Health Potion", function(Module)
+    if Self.HealthPercent() <= Health_Percentage
+        and Self.ItemCount(Health_ID) >= 1
+        then
+            Self.UseItemWithMe(Health_ID)
+        end
+    end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+    if Self.ManaPercent() <= Mana_Percentage
+        and Self.ItemCount(Mana_ID) >= 1
+        then
+            Self.UseItemWithMe(Mana_ID)
+        end
+    end)
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 280, "ON: Advanced Healer.H [RP]", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Advanced Healer.H [RP]")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Netherworld\02- Selective Shooter [Safe] - [PageD].lua
+SIZE: 7808
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targeted_Spells_list = {"Exori Gran Con", "Exori Con"}               --~ Spells arranged from the strongest to the weakest.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown_34.Button} - {Registered.Hotkey}.
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = true                                               --~ Automatic Operation and Execution of Module.
+Multi_Floor  = false                                                 --~ Floor parts to considered PVP {Above/Below}.
+------------------------------------|             Ambient            |----------------------------------------------------
+Players_Range = 9                                                    --~ Range radius among your Self.Position and players.
+Monster_Count_1 = 1                                                  --~ Amount of monsters are shown in screen for Area_Spells_List
+Monster_Count_2 = 1                                                  --~ Amount of monsters are shown in screen for Area_Spells_List
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Self Mana Percent       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 2,                                    --~ Number == of monsters to cast Targeted_Spells_list.
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to cast Area_Spells_list.
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+--________________________________________________________________________________________________________________________|
+}
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+------------------------------------|      Selective Shooter [Safe]    |----------------------------------------------------|
+Module.New ('Selective Shooter [Safe]', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen(false)
+        and c:isReachable()
+        and c:isVisible()
+        and c:isValid()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Self.TargetID() ~= 0
+            and Count < Configuration.Creatures_Count_1
+            and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+            then
+                for spellIndex = 1, #Targeted_Spells_list
+                do
+                    Self.Cast(Targeted_Spells_list[spellIndex])
+                end
+
+            elseif Automaion_State
+                and Self.TargetID() ~= 0
+                and Count >= Configuration.Creatures_Count_1
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Consider Players
+                then
+                    for spellIndex = 1, #Targeted_Spells_list
+                    do
+                        Self.Cast(Targeted_Spells_list[spellIndex])
+                    end
+
+            elseif Automaion_State
+                and Self.TargetID() ~= 0
+                and Count >= Configuration.Creatures_Count_2
+                and #Self.GetTargets(3) >= Configuration.Creatures_Count_2
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Consider Players
+                then
+                    Self.Cast("Exevo Mas San", 160)
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Selective Shooter [Safe]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Selective Shooter [Safe]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Selective Shooter [Safe]"
+                    HudUpdateState()
+                    print("OFF:  Selective Shooter [Safe]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = "ON:  Selective Shooter [Safe]"
+data.DeActive_State = ""
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 300, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 300, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Netherworld\03- Weapon Changer [Safe] - [End].lua
+SIZE: 7277
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Special.Weapon :--------|-~__________________________________________________|
+Bow_ID = 34088                                                       --~ The Bow_ID Weapon - (Soulbleeder)
+Crossbow_ID = 39159                                                  --~ The Crossow_ID Weapon - (Naga Crossbow)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 35                                               --~ {End_34.Button} - {Registered.Hotkey}.
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = true                                               --~ Automatic Operation and Execution of Module.
+Multi_Floor  = false                                                 --~ Floor parts to considered PVP {Above/Below}.
+------------------------------------|             Players            |----------------------------------------------------
+Players_Range = 9                                                    --~ Range radius among your Self.Position and players.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 1,                                  --~ Number == of monsters to start execution - Crossbow
+      Creatures_Count_2 = 2,                                  --~ Number >= of monsters to start execution - Bow
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+}
+--________________________________________________________________________________________________________________________|
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| Weapon Changer [Safe]  |--------------------------------------------------------|
+Module.New ('Weapon Changer [Safe]', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        and c:isReachable()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Count < 1
+            then
+                while Self.Weapon().id ~= Crossbow_ID
+                    and Self.ItemCount (Crossbow_ID) > 0
+                    do Self.Equip (Crossbow_ID, "weapon")
+                    end
+
+            elseif Automaion_State
+                and Count >= 1
+                and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Consider Players
+                then
+                    while Self.Weapon().id ~= Crossbow_ID
+                        and Self.ItemCount (Crossbow_ID) > 0
+                        do Self.Equip (Crossbow_ID, "weapon")
+                        end
+
+            elseif Automaion_State
+                and Count == 1
+                and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Consider Players
+                then
+                    while Self.Weapon().id ~= Crossbow_ID
+                        and Self.ItemCount (Crossbow_ID) > 0
+                        do Self.Equip (Crossbow_ID, "weapon")
+                        end
+
+            elseif Automaion_State
+                and Count >= 2
+                and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Consider Players
+                then
+                    while Self.Weapon().id ~= Bow_ID
+                        and Self.ItemCount (Bow_ID) > 0
+                        do Self.Equip (Bow_ID, "weapon")
+                        end
+                    end
+                end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Weapon Changer [Safe]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Weapon Changer [Safe]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Weapon Changer [Safe]"
+                    HudUpdateState()
+                    print("OFF:  Weapon Changer [Safe]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = "ON:  Weapon Changer [Safe]"
+data.DeActive_State = ""
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 320, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 320, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>

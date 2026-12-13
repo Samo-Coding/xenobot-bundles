@@ -1,0 +1,3743 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Ankrahmun\Index.lua
+SIZE: 36177
+<<<CONTENT>>>
+--[[
+
+Supplies Index:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Mana Potions ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Buy_Mana   = 200                                               --~ Amount of Manas to Buy
+local Mana_ID    = 237                                               --~ Strong Mana Potion
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Health Potions ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Buy_Health = 100                                               --~ Amount of Healths to Buy
+local Health_ID  = 23374                                             --~ Ultimate Spirit Potion
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Rune.1 ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Buy_Rune1  = 0                                                 --~ Amount of First Type of Runes to Buy
+local Rune1_ID   = 00000                                             --~ Undefined Rune1_ID
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Rune.2 ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Buy_Rune2  = 0                                                 --~ Amount of Second Type of Runes to Buy
+local Rune2_ID   = 00000                                             --~ Undefined Rune2_ID
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Ammunition.1 ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Buy_Ammo1  = 0                                                 --~ Amount of First Type of Ammunitions to Buy
+local Ammo1_ID   = 7368                                              --~ Assassin Star
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Ammunition.2 ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Buy_Ammo2  = 1300                                              --~ Amount of Second Type of Ammunitions to Buy
+local Ammo2_ID   = 16141                                             --~ Prismatic Bolt
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~-=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed Inputs ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Creature = Creature.GetByID(Self.ID())                         --~ Fixed Local Input, Not to Edit or Change
+local Main_BP  = Container.GetFirst()                                --~ Fixed Local Input, Not to Edit or Change
+local Soft_Boots_ID = Item.GetID(Soft_Boots)                         --~ Fixed Local Input, Not to Edit or Change
+-- - - - - - - - - -- ~--------------------~ Settings ~--------------|-~__________________________________________________|
+Targeting.Start()                                                    --~ Set Targeting Option Enabled, else set to .Stop
+Walker.Start()                                                       --~ Set Walker    Option Enabled, else set to .Stop
+Looter.Start()                                                       --~ Set Looter    Option Enabled, else set to .Stop
+-- - - - - - - - - -- ~--------------------~ Registration ~----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Temple Spot ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Temple_X_Axis = 33194                                          --~ (X-Point) of the Temple Teleport Position Spot
+local Temple_Y_Axis = 32853                                          --~ (Y-Point) of the Temple Teleport Position Spot
+local Temple_Z_Axis = 8                                              --~ (Z-Point) of the Temple Teleport Position Spot
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Blesser ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Self_Blessing      = true                                      --~ Perform Self_Blesser_Spell Every 1 Minute 
+local Self_Blesser_Spell = "!bless"                                  --~ Perform Blessing by Casting This Spell
+
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Soft Boots ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Always_Wearing     = true                                      --~ Wear.Soft if (Not.in.PZ) / Wear.Normal if (In.PZ)
+local Normal_Boots_ID    = 16112                                     --~ Prismatic Boots
+local Inst_Soft_Dequiper = true                                      --~ Instantaneously E/Dequiper to Avoid -> Soft-Freeze
+-- - - - - - - - - -- ~--------------------~ Method ~----------------|-~__________________________________________________|
+local Traveling_Repair   = true                                      --~ Recharge Soft Boots by Travelling Through Boat
+local Self_Say_Repair    = false                                     --~ Recharge Soft Boots by Casting Self_Repair_Spell
+-- - - - - - - - - -- ~--------------------~ Spells ~----------------|-~__________________________________________________|
+local Self_Repair_Spell  = "!SoftBoots"                              --~ Recharge Soft Boots by Casting This Spell
+local NPC_Reharge_Spell  = "soft"                                    --~ NPC_Soft_Boots Charging Conservation Word
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Rings ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Equip_Ring  = true                                             --~ Use Rings ?
+local Normal_R_ID = 25698                                            --~ Butterfly Ring
+-- - - - - - - - - -- ~--------------------~ Name List ~-------------|-~__________________________________________________|
+local Name_1, Name_2, Name_3 = "Verketta", "", ""                    --~ Chracters' Names of Ring_1_Equiper
+local Name_4, Name_5, Name_6 = "", "", ""                            --~ Chracters' Names of Ring_2_Equiper
+-- - - - - - - - - -- ~--------------------~ Ring (1) IDs ~----------|-~__________________________________________________|
+local Ring_1_ID       = 00000                                        --~ Undefined Ring_1_ID
+local Equipped_R_1_ID = 00000                                        --~ Undefined Equipped_R_1_ID
+-- - - - - - - - - -- ~--------------------~ Energy Ring ~-----------|-~__________________________________________________|
+local Energy_Ring = true                                             --~ Wear Energy Ring if HP% <= Safer_Energy_Ring_HP
+-- - - - - - - - - ----~
+local Safer_Energy_Ring_HP    = 50                                   --~ HP% Percent to Wear Energy Ring
+local Dequiper_Energy_Ring_HP = 100                                  --~ HP% Percent to Un.Wear Energy Ring
+
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Backpacks  ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Main_BP = "Backpack of Holding"                                --~ A1_: Main
+local A2_BP   = "Orange Backpack"                                    --~ A2_: Loot
+local A3_BP   = "Deepling Backpack"                                  --~ A3_: Stackable
+local A4_BP   = "Jewelled Backpack"                                  --~ A4_: Rings
+local A5_BP   = "Beach Backpack"                                     --~ A5_: Potions
+local A6_BP   = "Red Backpack"                                       --~ A6_: Ammunitions
+local A7_BP   = "Camouflage Bag"                                     --~ A6_: Tools
+local Num_BPs = 7                                                    --~ Number of Backpacks
+-- - - - - - - -- ~-------------------~ Backpack Opener ~------------|-~__________________________________________________|
+local Open_Next_BP = true                                            --~ Auto Open Next Backpack ?
+local Open_In_PZ   = false                                           --~ Auto Open Next Backpack in Protection Zone Too ?
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: You can disable a local input backpack by making it like a comment or delete it.
+--NOTE: You have to edit the below { Backpacks Configuration } script too.
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Backpacks Configuration ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+
+        Targeting.Stop()
+        Walker.Stop()
+        Looter.Stop()
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true},
+        {A4_BP, true},
+        {A5_BP, true},
+        {A6_BP, true},
+        {A7_BP, true})
+
+        wait (200, 500)
+
+        Targeting.Start()
+        Walker.Start()
+        Looter.Start()
+    end
+    Module:Delay (1000)
+end)
+
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Intro Functions ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+print("Ankrahmun F.Dragon Lair [RP.200+]"
+.. "\n-----------------------"
+.. "\n\nMain      = "..Main_BP..""
+.. "\nLoot        = "..A2_BP..""
+.. "\nStackable   = "..A3_BP..""
+.. "\nRings       = "..A4_BP..""
+.. "\nPotions     = "..A5_BP..""
+.. "\nAmmunitions = "..A6_BP..""
+.. "\nTools       = "..A7_BP.."")
+
+wait (1500)
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+------------> F ~-------------------------------------------->[ F ]~-----
+------------~ P <--------------------------------------------~( P )<-----
+
+
+--_______________________________________________________________________--
+------------~ P <--------------~ Start ~---------------------------------
+    if Label == "Start" then
+
+        Self.Say (Self_Blesser_Spell)
+
+        print ("Loading Script, Please wait ..")
+        wait (1500)
+------------> F ~--------------~ Temple ~--------------------------------
+        elseif Label == "Temple" then
+
+        Self.Say (Self_Blesser_Spell)
+
+        print ("You have got full blessing")
+        wait (1500)
+
+        print ("Script was Loaded Successfully")
+        wait (1500)
+
+------------~ P <--------------~ Depot ~---------------------------------
+        elseif Label == "Depot" then
+            print ("Trying to reach a depot")
+            wait (1500)
+------------> F ~--------------~ Set_Backpacks ~-------------------------
+        elseif Label == "Set_Backpacks" then
+
+            print ("Resetting your Backpacks, Please wait..")
+            wait (1500)
+
+            Self.CloseContainers()
+
+            Walker.Delay (1000)
+------------~ P <--------------~ Deposit_Items ~-------------------------
+        elseif Label == "Deposit_Items" then
+            print ("Depositing your items, Please wait..")
+            wait (1500)
+
+------------> F ~--------------~ Soft Boots ~----------------------------
+        elseif Label == "Soft Boots" then
+        print ("Checking your Soft Boots")
+        wait (1500)
+
+        if Traveling_Repair
+            and Self.ItemCount (6530) > 0 then
+
+                print ("Soft Boots is worn, Going to Recharge")
+                wait (1500)
+
+                gotoLabel ("Way to Boat")
+                print ("On way to the Boat, Going..")
+
+            else
+                print ("Skipped Soft Boots Charging")
+                wait(1500)
+
+                gotoLabel ("CH Supplies")
+            end
+
+
+--_______________________________________________________________________--
+------------> F ~--------------~ CH Supplies /&/ X_2 ~-------------------
+        elseif Label == "CH Supplies"
+            or Label == "CH Supplies_2"
+            then
+
+            print ("Checking all your Supplies, Please wait..")
+            wait (1500)
+
+            Walker.Stop()
+
+
+            if Self.ItemCount (Mana_ID) < (Buy_Mana - 10)
+                or Self.ItemCount (Health_ID) < (Buy_Health - 10)
+                then
+
+                print ("Low Potions, Going Back to Buy Potions")
+                wait (1500)
+
+                gotoLabel ("Way to NPC_P")
+
+                print ("On way to the NPC Potions, Going..")
+
+                Walker.Start()
+
+
+                elseif Self.ItemCount (Rune1_ID) < (Buy_Rune1 - 10)
+                    or Self.ItemCount (Rune2_ID) < (Buy_Rune2 - 10)
+                    then
+
+                        print ("Low Runes, Going Back to Buy Runes")
+                        wait (1500)
+
+                        gotoLabel ("Way to NPC_R")
+
+                        print ("On way to the NPC Runes, Going..")
+
+                        Walker.Start()
+
+
+                elseif Self.ItemCount (Ammo1_ID) < (Buy_Ammo1 - 10)
+                    or Self.ItemCount (Ammo2_ID) < (Buy_Ammo2 - 10)
+                    then
+
+                        print ("Low Ammunition, Going Back to Buy Ammunitions")
+                        wait (1500)
+
+                        gotoLabel ("Way to NPC_A")
+
+                        print ("On way to the NPC Ammunitions, Going..")
+
+                        Walker.Start()
+
+                else
+                    print ("Sufficient Supplies, Skipped Refilling")
+                    wait (1500)
+
+                    gotoLabel("Way to Hunt")
+
+                    Walker.Start()
+
+                end
+------------> F ~--------------~ CH Soft Boots ~-------------------------
+        elseif Label == "CH Soft Boots"
+            then
+
+            print ("Checking for Another Soft Boots..")
+            wait (1500)
+
+            Walker.Stop()
+
+
+            if Self.ItemCount (6530) > 0
+                then
+
+                print ("Found a Worn Soft Boots, Recharging..")
+                wait (1500)
+
+                gotoLabel ("NPC_Soft_Boots")
+
+            else
+
+                print ("Done Charging, On way Back to the Boat, Going.. ")
+
+            end
+
+            Walker.Start() 
+
+
+--_______________________________________________________________________--
+------------> F ~--------------~ NPC_Potions ~---------------------------
+        elseif Label == "NPC_Potions" then
+            print ("Buying Potions Now, Please wait..")
+
+            Walker.Delay (40000)
+
+            if     (Self.ItemCount(Mana_ID)   < Buy_Mana)
+                or (Self.ItemCount(Health_ID) < Buy_Health)
+                then
+
+                Self.SayToNpc ({"hi", "trade"}, 300)
+                wait(2000)
+
+
+                while (Self.ItemCount(Mana_ID) < Buy_Mana) do
+                    Self.ShopBuyItemsUpTo(Mana_ID, Buy_Mana)
+                    wait(500,800)
+                end
+
+                while (Self.ItemCount(Health_ID) < Buy_Health) do
+                    Self.ShopBuyItemsUpTo(Health_ID, Buy_Health)
+                    wait(500,800)
+                end
+
+
+                wait(200, 500)
+
+            end
+------------> F ~--------------~ NPC_Ammunition ~------------------------
+        elseif Label == "NPC_Ammunition" then
+            print ("Buying Ammunitions Now, Please wait..")
+
+            Walker.Delay (40000)
+
+            if     (Self.ItemCount(Ammo1_ID) < Buy_Ammo1)
+                or (Self.ItemCount(Ammo2_ID) < Buy_Ammo2)
+                then
+
+                Self.SayToNpc ({"hi", "trade"}, 300)
+                wait(2000)
+
+
+                while (Self.ItemCount(Ammo1_ID) < Buy_Ammo1) do
+                    Self.ShopBuyItemsUpTo(Ammo1_ID, Buy_Ammo1)
+                    wait(500,800)
+                end
+
+                while (Self.ItemCount(Ammo2_ID) < Buy_Ammo2) do
+                    Self.ShopBuyItemsUpTo(Ammo2_ID, Buy_Ammo2)
+                    wait(500,800)
+                end
+
+
+                wait(200, 500)
+
+            end
+------------> F ~--------------~ NPC_Soft_Boots ~------------------------
+        elseif Label == "NPC_Soft_Boots" then
+            print ("Charging Soft Boots, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (10000)
+
+            Self.SayToNpc ({"hi", NPC_Reharge_Spell, "yes"}, 300)
+
+            Walker.Start()
+------------> F ~--------------~ NPC_Bank ~------------------------------
+        elseif Label == "NPC_Bank" then
+            print ("Depositing Gold, Please wait..")
+
+            Walker.Stop()
+            --Walker.Delay (10000)
+
+            Self.SayToNpc ({"hi", "Deposit All", "yes"}, 300)
+
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+--_______________________________________________________________________--
+------------~ P <--------------~ Entering Spawn ~------------------------
+        elseif Label == "Entering Spawn" then
+            print ("Entering Hunt Spawn")
+------------~ P <--------------~ Exiting Spawn ~-------------------------
+        elseif Label == "Exiting Spawn" then
+            print ("Leaving Hunt Spawn")
+
+
+--_______________________________________________________________________--
+------------> F ~--------------~ Delay ~---------------------------------
+
+        elseif Label == "Delay" then
+            print ("Anti Deviation, Delay Bot for 1 Second ..")
+            wait (10)
+
+            Targeting.Stop()
+            wait (10)
+            Looter.Stop()
+            wait (10)
+            Walker.Stop()
+
+            wait (1000)
+
+            Targeting.Start()
+            wait (10)
+            Looter.Start()
+            wait (10)
+            Walker.Start()
+
+
+--_______________________________________________________________________--
+------------~ P <--------------~ Way to Bank ~---------------------------
+        elseif Label == "Way to Bank" then
+            print ("On way to the Bank, Going..")
+
+
+--_______________________________________________________________________--
+------------> F ~--------------~ Lose PZ ~-------------------------------
+        elseif Label == "Lose PZ" then
+            print ("Losing PZ, Please wait..")
+            wait (1500)
+
+            if Self.isPzLocked()
+                then
+
+                Targeting.Stop()
+                Looter.Stop()
+                Walker.Stop()
+
+                Self.Turn(SOUTH)
+
+                Self.Dequip ("weapon", Main_BP)
+                wait(10)
+                Self.Dequip ("shield", Main_BP)
+                wait(10)
+                Self.Dequip ("armor",  Main_BP)
+                wait(10)
+                Self.Dequip ("head",   Main_BP)
+
+
+            if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox") then
+                Self.Cast ("Exana Pox", 30) end
+
+            wait (2000)
+
+            if Self.isBleeding() and Self.CanCastSpell ("Exana Kor") then
+                Self.Cast ("Exana Kor", 30) end
+
+            wait (5000)
+
+            if Self.isCursed() and Self.CanCastSpell ("Exana Mort") then
+                Self.Cast ("Exana Mort", 40) end
+
+            wait (5000)
+
+            if Self.isBurning() and Self.CanCastSpell ("Exana Flam") then
+                Self.Cast ("Exana Flam", 30) end
+
+            wait (5000)
+
+            if Self.isElectrified() and Self.CanCastSpell ("Exana ViS") then
+                Self.Cast ("Exana Vis", 30) end
+
+            wait (80000)
+
+
+                if (Self.isPzLocked() )
+                    then
+                    print ("Failed to lose PZ, Retrying Again ..")
+                    wait (1500)
+
+                    gotoLabel ("Lose PZ_2")
+
+                    Walker.Start()
+
+                else
+                    gotoLabel ("Lost")
+
+                    Walker.Start()
+
+                end
+
+
+            else
+
+                print ("Skipped Losing PZ, Going..")
+                wait (1500)
+
+                gotoLabel ("Lost")
+
+                print ("Lost PZ Successfully, Going ..")
+
+                Walker.Start()
+
+            end
+------------> F ~--------------~ Lose PZ_2 ~-----------------------------
+        elseif Label == "Lose PZ_2" then
+            print ("Retrying to lose PZ, Please wait..")
+            wait (1500)
+
+            Walker.Stop()
+
+            Self.Turn(SOUTH)
+
+            Self.Dequip ("weapon", Main_BP)
+            wait(10)
+            Self.Dequip ("shield", Main_BP)
+            wait(10)
+            Self.Dequip ("armor",  Main_BP)
+            wait(10)
+            Self.Dequip ("head",   Main_BP)
+
+
+            if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox") then
+                Self.Cast ("Exana Pox", 30) end
+
+            wait (2000)
+
+            if Self.isBleeding() and Self.CanCastSpell ("Exana Kor") then
+                Self.Cast ("Exana Kor", 30) end
+
+            wait (5000)
+
+            if Self.isCursed() and Self.CanCastSpell ("Exana Mort") then
+                Self.Cast ("Exana Mort", 40) end
+
+            wait (5000)
+
+            if Self.isBurning() and Self.CanCastSpell ("Exana Flam") then
+                Self.Cast ("Exana Flam", 30) end
+
+            wait (5000)
+
+            if Self.isElectrified() and Self.CanCastSpell ("Exana ViS") then
+                Self.Cast ("Exana Vis", 30) end
+
+            wait (80000)
+
+            if (Self.isPzLocked() )
+                then
+
+                print ("Failed to lose PZ, Retrying Again ..")
+                wait (1500)
+
+                gotoLabel ("Lose PZ")
+
+                Walker.Start()
+
+            else
+
+                gotoLabel ("Lost")
+
+                print ("Lost PZ Successfully, Going ..")
+
+                Walker.Start()
+
+            end
+        end
+    end
+
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+---------------------------------------------------~ Blesser ~------------------------------------------------------------|
+Module.New ('Blesser',            function(Module)
+    if Self_Blessing
+        then
+        Self.Say (Self_Blesser_Spell)
+    end
+    Module:Delay (60000)
+end)
+---------------------------------------------------~ Always Wearing ~-----------------------------------------------------|
+Module.New ('Always Wearing',     function(Module)
+
+    if Always_Wearing
+        and not Self.isInPz()
+        and Self.ItemCount (6529) > 0 -- OFF_ID
+        and Self.Feet().id ~= 3549 -- ON_ID
+
+        then
+        Self.Equip(6529, "feet") -- OFF_ID
+    end
+
+    if Always_Wearing
+        and Self.ItemCount (6529) <= 0 -- OFF_ID
+        and Self.ItemCount (3549) <= 0 -- ON_ID
+        and Self.ItemCount (Normal_Boots_ID) >= 0
+        or  Self.Feet().id == 6530 -- Worn
+        or  Self.isInPz()
+
+        then
+        Self.Equip(Normal_Boots_ID, "feet")
+    end
+
+    if  Always_Wearing
+        and Self.isInPz()
+        and Self.Feet().id == 3549 -- OFF_ID
+
+        then
+        Self.Dequip ("feet", Main_BP)
+    end
+end)
+--[[-------------------------------------------------~ Self Say Repair ~----------------------------------------------------|
+Module.New ('Self Say Repair',    function(Module)
+    if Self_Say_Repair and Self.ItemCount (6530) > 0
+        then
+        print ("Soft Boots is Worn, Self-Repairing..")
+        wait (1500)
+        
+        Self.Say (Self_Repair_Spell)
+
+        print ("Soft Boots was Repaired Successfully")
+    end
+end)]]
+---------------------------------------------------~ Inst Soft Dequiper ~-------------------------------------------------|
+Module.New ('Inst Soft Dequiper', function(Module)
+    if Inst_Soft_Dequiper
+        and Self.ItemCount (6529) > 0
+        and Self.Feet().id ~= 3549
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        print ("Soft Boots, Instantaneously Dequiper")
+        wait (1500)
+        
+        Self.Equip (6529, "feet")
+    end
+    Module:Delay (120000)
+end)
+---------------------------------------------------~ Executor ~-----------------------------------------------------------|
+Module.New ('Executor',           function(Module)
+    if Self.Name() == Name_1 or Self.Name() == Name_2 or Self.Name() == Name_3
+        then Module.Start ('Ring_1 Equiper') wait (200) Module.Stop ('Ring_2 Equiper') end
+
+    if Self.Name() == Name_4 or Self.Name() == Name_5 or Self.Name() == Name_6
+        then Module.Start ('Ring_2 Equiper') wait (200) Module.Stop ('Ring_1 Equiper') end
+end)
+---------------------------------------------------~ Ring_1 Equiper ~-----------------------------------------------------|
+Module.New ('Ring_1 Equiper',     function(Module)
+    if Equip_Ring and Self.ItemCount (Ring_1_ID) > 0 and Self.Ring().id ~= Equipped_R_1_ID and not Self.isInPz()
+        then
+        Self.Equip (Ring_1_ID, "ring")
+
+    elseif Equip_Ring and Self.ItemCount (Ring_1_ID) <= 0 and Self.Ring().id ~= Equipped_R_1_ID or Self.isInPz()
+        then
+        Self.Equip (Normal_R_ID, "ring")
+    end
+end, false)
+---------------------------------------------------~ Energy Ring Safer ~--------------------------------------------------|
+Module.New ('Energy Ring Safer',  function(Module)
+    if Energy_Ring and Creature:HealthPercent() <= Safer_Energy_Ring_HP and Self.ItemCount (3051) > 0 and Self.Ring().id ~= 3088
+        then
+
+        Module.Stop ('Executor')
+        Module.Stop ('Ring_1 Equiper')
+        Module.Stop ('Ring_2 Equiper')
+        Self.Equip (3051, "ring")
+
+    elseif Energy_Ring and Creature:HealthPercent() >= Dequiper_Energy_Ring_HP
+        then
+        Module.Start ('Executor')
+    end
+end)
+---------------------------------------------------~ Temple Spot ~--------------------------------------------------------|
+Module.New ('Temple Spot',        function(Module)
+    if (Self.Position().x == Temple_X_Axis and Self.Position().y == Temple_Y_Axis and Self.Position().z == Temple_Z_Axis) then
+        gotoLabel("Start")
+        wait (1000)
+        Self.Step("NORTH")
+    end
+end)
+---------------------------------------------------~ Backpack Opener ~----------------------------------------------------|
+Module.New ('Backpack Opener',    function(Module)
+    for c = 0, #Container.GetAll()-1 do
+        cont = Container.New(c)
+        
+        if Open_Next_BP
+            and Open_In_PZ
+            and Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id))
+            
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+            print("Opening Next Backpack in Container #" .. c .. ".")
+
+        elseif  Open_Next_BP
+            and not Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id))
+            
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+            print("Opening Next Backpack in Container #" .. c .. ".")
+        end
+    end
+end)
+---------------------------------------------------~ Potions Sorter  ~----------------------------------------------------|
+Module.New ('Potions Sorter',     function(Module)
+local items = {Mana_ID, Health_ID}
+    local bp1 = Container(Main_BP)
+    for spot, item in bp1:iItems() do
+        if (table.contains(items, item.id)) then
+            bp1:MoveItemToContainer(spot, Container.New(A5_BP):Index())
+            break
+        end
+    end
+end)
+---------------------------------------------------~ Ammunitions Sorter ~-------------------------------------------------|
+Module.New ("Ammunitions Sorter",  function(Module)
+local items = {Ammo1_ID, Ammo2_ID}
+    local bp1 = Container(Main_BP)
+    for spot, item in bp1:iItems() do
+        if (table.contains(items, item.id)) then
+            bp1:MoveItemToContainer(spot, Container.New(A6_BP):Index())
+            break
+        end
+    end
+end)
+---------------------------------------------------~ Open Door ~----------------------------------------------------------|
+--[[Self.UselvlDoor = function(x, y, z, itemid)
+    local used = Self.UseItemFromGround(x, y, z)
+    wait(700, 1000)
+    if(math.abs(itemid - used) == 1)then
+        used = Self.UseItemFromGround(x, y, z)
+        wait(700, 1000)
+    end
+    return itemid == used
+end]]
+
+
+
+--[[
+__________________________________________________________________________________________________________________________|
+
+_--------------------------------------------------~ Index Labels list ~--------------------------------------------------|
+__________________________________________________________________________________________________________________________|
+
+Here is a list with all available Labels that can be used:
+_________________________________________________________|
+
+
+___________________
+Start
+Temple
+-------------------
+Depot
+Reach_Depot
+Set_Backpacks
+Deposit_Items
+-------------------
+Soft Boots
+
+
+___________________
+CH Supplies
+CH Supplies_2
+-------------------
+CH Stamina
+CH Soft Boots
+-------------------
+CH Modules
+CH Modules_2
+CH Modules_3
+
+
+___________________
+Checker_1
+Checker_2
+Checker_3
+Checker_4
+Checker_5
+-------------------
+Leaving_1
+Leaving_2
+Leaving_3
+Leaving_4
+Leaving_5
+-------------------
+Leaving_1_Func
+Leaving_2_Func
+Leaving_3_Func
+Leaving_4_Func
+Leaving_5_Func
+
+
+___________________
+Entering Spawn
+Exiting Spawn
+-------------------
+Delay
+
+
+___________________
+Start_Hunt
+End_Hunt
+-------------------
+Reverse_Hunt
+End_Reverse
+-------------------
+Switch_Hunt_1
+Switch_Hunt_2
+Switch_Hunt_3
+Switch_Hunt_4
+Switch_Hunt_5
+-------------------
+Leave_Hunt
+Continue_Hunt  <--- (Internal)
+
+
+___________________
+NPC_Potions   
+NPC_Runes
+NPC_Ammunition
+-------------------
+NPC_Soft_Boots
+NPC_Bank
+
+
+___________________
+Way to NPC_P   <--- (Internal)
+Way to NPC_R   <--- (Internal)
+Way to NPC_A   <--- (Internal)
+-------------------
+Way to Bank
+Way to Boat    <--- (Internal)
+Way to City    <--- (Internal)
+Way to Hunt    <--- (Internal)
+
+-------------------
+___________________
+Lose PZ
+Lose PZ_2
+Lost           <--- (Internal)
+
+___________________
+Training Axe   <--- (Internal)
+Training Sword <--- (Internal)
+Training Club  <--- (Internal)
+Training Pally <--- (Internal)
+Training Magic <--- (Internal)
+
+
+___________________
+Travel to A
+Travel to B
+Travel to C
+Travel to D
+Travel to E
+Travel to F
+Travel to G
+Travel to H
+Travel to I
+Travel to J
+Travel to K
+Travel to L
+Travel to M
+Travel to N
+Travel to O
+Travel to P
+Travel to Q
+Travel to R
+Travel to S
+Travel to T
+Travel to U
+Travel to V
+Travel to W
+Travel to X
+Travel to Y
+Travel to Z
+
+
+___________________
+CH Travel to A
+CH Travel to B
+CH Travel to C
+CH Travel to D
+CH Travel to E
+CH Travel to F
+CH Travel to G
+CH Travel to H
+CH Travel to I
+CH Travel to J
+CH Travel to K
+CH Travel to L
+CH Travel to M
+CH Travel to N
+CH Travel to O
+CH Travel to P
+CH Travel to Q
+CH Travel to R
+CH Travel to S
+CH Travel to T
+CH Travel to U
+CH Travel to V
+CH Travel to W
+CH Travel to X
+CH Travel to Y
+CH Travel to Z
+
+
+-----------------------------------------------------~ Capacity Calculation  ~--------------------------------------------|
+
+Mathematical Equations:
+______________________|
+
+Total   = N × Cap.Per.Supply
+Average = Total × 1/2
+Refill  = Total × 3/4
+
+Leave   = (Total x Average) ÷ Refill ÷ 10
+
+
+---------------------------------------------------~ XBST Label Modification ~--------------------------------------------|
+Depot
+Reach Depot
+Reach_Depot:
+Set_Backpacks
+Deposit_Items:
+Deposit Items
+
+------------
+XBST_Edition:
+-----------------------------------------------
+        <item text="Reach Depot" tag="253"/>
+        <item text="Reach_Depot:" tag="255"/>
+        <item text="Set_Backpacks:" tag="255"/>
+        <item text="Deposit_Items:" tag="255"/>
+        <item text="Deposit Items" tag="252"/>
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+____________________|
+
+______________________________________________________________
+Walker Sequence :
+________________|
+
+Start
+Temple
+CH Stamina
+- - - - - - - - - -
+Training Axe
+Training Sword
+Training Club
+Training Pally
+Training Magic
+
+-------------------
+Depot
+Reach Depot
+Reach_Depot
+Set_Backpacks
+Deposit_Items
+Deposit Items
+-------------------
+Soft Boots
+Way to Boat
+Travel to V
+CH Travel to V
+NPC_Soft Boots
+CH Soft Boots
+Travel to C
+CH Travel to C
+CH Supplies
+-------------------
+Way to NPC_P
+Way to NPC_R
+Way to NPC_A
+- - - - - - - - - -
+NPC_Potions
+NPC_Runes
+NPC_Ammunition
+-------------------
+CH Supplies_2
+Way to Hunt
+-------------------
+Entering Spawn
+Start_Hunt
+-------------------
+CH Modules
+CH Modules_2
+CH Modules_3
+-------------------
+Checker_1
+Checker_2
+Checker_3
+Checker_4
+Checker_5
+Leaving_1
+Leaving_2
+Leaving_3
+Leaving_4
+Leaving_5
+-------------------
+Leaving_1_Func
+Leaving_2_Func
+Leaving_3_Func
+Leaving_4_Func
+Leaving_5_Func
+- - - - - - - - - -
+Leave_Hunt
+Exiting Spawn
+-------------------
+Lose PZ
+Lose PZ_2
+Lost
+-------------------
+Way to City
+Way to Bank
+-------------------
+NPC_Bank
+CH Stamina
+
+
+
+______________________________________________________________|
+Special Cases :
+______________|
+
+Delay
+-------------------
+End_Hunt
+-------------------
+Reverse_Hunt
+End_Reverse
+-------------------
+Switch_Hunt_X
+Continue_Hunt
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+____________________|
+
+
+--]]
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Ankrahmun\Traveling.lua
+SIZE: 6871
+<<<CONTENT>>>
+--[[
+_______________________________________________________________________________________________________________________________________|
+
+--------------------------------------------------------~ Travelling Modules ~---------------------------------------------------------|
+_______________________________________________________________________________________________________________________________________|
+Illustration:
+____________|
+
+local City_Var, Var_X_Axis, Var_Y_Axis, Var_Z_Axis = "---------", 00000, 00000, 0            --~ { City Index By Letters }
+
+--~ A City Name, (X-Point), (Y-Point), (Z-Point) of stand point belong to NPC_Ship on City_Var ]]
+
+--____________________________________________[ A ]____________________________________________________________________________________|
+local City_A, A_X_Axis, A_Y_Axis, A_Z_Axis = "Ankrahmun", 32955, 32022, 6          --~ { Ankrahmun, Ab'Dendriel }
+
+--____________________________________________[ V ]____________________________________________________________________________________|
+local City_V, V_X_Axis, V_Y_Axis, V_Z_Axis = "Venore", 33092, 32883, 6             --~ { Venore, Vengoth, Vega }
+
+
+--_____________________________________________________________________________________________________________________________________|
+
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")
+
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------~ Travel to A ~---------------------------
+    if Label == "Travel to A"
+        then
+        print ("Traveling to "..City_A.." City ..")
+
+        Walker.Stop()
+
+        Self.SayToNpc ({"hi",City_A, "yes"}, 300)
+
+        gotoLabel("CH Travel to A")
+
+        Walker.Start()
+------------> F ~--------------~ Travel to V ~---------------------------
+        elseif Label == "Travel to V"
+            then
+            print ("Traveling to "..City_V.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V, "yes"}, 300)
+
+            gotoLabel("CH Travel to V")
+
+            Walker.Start()
+
+--_______________________________________________________________________--
+------------> F ~--------------~ CH Travel to A ~------------------------
+        elseif Label == "CH Travel to A" then
+
+            print ("Checking Travel to "..City_A.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == A_X_Axis and Self.Position().y == A_Y_Axis and Self.Position().z == A_Z_Axis)
+                then
+
+                print ("Failed to Travel to "..City_A.." City ..")
+                wait (1500)
+                gotoLabel ("Travel to A")
+
+            else
+                print ("Travelled to "..City_A.." City Successfully")
+                wait (1500)
+
+            end
+
+            Walker.Start()
+------------> F ~--------------~ CH Travel to V ~------------------------
+        elseif Label == "CH Travel to V" then
+
+            print ("Checking Travel to "..City_V.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == V_X_Axis and Self.Position().y == V_Y_Axis and Self.Position().z == V_Z_Axis)
+                then
+
+                print ("Failed to Travel to "..City_V.." City ..")
+                wait (1500)
+                gotoLabel ("Travel to V")
+
+            else
+                print ("Travelled to "..City_V.." City Successfully")
+                wait (1500)
+
+            end
+
+            Walker.Start()
+        end
+    end
+
+
+
+--[[
+__________________________________________________________________________________________________________________________|
+
+_--------------------------------------------------~ Index Labels list ~--------------------------------------------------|
+__________________________________________________________________________________________________________________________|
+
+Here is a list with all available Labels that can be used:
+_________________________________________________________|
+
+
+___________________
+Travel to A
+Travel to B
+Travel to C
+Travel to D
+Travel to E
+Travel to F
+Travel to G
+Travel to H
+Travel to I
+Travel to J
+Travel to K
+Travel to L
+Travel to M
+Travel to N
+Travel to O
+Travel to P
+Travel to Q
+Travel to R
+Travel to S
+Travel to T
+Travel to U
+Travel to V
+Travel to W
+Travel to X
+Travel to Y
+Travel to Z
+
+
+___________________
+CH Travel to A
+CH Travel to B
+CH Travel to C
+CH Travel to D
+CH Travel to E
+CH Travel to F
+CH Travel to G
+CH Travel to H
+CH Travel to I
+CH Travel to J
+CH Travel to K
+CH Travel to L
+CH Travel to M
+CH Travel to N
+CH Travel to O
+CH Travel to P
+CH Travel to Q
+CH Travel to R
+CH Travel to S
+CH Travel to T
+CH Travel to U
+CH Travel to V
+CH Travel to W
+CH Travel to X
+CH Travel to Y
+CH Travel to Z
+
+
+__________________________________________________________________________________________________________________________|
+
+Cities & Islands Names Reference Guide:
+______________________________________|
+
+
+___________________
+[A]
+----------
+Ankrahmun
+Ab'Dendriel
+
+___________________
+[B]
+----------
+Banuta
+
+___________________
+[C]
+----------
+Carlin
+Cormaya
+Calassa
+Centre
+Chor
+
+___________________
+[D]
+----------
+Darashia
+Darama
+
+___________________
+[E]
+----------
+Edron
+Eremo
+East
+
+___________________
+[F]
+----------
+Farmine
+Fenrock
+Fibula
+Folda
+Femur Hills
+
+___________________
+[G]
+----------
+Goroma
+Gray Island
+
+___________________
+[H]
+----------
+Helheim
+
+___________________
+[I]
+----------
+Isle of the Kings
+Island of Destiny
+
+___________________
+[K]
+----------
+Krailos
+Kazordoon
+
+___________________
+[L]
+----------
+Liberty Bay
+
+___________________
+[M]
+----------
+Mistrock
+Meriana
+Meluna
+
+___________________
+[N]
+----------
+Nargor
+Nibelor
+
+___________________
+[O]
+----------
+Oramond
+Okolnir
+
+___________________
+[P]
+----------
+Port Hope
+Peg Leg
+Passage
+
+___________________
+[R]
+----------
+Roshamuul
+Raider Camp
+
+___________________
+[S]
+----------
+Senja
+Svargrond
+
+___________________
+[T]
+----------
+Thais
+Tibia
+Tyrsung
+Transport
+
+___________________
+[V]
+----------
+Venore
+Vengoth
+Vega
+
+___________________
+[W]
+----------
+West
+
+___________________
+[Y]
+----------
+Yalahar
+
+
+______________________________________
+Reserved Unused Index:
+_____________________|
+
+ [J] - [Q] - [U] - [X] - [Z]
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+____________________|
+
+
+--]]
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti Paralyze\Knight.lua
+SIZE: 327
+<<<CONTENT>>>
+-----------------------------------------------------| Anti Paralyze        |---------------------------------------------|
+Module.New ('Anti Paralyze', function(Module)
+	if Self.isParalyzed()
+		or not Self.isHasted()
+		and Self.CanCastSpell ("Utani Tempo Hur")
+		
+		then
+		Self.Cast ("Utani Tempo Hur", 100)
+	end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti Paralyze\Mage.lua
+SIZE: 325
+<<<CONTENT>>>
+-----------------------------------------------------| Anti Paralyze        |---------------------------------------------|
+Module.New ('Anti Paralyze', function(Module)
+	if Self.isParalyzed()
+		or not Self.isHasted()
+		and Self.CanCastSpell ("Utani Gran Hur")
+		
+		then
+		Self.Cast ("Utani Gran Hur", 100)
+	end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Anti Paralyze\Paladin.lua
+SIZE: 314
+<<<CONTENT>>>
+-----------------------------------------------------| Anti Paralyze        |---------------------------------------------|
+Module.New ('Anti Paralyze', function(Module)
+	if Self.isParalyzed()
+		or not Self.isHasted()
+		and Self.CanCastSpell ("Utani Hur")
+		
+		then
+		Self.Cast ("Utani Hur", 60)
+	end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\EK - Navigation.lua
+SIZE: 2369
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Backpack of Holding"                                      --~ A1_: Main
+A2_BP   = "Orange Backpack"                                          --~ A2_: Loot
+A3_BP   = "Deepling Backpack"                                        --~ A3_: Stackable
+A4_BP   = "Jewelled Backpack"                                        --~ A4_: Rings
+A5_BP   = "Beach Backpack"                                           --~ A5_: Supplies
+A6_BP   = "Brocade Backpack"                                         --~ A6_: Amulets
+
+Num_BPs = 6                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true},
+        {A4_BP, true},
+        {A5_BP, true},
+        {A6_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Expedition, Orange.lua
+SIZE: 1926
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Expedition Backpack"                                      --~ A1_: Main
+A2_BP   = "Orange Backpack"                                          --~ A2_: Loot
+
+Num_BPs = 2                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Ezodus.lua
+SIZE: 2125
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Crystal Backpack"                                      --~ A1_: Main
+A2_BP   = "Expedition Backpack"                                          --~ A2_: Loot
+A3_BP   = "Camouflage Backpack"                                      --~ A3_: Stackables
+A4_BP   = "Beach Backpack"                                           --~ A4_: Potions
+
+Num_BPs = 4                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+        Walker.Delay (1700 * Num_BPs)
+        print ("Opening your Backpacks, Please wait..")
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true},
+        {A4_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Fur - Orange.lua
+SIZE: 1926
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Fur Backpack"                                             --~ A1_: Main
+A2_BP   = "Orange Backpack"                                          --~ A2_: Loot
+
+Num_BPs = 2                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Holding & Orange.lua
+SIZE: 629
+<<<CONTENT>>>
+-- Backpack Configuration:
+
+local MainBP      = "Backpack Of Holding"      --- Main Backpack (On your equipment slot)
+local SuppliesBP  = "Orange Backpack"          --- Backpack for supplies
+
+local NumBackpacks = 2                      --- Number of total backpacks open
+
+
+Module.New('OpenContainers', function(BpMod)
+    if #Container.GetAll() < NumBackpacks then
+        Walker.Delay(6000)
+        print("Opening Your Backpacks, Please wait..")        
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren({SuppliesBP, true})
+        wait(200, 500)
+    end
+    BpMod:Delay(1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Holding & Red.lua
+SIZE: 1923
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Backpack of Holding"                                      --~ A1_: Main
+A2_BP   = "Red Backpack"                                          --~ A2_: Loot
+
+Num_BPs = 2                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Holding - Orange - Brocade.lua
+SIZE: 2043
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Backpack of Holding"                                      --~ A1_: Main
+A2_BP   = "Orange Backpack"                                          --~ A2_: Loot
+A3_BP   = "Brocade Backpack"                                         --~ A3_: Dwarven Rings
+
+Num_BPs = 3                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Holding, Orange, Brocade.lua
+SIZE: 1926
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Backpack of Holding"                                      --~ A1_: Main
+A2_BP   = "Orange Backpack"                                          --~ A2_: Loot
+
+Num_BPs = 2                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Main Opener.lua
+SIZE: 1177
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Backpack of Holding"                                      --~ Main Backpack
+
+Num_BPs = 1                                                          --~ Number of Backpacks
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+
+        Self.OpenMainBackpack(true)
+        
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Next Opener.lua
+SIZE: 2315
+<<<CONTENT>>>
+-- - - - - - - -- ~-------------------~ Backpack Opener ~------------|-~__________________________________________________|
+Open_Next_BP = true                                                  --~ Auto Open Next Backpack ?
+Open_In_PZ   = true                                                  --~ Auto Open Next Backpack in Protection Zone Too ?
+Hotkey_Enabled = 35                                                  --~ {END.Button} NO.35 {Registered.Hotkey}
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+---------------------------------------------------~ Hotkeys Register ~---------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Enabled)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Enabled .. ") is Valid")
+end
+---------------------------------------------------~ Hotkeys Register Function ~------------------------------------------|
+function pressHandler(key, control, shift)
+    if Open_Next_BP
+        then
+        print ("Pause ..  'Next Backpack Opener'")
+
+        Open_Next_BP = false
+
+    else
+        print ("Start ..  'Next Backpack Opener'")
+
+        Open_Next_BP = true
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------~ Backpack Opener ~----------------------------------------------------|
+Module.New ('Backpack Opener',    function(Module)
+    for c = 0, #Container.GetAll()-1 do
+        cont = Container.New(c)
+        
+        if Open_Next_BP
+            and Open_In_PZ
+            and Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id))
+            
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+            print("Opening Next Backpack in Container #" .. c .. ".")
+
+        elseif  Open_Next_BP
+            and not Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id))
+            
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+            print("Opening Next Backpack in Container #" .. c .. ".")
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Next Rings Opener.lua
+SIZE: 424
+<<<CONTENT>>>
+Rings_Checker = true
+Rings_Backpack_Name = "Red Backpack"
+
+Module.New ('Rings Checker', function(Module)
+	Container.New(Rings_Backpack_Name)
+
+	local Rings_Backpack = Container.New(Rings_Backpack_Name)
+
+	if Self.ItemCount(3098) < 1
+		and Rings_Checker 
+		then
+		print("No rings were found, opening next backpack")
+		
+		Rings_Backpack:UseItem(Rings_Backpack:ItemCount()-1, true)
+	end
+	Module:Delay (1000)
+	end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\RP - Navigation.lua
+SIZE: 2590
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = Container.GetFirst()                                       --~ Fixed Local Input, Not to Edit or Change
+Main_BP = "Backpack of Holding"                                      --~ A1_: Main
+A2_BP   = "Orange Backpack"                                          --~ A2_: Loot
+A3_BP   = "Crown Backpack"                                           --~ A3_: Items
+A4_BP   = "Deepling Backpack"                                        --~ A4_: Stackable
+A5_BP   = "Jewelled Backpack"                                        --~ A5_: Rings
+A6_BP   = "Beach Backpack"                                           --~ A6_: Supplies
+A7_BP   = "Red Backpack"                                             --~ A7_: Ammunition
+A8_BP   = "Camouflage bag"                                           --~ A8_: Tools
+
+Num_BPs = 8                                                          --~ Number of Backpacks
+--[[___._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+NOTE: You can disable a  input backpack by making it like a comment or delete it.
+NOTE: You have to edit the below {Backpacks Configuration} Module.
+NOTE: Backpacks should be all in the same kind & type, Example: Loot backpacks, should be all the same kind of.
+NOTE: Put an item as a reserved spot in every cascaded loots or stackables backpack, else it will moved inside the next, if
+      you are going to use the {Next Backpack Opener} script.                                                            ]]
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+    if #Container.GetAll() < Num_BPs
+        then
+
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+        wait (1500)
+
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true},
+        {A4_BP, true},
+        {A5_BP, true},
+        {A6_BP, true},
+        {A7_BP, true},
+        {A8_BP, true})
+
+        wait (200, 500)
+    end
+    Module:Delay (1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Backpacks\Wolf & Mushroom.lua
+SIZE: 610
+<<<CONTENT>>>
+-- Backpack Configuration:
+
+local MainBP       = "Wolf Backpack"       --- Main Backpack (On your Equipment Slot)
+local A2_BP        = "Mushroom Backpack"       --- Loot
+
+
+local NumBackpacks = 2                           --- Number of total backpacks open
+
+
+Module.New('OpenContainers', function(BpMod)
+    if #Container.GetAll() < NumBackpacks then
+        Walker.Delay(6000)
+        print("Opening Your Backpacks, Please wait..")        
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren({A2_BP, true})
+        wait(200, 500)
+    end
+    BpMod:Delay(1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Banuta Deep - Ezodus\01- Advanced Healer.lua
+SIZE: 5101
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Index              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Cast_Healing  = true                                                 --~ Auto Casting Healing Spell.
+Mana_Potion   = true                                                 --~ Auto Healing Mana Potion.
+Health_Potion = true                                                 --~ Auto Healing Health Potion.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell_1 = "Exura Ico"                                        --~ Name of Spell_1 (Lower).
+Healing_Spell_2 = "Exura Gran Ico"                                   --~ Name of Spell_2 (Higher).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage_1 = 85                                            --~ Health Percentage to Cast (Healing_Spell_1).
+Healing_Percentage_2 = 35                                            --~ Health Percentage to Cast (Healing_Spell_1).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required_1 = 40                                                 --~ Mana (Healing_Spell_1) Needed to Cast Spell.
+Mana_Required_2 = 200                                                --~ Mana (Healing_Spell_2) Needed to Cast Spell.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Health Potion         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Health_ID = 23375                                                    --~ Health Potion ID , (Supreme Health Potion).
+Health_Percentage = 70                                               --~ Health Percentage to Start Heal.
+HP_Safe_Percentage = 90                                              --~ Health Percentage to Start (Mana Potion) Module.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 237                                                        --~ Mana Potion ID, (Strong Mana Potion).
+Mana_Percentage = 40                                                 --~ Mana Percentage to Heal.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+-----------------------------------------------------| Cast Healing_1       |---------------------------------------------|
+Module.New("Cast Healing_1", function(Module)
+	if Cast_Healing == true
+		and Self.HealthPercent() <= Healing_Percentage_1
+		and Self.Mana() >= Mana_Required_1
+		then
+		Self.Say(Healing_Spell_1)
+	end
+end)
+-----------------------------------------------------| Cast Healing_2       |---------------------------------------------|
+Module.New("Cast Healing_2", function(Module)
+	if Cast_Healing == true
+		and Self.HealthPercent() <= Healing_Percentage_2
+		and Self.Mana() >= Mana_Required_2
+		then
+		Self.Say(Healing_Spell_2)
+	end
+end)
+-----------------------------------------------------| Health Potion        |---------------------------------------------|
+Module.New("Health Potion", function(Module)
+	if Health_Potion == true
+		and Self.HealthPercent() <= Health_Percentage
+		and Self.ItemCount(Health_ID) >= 1
+		then
+		Module.Stop ("Mana Potion")
+		Self.UseItemWithMe(Health_ID)
+	end
+
+	if Self.HealthPercent() >= HP_Safe_Percentage
+		then
+		Module.Start ("Mana Potion")
+	end
+end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+	if Mana_Potion == true
+		and Self.ManaPercent() <= Mana_Percentage
+		and Self.ItemCount(Mana_ID) >= 1
+		then
+		Self.UseItemWithMe(Mana_ID)
+	end
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Banuta Deep - Ezodus\02- Area Damage.lua
+SIZE: 3449
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spells_List = {"Exori Gran", "Exori"}                                --~ Spells arranged from the strongest to the weakest
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Range = 1                                                    --~ Minimun Monsters_Range for execution >=
+Monster_Count = 1                                                    --~ Minimun Monsters_Count for execution >=
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 33                                               --~ {PageUp_33.Button}   {Registered.Hotkey}
+Automated_Casting = true                                             --~ Automatic Operation and Execution
+
+
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Area Damage', function(Module)
+	if  Automated_Casting
+	and Self.TargetID() ~= 0
+    and #Self.GetTargets(Monster_Range) >= Monster_Count
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then           
+        for spellIndex = 1, #Spells_List
+        do
+            Self.Cast(Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'Area Damage'")
+            Automated_Casting = false
+        else
+            print ("ON  ..  'Area Damage'")
+            Automated_Casting = true
+        end
+    end
+end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------| 
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Banuta Deep - Ezodus\03- Index.lua
+SIZE: 37450
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Mana Potions          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Mana   = 1500                                                    --~ Amount of Manas to Buy
+Mana_ID    = 237                                                     --~ Strong Mana Potion
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Health Potions         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Buy_Health = 300                                                     --~ Amount of Healths to Buy
+Health_ID  = 23375                                                   --~ Supreme Health Potion
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature = Creature.GetByID(Self.ID())                         --~ Fixed Local Input, Not to Edit or Change
+local Main_BP  = Container.GetFirst()                                --~ Fixed Local Input, Not to Edit or Change
+local Soft_Boots_ID = Item.GetID(Soft_Boots)                         --~ Fixed Local Input, Not to Edit or Change
+Self.HealthPercent = function()                                      --~ Fixed Local Input, Not to Edit or Change
+return math.abs(Self.Health()/(Self.MaxHealth()*0.01)) end           --~ Fixed Local Input, Not to Edit or Change
+-- - - - - - - - - -- ~--------------------: Intro.Settings :--------|-~__________________________________________________|
+Targeting.Stop()                                                     --~ Set {Targeting} Option Enabled, else set to .Stop
+Walker.Stop()                                                        --~ Set {Walker}    Option Enabled, else set to .Stop
+Looter.Stop()                                                        --~ Set {Looter}    Option Enabled, else set to .Stop
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Various Inputs         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~--------------------: Frags Speller :---------|-~__________________________________________________|
+Frags_Checker   = "!Kills"                                           --~ Say This Spell to Check, How Many of Your Frags ?
+-- - - - - - - - - -- ~--------------------: Special NPC Dialogue :--|-~__________________________________________________|
+NPC_Dialogue = true                                                  --~ NPC_Dialogue Functionality Performance
+W1, W2, W3, W4, W5, W6, w7, w8 = "hi", "Report", "Medusae", "yes", "Serpent Spawns", "yes", "Hydras", "yes" --~ Words Conservation for {NPC_Dialogue}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Spots & Directions       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~--------------------: Temple.Spot :-----------|-~__________________________________________________|
+Temple_X_Axis = 32594                                                --~ {X-Point} of the Temple Teleport Position Spot
+Temple_Y_Axis = 32745                                                --~ {Y-Point} of the Temple Teleport Position Spot
+Temple_Z_Axis = 7                                                    --~ {Z-Point} of the Temple Teleport Position Spot
+-- - - - - - - - - -- ~--------------------: Temple.Direction :------|-~__________________________________________________|
+Temple_Step_Direction  = "SOUTH"                                     --~ Self.Step Direction {NORTH, SOUTH, EAST, WEST}
+-- - - - - - - - - -- ~--------------------: Lose PZ :---------------|-~__________________________________________________|
+Lose_PZ_Turn_Direction = "NORTH"                                     --~ Self.Turn Direction {NORTH, SOUTH, EAST, WEST}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Auto Blesser          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Self_Blessing = true                                                 --~ Do {Self_Blesser_Spell} Every {Blesser_Time_Delay}
+-- - - - - - - - - -- ~--------------------: Settings :--------------|-~__________________________________________________|
+Self_Blesser_Spell = "!bless"                                        --~ Perform Blessing by Casting This Spell
+Blesser_Time_Delay = 60000                                           --~ Every 1 Minute
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Soft Boots           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Always_Wearing     = true                                            --~ Equip.Soft if {Not.in.PZ} / Equip.Normal if {In.PZ}
+Normal_Boots_ID    = 13997                                           --~ Depth Calcei
+-- - - - - - - - - -- ~--------------------: Method :----------------|-~__________________________________________________|
+Traveling_Repair   = true                                            --~ Recharge Soft Boots by Travelling Through Boat
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+Self_Repair_Spell  = "!SoftBoots"                                    --~ Recharge Soft Boots by Casting This Word
+NPC_Reharge_Spell  = "soft"                                          --~ {NPC_Soft_Boots} Charging Conversation Word
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Amulets & Necklaces      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Equip_Amulet  = true                                                 --~ Equip Amulets ?
+Normal_A_ID   = 27565                                                --~ Foxtail Amulet
+-- - - - - - - - - -- ~--------------------: Amulet.IDs :------------|-~__________________________________________________|
+Amulet_ID     = 99999                                                --~ Undefined Amulet_ID
+Equipped_A_ID = 99999                                                --~ Undefined {Equipped_A_ID}
+-- - - - - - - - - -- ~--------------------: Stone.Skin.Amulet :-----|-~__________________________________________________|
+Auto_SSA = true                                                      --~ Equip SSA if HP% <= {Equiper_SSA_HP}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+Equiper_SSA_HP  = 55                                                 --~ HP% Percent to Equip {SSA} {Stone Skin Amulet}
+Dequiper_SSA_HP = 70                                                 --~ HP% Percent to Equip {Normal_A_ID}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|              Rings             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Equip_Ring  = true                                                   --~ Equip Rings ?
+Normal_R_ID = 25698                                                  --~ Butterfly Ring
+-- - - - - - - - - -- ~--------------------: Name.List :-------------|-~__________________________________________________|
+Names_List ={                                                        --~ Chracters' Names List
+{Ring_1_List = 'Samoxx', 'Samox', 'Samoxx Knight',},                 --~ Chracters' Names of {Ring_1_Equiper}
+{Ring_2_List = '', '', '',}}                                         --~ Chracters' Names of {Ring_2_Equiper}
+-- - - - - - - - - -- ~--------------------: Rings'.IDs :------------|-~__________________________________________________|
+Ring_1_ID = 3091                                                     --~ Sword Ring
+Ring_2_ID = 99999                                                    --~ Undefined {Ring_2_ID}
+-- - - - - - - - - -- ~--------------------: Special.Rings :---------|-~__________________________________________________|
+Energy_Ring  = false                                                 --~ Equip Energy Ring if HP% <= {Safer_Energy_Ring_HP}
+Dwarven_Ring = false                                                 --~ Equip Dwarven Ring while Leaving Hunt
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+Safer_Energy_Ring_HP    = 40                                         --~ HP% Percent to Equip Energy Ring
+Dequiper_Energy_Ring_HP = 70                                         --~ HP% Percent to Unequip Energy Ring
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Gold Changer          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Gold_Changer  = true                                                 --~ Perform Auto Gold Changer, Enabled By Default
+Gold_Coins_ID = { [3031] = true, [3035] = true }                     --~ Is Set as Gold & Platinum Coins to Change
+-- - - - - - - - - - - - - |                                         --~--------------------------------------------------|
+Hotkey_1 = 45                                                        --~ {Insert.Button} NO.45 {Registered.Hotkey} Enabled
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Utura Gran           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Utura_Gran = true                                                    --~ Auto Casting {Intense Recovery} Spell
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Backpacks Setup        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_BP = "Backpack Of Holding"                                      --~ A1_:  Main
+A2_BP   = "Expedition Backpack"                                      --~ A2_:  Loot
+A3_BP   = "Camouflage Backpack"                                      --~ A3_:  Stackable
+A4_BP   = "Orange Backpack"                                          --~ A4_:  Rings
+A5_BP   = "Pirate Backpack"                                          --~ A5_:  SSA
+A6_BP   = "Energetic Backpack"                                       --~ A6_:  Potions
+Num_BPs = 6                                                          --~ Number of Backpacks
+-- - - - - - - - - -- ~--------------------: Next.Backpack.Opener :--|-~__________________________________________________|
+Next_Backpack_Opener = true                                          --~ Auto Open Next Backpacks {Loot, Stackable} ?
+-- - - - - - - - - - - - - |                                         --~--------------------------------------------------|
+Hotkey_2 = 46                                                        --~ {Delete.Button} NO.46 {Registered.Hotkey} Enabled
+-- - - - - - - - - -- ~--------------------: Inside.BP.Opener     :--|-~__________________________________________________|
+Inside_SSA_BP_Opener = true                                          --~ Auto Open Next.Inside SSA Backpack ? if Last
+Inside_R_BP_Opener   = true                                          --~ Auto Open Next.Inside Rings Backpack ? if Last
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Backpacks Configuration   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Module.New ('Backpacks Configuration', function(Module)
+	if #Container.GetAll() < Num_BPs
+		then
+		Module.Stop ('Equipments')
+        Walker.Delay (1700 * Num_BPs)
+
+        print ("Opening your Backpacks, Please wait..")
+
+        Self.CloseContainers()
+        Self.OpenMainBackpack(true):OpenChildren(
+        {A2_BP, true},
+        {A3_BP, true},
+        {A4_BP, true},
+        {A5_BP, true},
+        {A6_BP, true})
+
+        wait (200, 500)
+
+        elseif #Container.GetAll() >= Num_BPs
+        	then
+        	Module.Start ('Equipments')
+        end
+        end)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Intro Functions       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+print("Banuta Deep [EK.250+]"
+.. "\n-----------------------"
+.. "\n\nMain     = "..Main_BP..""
+.. "\nLoot       = "..A2_BP..""
+.. "\nStackable  = "..A3_BP..""
+.. "\nRings      = "..A4_BP..""
+.. "\nSSA        = "..A5_BP..""
+.. "\nPotions    = "..A6_BP.."")
+
+Self.Say (Self_Blesser_Spell)
+Self.Say (Frags_Checker)
+if  #Container.GetAll() >= Num_BPs
+	then
+	print ("Backpacks were opened Successfully")
+else
+end
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| Temple          |----------------------|
+	if Label == "Temple"
+		then
+		Self.Say (Self_Blesser_Spell)
+		print ("Temeple Teleport\nYou have got full blessing now..")
+------------~ P <--------------| Depot           |----------------------|
+        elseif Label == "Depot"
+        	then
+        	print ("Trying to reach a depot")
+------------~ P <--------------| Reach_Depot     |----------------------|
+        elseif Label == "Reach_Depot"
+        	then
+        	print ("Attempt to Reach a Depot\nSuccessfully ..")
+------------> F ~--------------| Set_Backpacks   |----------------------|
+        elseif Label == "Set_Backpacks"
+        	then
+        	Self.CloseContainers()
+        	print ("Resetting your Backpacks, Please wait..")
+------------~ P <--------------| Deposit_Items   |----------------------|
+        elseif Label == "Deposit_Items"
+        	then
+            print ("Depositing your items, Please wait..")
+------------> F ~--------------| Soft Boots      |----------------------|
+        elseif Label == "Soft Boots"
+        	then
+        	print ("Checking your Soft Boots")
+        	if Traveling_Repair
+        		and Self.ItemCount (6530) > 0
+        		then
+                print ("Soft Boots is worn, Going to Recharge")
+                gotoLabel ("Way to Boat")
+                print ("On way to the Boat, Going ..")
+            else
+            	print ("Skipped Soft Boots Charging")
+            	gotoLabel ("CH Supplies")
+            end
+--_______________________________________________________________________--
+------------> F ~--------------| CH Supplies &_2 |----------------------|
+        elseif Label == "CH Supplies"
+            or Label == "CH Supplies_2"
+            then
+            print ("Checking your Supplies, Please wait..")
+            wait (1500)
+
+            Walker.Stop()
+
+            if Self.ItemCount (Mana_ID) < (Buy_Mana - 10)
+            	or Self.ItemCount (Health_ID) < (Buy_Health - 10)
+            	then
+            	print ("Low Potions, Going back to buy Potions")
+                gotoLabel ("Way to NPC_P")
+                print ("On way to the NPC Potions, Going ..")
+                Walker.Start()
+                    else
+                    	print ("Sufficient Supplies, Skipped Refilling")
+                    	gotoLabel("Way to Hunt")
+                    	print ("On way to the Hunting now, Going ..")
+                    	Walker.Start()
+                    end
+------------> F ~--------------| Supplies Count  |----------------------|
+        elseif Label == "Supplies Count"
+        	then
+        	Walker.Stop()
+        	if (Self.ItemCount(Mana_ID)   < Buy_Mana)
+        		or (Self.ItemCount(Health_ID) < Buy_Health)
+        		then
+        			gotoLabel("NPC_Potions")
+        		end
+        	Walker.Start()
+------------> F ~--------------| CH Soft Boots   |----------------------|
+        elseif Label == "CH Soft Boots"
+        	then
+        	print ("Checking for Another Soft Boots ..")
+        	Walker.Stop()
+        	if Self.ItemCount (6530) > 0
+        		then
+        		print ("Found a worn Soft Boots, Recharging ..")
+                gotoLabel ("NPC_Soft_Boots")
+            else
+            	print ("Done Charging\nOn way back to the Boat, Going ..")
+            end
+            Walker.Start() 
+--_______________________________________________________________________--
+------------> F ~--------------| NPC_Potions     |----------------------|
+        elseif Label == "NPC_Potions"
+            then
+            print ("Buying Potions now, Please wait..")
+
+            Walker.Stop()
+
+            if     (Self.ItemCount(Mana_ID)   < Buy_Mana)
+                or (Self.ItemCount(Health_ID) < Buy_Health)
+                then
+                Self.SayToNpc ({"hi", "trade"}, 100)
+                
+
+                if (Self.ItemCount(Mana_ID) < Buy_Mana)
+                    then
+                    Self.ShopBuyItem(Mana_ID, 100)
+                end
+
+                if (Self.ItemCount(Health_ID) < Buy_Health)
+                    then
+                    Self.ShopBuyItem(Health_ID, 100)
+                end
+
+            end
+
+            Walker.Start()
+------------> F ~--------------| NPC_Soft_Boots  |----------------------|
+        elseif Label == "NPC_Soft_Boots"
+        	then
+        	print ("Charging Soft Boots now, Please wait..")
+        	Walker.Stop()
+        	Self.SayToNpc ({"hi", NPC_Reharge_Spell, "yes"}, 100)
+        	Walker.Start()
+------------> F ~--------------| NPC_Dialogue    |----------------------|
+        elseif Label == "NPC_Dialogue"
+            then
+                if NPC_Dialogue
+                then
+                    print ("Talking a Special Dialogue now,\nPlease wait..")
+                    Walker.Stop()
+                    Self.SayToNpc ({W1, W2, W3, W4, W5, W6, w7, w8}, 300)
+                    Walker.Start()
+                end
+------------> F ~--------------| NPC_Bank        |----------------------|
+        elseif Label == "NPC_Bank"
+        	then
+        	print ("Depositing Gold now, Please wait..")
+        	Walker.Stop()
+        	Self.SayToNpc ({"hi", "Deposit All", "yes"}, 100)
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+--_______________________________________________________________________--
+------------~ P <--------------| Entering Spawn  |----------------------|
+        elseif Label == "Entering Spawn"        	
+        	then
+        	print ("Entering Hunt Spawn ..")
+------------~ P <--------------| Exiting Spawn   |~---------------------|
+        elseif Label == "Exiting Spawn" 	
+        	then
+            print ("Leaving Hunt Spawn ..")
+--_______________________________________________________________________--
+------------> F ~--------------| End_Hunt        |----------------------|
+        elseif Label == "End_Hunt"
+        	then
+        	print ("End point of the Hunting Cave, Rounding..")
+            Walker.Stop()
+            gotoLabel ("Start_Hunt")
+            Walker.Start()
+--_______________________________________________________________________--
+------------~ P <--------------| Way to Bank     |----------------------|
+        elseif Label == "Way to Bank"
+        	then
+        	print ("On way to the Bank, Going ..")
+--_______________________________________________________________________--
+------------> F ~--------------| Pathfinder F    |----------------------|
+        elseif Label == "Pathfinder F"
+        	then
+        	loadSettings ("Pathfinder Clear", "Pathfinder")
+        	loadSettings ("Pathfinder Field", "Pathfinder")
+------------> F ~--------------| Pathfinder M    |----------------------|
+        elseif Label == "Pathfinder M"
+        	then
+        	loadSettings ("Pathfinder Clear", "Pathfinder")
+        	loadSettings ("Pathfinder Map", "Pathfinder")
+--_______________________________________________________________________--
+------------> F ~--------------| Lose PZ         |----------------------|
+        elseif Label == "Lose PZ"
+        	then
+        	print ("Losing PZ, Please wait..")
+            wait (1500)
+
+            if Self.isPzLocked()
+            	then
+            	Targeting.Stop()
+            	Looter.Stop()
+            	Walker.Stop()
+
+            	Self.Turn (Lose_PZ_Turn_Direction)
+
+            	if #Container.GetAll() >= Num_BPs
+            		then
+
+            		if Imbued_Equipments
+            			or Preset_1
+            			or Preset_2
+            			or Preset_3
+            			then
+
+            			while Self.Weapon().id == Weapon_ID_1 or Self.Weapon().id == Weapon_ID_2 or Self.Weapon().id == Weapon_ID_3
+            				do Self.Dequip ("weapon", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Weapon } ..") end
+
+            				while Self.Shield().id == Shield_ID_1 or Self.Shield().id == Shield_ID_2 or Self.Shield().id == Shield_ID_3
+            					do Self.Dequip ("shield", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Shield } ..") end
+
+            					while Self.Armor().id == Armor_ID_1 or Self.Armor().id == Armor_ID_2 or Self.Armor().id == Armor_ID_3
+            						do Self.Dequip ("armor", Main_BP)  wait (100) print ("Dequip Imbued Presets\n{ Armor } ..")  end
+
+            						while Self.Head().id == Helmet_ID_1 or Self.Head().id == Helmet_ID_2 or Self.Head().id == Helmet_ID_3
+            							do Self.Dequip ("head", Main_BP)   wait (100) print ("Dequip Imbued Presets\n{ Helmet } ..") end
+            						end
+            					end
+
+            	if Self.isDrowning()
+            		then
+
+            		if Self.Head().id ~= 13995
+            			and Self.ItemCount (13995) > 0
+            			then
+            			Self.Equip (13995, "head")
+            			wait (100)
+
+            			print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            			elseif Self.Head().id ~= 14258
+            				and Self.ItemCount (14258) > 0
+            				then
+            				Self.Equip (14258, "head")
+            				wait (100)
+
+            				print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            				elseif Self.Head().id ~= 5460
+            					and Self.ItemCount (5460) > 0
+            					then
+            					Self.Equip (5460,  "head")
+            					wait (100)
+
+            					print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+            				end
+            			end
+
+                if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox")
+                	then
+                	Self.Cast ("Exana Pox", 30)
+                end
+
+                wait (2000)
+
+                if Self.isBleeding() and Self.CanCastSpell ("Exana Kor")
+                	then
+                	Self.Cast ("Exana Kor", 30)
+                end
+
+                wait (5000)
+
+                if Self.isCursed() and Self.CanCastSpell ("Exana Mort")
+                	then
+                	Self.Cast ("Exana Mort", 40)
+                end
+
+                wait (5000)
+
+                if Self.isBurning() and Self.CanCastSpell ("Exana Flam")
+                	then
+                	Self.Cast ("Exana Flam", 30)
+                end
+
+                wait (5000)
+
+                if Self.isElectrified() and Self.CanCastSpell ("Exana ViS")
+                	then
+                	Self.Cast ("Exana Vis", 30)
+                end
+
+                wait (80000)
+
+                if Self.isPzLocked()
+                	then
+                	print ("Failed to lose PZ, Retrying Again ..")
+                	wait (1500)
+
+                	gotoLabel ("Lose PZ_2")
+
+                	Walker.Start()
+
+                else
+                	gotoLabel ("Lost")
+
+                	Walker.Start()
+                end
+
+            else
+            	print ("Skipped Losing PZ, Going ..")
+            	wait (1500)
+
+            	print ("Lost PZ Successfully, Going ..")
+
+            	gotoLabel ("Lost")
+
+            	Walker.Start()
+            end
+------------> F ~--------------| Lose PZ_2       |----------------------|
+        elseif Label == "Lose PZ_2"
+        	then
+            print ("Retrying to lose PZ, Please wait..")
+            wait (1500)
+
+            Walker.Stop()
+
+            Self.Turn (Lose_PZ_Turn_Direction)
+
+            if #Container.GetAll() >= Num_BPs
+            		then
+
+            		if Imbued_Equipments
+            			or Preset_1
+            			or Preset_2
+            			or Preset_3
+            			then
+
+            			while Self.Weapon().id == Weapon_ID_1 or Self.Weapon().id == Weapon_ID_2 or Self.Weapon().id == Weapon_ID_3
+            				do Self.Dequip ("weapon", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Weapon } ..") end
+
+            				while Self.Shield().id == Shield_ID_1 or Self.Shield().id == Shield_ID_2 or Self.Shield().id == Shield_ID_3
+            					do Self.Dequip ("shield", Main_BP) wait (100) print ("Dequip Imbued Presets\n{ Shield } ..") end
+
+            					while Self.Armor().id == Armor_ID_1 or Self.Armor().id == Armor_ID_2 or Self.Armor().id == Armor_ID_3
+            						do Self.Dequip ("armor", Main_BP)  wait (100) print ("Dequip Imbued Presets\n{ Armor } ..")  end
+
+            						while Self.Head().id == Helmet_ID_1 or Self.Head().id == Helmet_ID_2 or Self.Head().id == Helmet_ID_3
+            							do Self.Dequip ("head", Main_BP)   wait (100) print ("Dequip Imbued Presets\n{ Helmet } ..") end
+            						end
+            					end
+
+            if Self.isDrowning()
+            		then
+
+            		if Self.Head().id ~= 13995
+            			and Self.ItemCount (13995) > 0
+            			then
+            			Self.Equip (13995, "head")
+            			wait (100)
+
+            			print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            			elseif Self.Head().id ~= 14258
+            				and Self.ItemCount (14258) > 0
+            				then
+            				Self.Equip (14258, "head")
+            				wait (100)
+
+            				print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+
+            				elseif Self.Head().id ~= 5460
+            					and Self.ItemCount (5460) > 0
+            					then
+            					Self.Equip (5460,  "head")
+            					wait (100)
+
+            					print ("Equip Diving Equipments\nDrowning Protection\n{ Helmet } ..")
+            				end
+            			end
+
+            if Self.isPoisoned() and Self.CanCastSpell ("Exana Pox")
+            	then
+            	Self.Cast ("Exana Pox", 30)
+            end
+
+            wait (2000)
+
+            if Self.isBleeding() and Self.CanCastSpell ("Exana Kor")
+            	then
+            	Self.Cast ("Exana Kor", 30)
+            end
+
+            wait (5000)
+
+            if Self.isCursed() and Self.CanCastSpell ("Exana Mort")
+            	then
+            	Self.Cast ("Exana Mort", 40)
+            end
+
+            wait (5000)
+
+            if Self.isBurning() and Self.CanCastSpell ("Exana Flam")
+            	then
+            	Self.Cast ("Exana Flam", 30)
+            end
+
+            wait (5000)
+
+            if Self.isElectrified() and Self.CanCastSpell ("Exana ViS")
+            	then
+            	Self.Cast ("Exana Vis", 30)
+            end
+
+            wait (80000)
+
+            if (Self.isPzLocked() )
+            	then
+            	print ("Failed to lose PZ, Retrying Again ..")
+            	wait (1500)
+
+            	gotoLabel ("Lose PZ")
+
+            	Walker.Start()
+
+            else
+            	print ("Lost PZ Successfully, Going ..")
+
+            	gotoLabel ("Lost")
+
+            	Walker.Start()
+            end
+        end
+    end
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| Scripts |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_1) or not Hotkeys.Register(Hotkey_2)
+    then
+    print ("XenoBot couldn't enable hotkey\nPlease make sure that\n[ (".. Hotkey_1 ..") or (".. Hotkey_2 ..") ] are valid hotkeys")
+end
+-----------------------------------------------------| Press Handler        |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_1
+        then
+
+        if Gold_Changer
+            then
+            print ("Pause ..  'Gold Changer'")
+
+            Gold_Changer = false
+
+        else
+            print ("Start ..  'Gold Changer'")
+
+            Gold_Changer = true
+        end
+    end
+
+    if key == Hotkey_2
+        then
+
+        if Open_Next_BP
+            then
+            print ("Pause ..  'Next Backpack Opener'")
+
+            Open_Next_BP = false
+
+        else
+            print ("Start ..  'Next Backpack Opener'")
+
+            Open_Next_BP = true
+        end
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+-----------------------------------------------------| Blesser              |---------------------------------------------|
+Module.New ('Blesser',              function(Module)
+    if Self_Blessing
+        then
+        Self.Say (Self_Blesser_Spell)
+    end
+    Module:Delay (Blesser_Time_Delay)
+    end)
+-----------------------------------------------------| Soft Boots           |---------------------------------------------|
+Module.New ('Soft Boots',           function(Module)
+
+    if Always_Wearing
+        and not Self.isInPz()
+        and Self.ItemCount (6529) > 0 -- OFF_ID
+        and Self.Feet().id ~= 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+        Self.Equip(6529, "feet") -- OFF_ID
+
+        print ("The [Soft Boots] was equipped Successfully")
+    end
+
+    if Always_Wearing
+        and Self.ItemCount (6529) <= 0 -- OFF_ID
+        and Self.ItemCount (3549) <= 0 -- ON_ID
+        and Self.ItemCount (Normal_Boots_ID) >= 0
+        or  Self.Feet().id == 6530 -- Worn
+        or  Self.isInPz()
+        then
+        Self.Equip(Normal_Boots_ID, "feet")
+    end
+
+    if  Always_Wearing
+        and Self.isInPz()
+        and Self.Feet().id == 3549 -- ON_ID
+        then
+        Self.Dequip ("feet", Main_BP)
+
+        print ("The [Soft Boots] was equipped Successfully")
+    end
+    end)
+-----------------------------------------------------| SSA Safer_1          |---------------------------------------------|
+Module.New ('SSA Safer_1',          function(Module)
+    if Auto_SSA
+        and Self.HealthPercent() <= Equiper_SSA_HP
+        and Self.ItemCount (3081) > 0
+        and Self.Amulet().id ~= 3081
+        then
+        Self.Equip (3081, "amulet")
+        print ("Safer { SSA } Enabled ..")
+    end
+    end)
+-----------------------------------------------------| SSA Safer_2          |---------------------------------------------|
+Module.New ('SSA Safer_2',          function(Module)
+    if Auto_SSA
+        and Self.HealthPercent() >= Dequiper_SSA_HP
+        then
+        Self.Equip (Normal_A_ID, "amulet") 
+    end
+    end)
+-----------------------------------------------------| Rings Equiper        |---------------------------------------------|
+Module.New ('Rings Equiper',       function(Module)
+    if Equip_Ring
+    	and Self.ItemCount (Ring_1_ID) > 0
+    	and Self.Ring().id ~= Item.GetRingActiveID (Ring_1_ID)
+        and Self.isInFight()
+    	and not Self.isInPz()
+        then
+        Self.Equip (Ring_1_ID, "ring")
+
+        print ("The { Sword Ring } was equipped Successfully")
+
+    elseif Equip_Ring
+    	and Self.ItemCount (Ring_1_ID) <= 0
+    	and Self.Ring().id ~= Item.GetRingActiveID (Ring_1_ID)
+        or not Self.isInFight()
+        or Self.isInPz()
+        then
+        Self.Equip (Normal_R_ID, "ring")
+        end
+        end)
+-----------------------------------------------------| Temple Spot          |---------------------------------------------|
+Module.New ('Temple Spot',          function(Module)
+    if      Self.Position().x == Temple_X_Axis
+    	and Self.Position().y == Temple_Y_Axis
+    	and Self.Position().z == Temple_Z_Axis
+    	then
+    	Self.Say (Self_Blesser_Spell)
+    	wait (1000) --~ Dealy, Elasticity
+
+        gotoLabel("Temple")
+        wait (1000) --~ Dealy, Elasticity
+
+        Self.Step (Temple_Step_Direction)
+        wait (1000) --~ Dealy, Elasticity
+
+        Walker.Start()
+    end
+    end)
+-----------------------------------------------------| Gold Changer         |---------------------------------------------|
+Module.New ("Gold Changer",         function(Module)
+    for index, container in Container.iContainers()
+        do
+        for slot, item in container:iItems()
+            do
+            if Gold_Coins_ID[item.id] and Gold_Changer
+                then
+
+                if item.count == 100
+                    then
+                    container:UseItem(slot)
+                    return
+                end
+            end
+        end
+    end
+    Module:Delay (1000)
+    end)
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+    for c = 0, #Container.GetAll()-1
+    	do
+    	cont = Container.New(c)
+
+    	if Next_Backpack_Opener
+            and Next_Opener_In_PZ
+            and Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id)) 
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+
+            print("Opening Next Backpack in Container #" .. c .. ".")
+
+        elseif  Next_Backpack_Opener
+            and not Self.isInPz()
+            and (cont:EmptySlots() == 0
+            and Item.isContainer(cont:GetItemData(cont:ItemCapacity()-1).id))
+            then
+            cont:UseItem(cont:ItemCapacity()-1, true)
+
+            print("Opening Next Backpack in Container #" .. c .. ".")
+        end
+        end
+        end)
+-----------------------------------------------------| Inside.SSA BP Opener |---------------------------------------------|
+Module.New ('Inside.SSA BP Opener', function(Module)
+	local SSA_Backpack = Container.New(A5_BP)
+
+	if Self.ItemCount(3081) < 1
+		and Inside_SSA_BP_Opener
+		then
+		print("SSA were not found to Equip,\nOpening the next backpack inside ..")
+		
+		SSA_Backpack:UseItem(SSA_Backpack:ItemCount()-1, true)
+	end
+	Module:Delay (1000)
+	end)
+-----------------------------------------------------| Inside.R BP Opener   |---------------------------------------------|
+Module.New ('Inside.R BP Opener',   function(Module)
+	local Rings_Backpack = Container.New(A4_BP)
+
+	if Self.ItemCount(Ring_1_ID) < 1
+		and Inside_R_BP_Opener
+		then
+		print("Rings were not found to Equip,\nOpening the next backpack inside ..")
+		
+		Rings_Backpack:UseItem(Rings_Backpack:ItemCount()-1, true)
+	end
+	Module:Delay (1000)
+	end)
+-----------------------------------------------------| Potions Sorter       |---------------------------------------------|
+Module.New ("Potions Sorter",       function(Module)
+    local items = {Mana_ID, Health_ID}
+    local Main_Backpack = Container(Main_BP)
+
+    for spot, item in Main_Backpack:iItems()
+    	do
+
+        if (table.contains(items, item.id))
+        	then
+            Main_Backpack:MoveItemToContainer(spot, Container.New(A6_BP):Index())
+            break
+        end
+    end
+    end)
+-----------------------------------------------------| Utura Gran           |---------------------------------------------|
+Module.New ('Intense Recovery',     function(Module)
+    if Utura_Gran
+        and not Self.isInPz()
+        and Self.CanCastSpell ("Utura Gran")
+        then
+        Self.Cast ("Utura Gran", 165)
+    end
+    end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Banuta Deep - Ezodus\04- Checker.lua
+SIZE: 20161
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Mana Potions          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Mana   = 100                                                   --~ Amount of Manas to Leave
+Mana_ID      = 237                                                   --~ Strong Mana Potion
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Health Potions         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Leave_Health = 50                                                    --~ Amount of Healths to Leave
+Health_ID    = 23375                                                 --~ Supreme Health Potion
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature = Creature.GetByID(Self.ID())                         --~ Fixed Local Input, Not to Edit or Change
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Various Inputs         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~--------------------: Stamina :---------------|-~__________________________________________________|
+Leave_Stamina = 14 * 60                                              --~ Amount of Stamina to Leave Hunting {<= 15 Hours}
+-- - - - - - - - - -- ~--------------------: Capacity :--------------|-~__________________________________________________|
+Total_Capacity   = 0000                                              --~ Nunmber of Supplies × Capacity Per.1x.Supply
+Leave_Capacity   = 100                                               --~ Set it only if you are not using {CH Modules_2}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Offline Training        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Names_List ={
+{Training_Axe   = '', '', '',},                                      --~ Chracters' Names of Offline Training { Axe   }
+{Training_Sword = 'Samoxx', 'Samox', 'Samoxx Knight',},                                --~ Chracters' Names of Offline Training { Sword }
+{Training_Club  = '', '', '',},                                      --~ Chracters' Names of Offline Training { Club  }
+{Training_Pally = '', '', '',},                                      --~ Chracters' Names of Offline Training { Pally }
+{Training_Magic = '', '', '',}}                                      --~ Chracters' Names of Offline Training { Magic }
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Anti Red-Skull         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Anti_Red_Skull = true                                                --~ Perform {Anti_Red_Skull} System
+Frags_Checker  = "!Kills"                                            --~ Say This Spell to Check, How Many of Your Frags ?
+-- - - - - - - - - -- ~--------------------: Procedure :-------------|-~__________________________________________________|
+Running_Away_Frags = 0                                               --~ Stop Hunting and Run Away, for 1 Minute
+Leave_Hunt_Frags   = 0                                               --~ Stop Hunting and Goto Label {Leave_Hunt}
+EXIT_Tibia_Frags   = 0                                               --~ Exit Tibia Game if you Reached this NO. of Frags
+EXIT_Directly      = true                                            --~ Exit Game Once you Have Got a Frag, {Recommended}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|    Haster, Runner & Speller    |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Haster  = true                                                       --~ Do {Haster_Spell} if < {Monster_Count} on Hunting
+Runner  = true                                                       --~ Do {Runner_Spell} on Leave Hunting
+Speller = true                                                       --~ Do {Speller_Spell} if >= Monster Count
+-- - - - - - - - - -- ~--------------------: Spells :----------------|-~__________________________________________________|
+Haster_Spell  = "Utani Tempo Hur"                                    --~ Charge
+Runner_Spell  = "Utani Tempo Hur"                                    --~ Charge
+Speller_Spell = "Utito Tempo"                                        --~ Blood Rage
+Speller_Spell_Time_Delay = 10000                                     --~ 10 Seconds {Speller_Spell_Time_Delay} to wait
+-- - - - - - - - - -- ~--------------------: Spells' Manas :---------|-~__________________________________________________|
+Haster_Mana  = 100                                                   --~ 100 Amount of {Haster_Mana} Needed to Cast
+Runner_Mana  = 100                                                   --~ 100 Amount of {Runner_Mana} Needed to Cast
+Speller_Mana = 290                                                   --~ Undefined Amount of {Speller_Mana} Needed to Cast
+-- - - - - - - - - -- ~--------------------: Ambient :---------------|-~__________________________________________________|
+Monster_Range = 7                                                    --~ Range of Targetable Monsters which are in Screen
+Monster_Count = 1                                                    --~ Amount of Monsters which are Existed
+-- - - - - - - - - -- ~--------------------: Cure :------------------|-~__________________________________________________|
+Cure_In_PZ  = true                                                   --~ Cast Self.Cure Spells {If}     in PZ
+Cure_Out_PZ = false                                                  --~ Cast Self.Cure Spells {If.Not} in PZ
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| CH Stamina     |-----------------------|
+    if Label == "CH Stamina"
+        then
+        print ("Checking your Stamina ..")
+        wait (1500)
+
+        if Self.Stamina() <= (Leave_Stamina)
+            then
+            print ("No more hunt, Due to your Low Stamina")
+            wait (1500)
+
+            for _, name in ipairs(Names_List)
+                do
+
+                if Self.Name() == name.Training_Axe
+                    then
+                    print ("On way to Axe offline Training and Exit")
+                    
+                    gotoLabel("Training Axe")
+
+                    elseif Self.Name() == name.Training_Sword
+                        then
+                        print ("On way to Sword offline Training and Exit")
+                        
+                        gotoLabel("Training Sword")
+
+                        elseif Self.Name() == name.Training_Club
+                            then
+                            print ("On way to Club offline Training and Exit")
+                            
+                            gotoLabel("Training Club")
+
+                            elseif Self.Name() == name.Training_Pally
+                                then
+                                print ("On way to Pally offline Training and Exit")
+                                
+                                gotoLabel("Training Pally")
+
+                                elseif Self.Name() == name.Training_Magic
+                                    then
+                                    print ("On way to Magic offline Training and Exit")
+                                    
+                                    gotoLabel("Training Magic")
+                                end
+                            end
+
+                        else
+                            print ("Good Stamina, Restart a New Hunting Round")
+                            wait(1500)
+                            
+                            gotoLabel ("Depot")
+                        end
+--_______________________________________________________________________--
+------------> F ~--------------| Checker_1      |-----------------------|
+        elseif Label == "Checker_1"
+            then
+            print ("Checker_1\nOf all your modules, Please wait..")
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_1")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_1")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_1")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+------------> F ~--------------| Checker_2      |-----------------------|
+        elseif Label == "Checker_2"
+            then
+            print ("Checker_2\nOf all your modules, Please wait..")
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_2")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_2")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_2")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+------------> F ~--------------| Checker_3      |-----------------------|
+        elseif Label == "Checker_3"
+            then
+            print ("Checker_3\nOf all your modules, Please wait..")
+
+            if     Self.ItemCount (Mana_ID)   < (Leave_Mana)
+                or Self.ItemCount (Health_ID) < (Leave_Health)
+                then
+                print ("Low Potions, Going back to buy Potions")
+
+                Targeting.Stop()
+                Looter.Stop()
+
+                Module.Stop ('Haster')
+                Module.Start ('Runner')
+                Module.Stop ('Speller')
+
+                gotoLabel ("Leaving_3")
+
+                        elseif Self.Stamina() < (Leave_Stamina)
+                            then
+                            print ("Low Stamina, Going back to Log out")
+
+                            Targeting.Stop()
+                            Looter.Stop()
+
+                            Module.Stop ('Haster')
+                            Module.Start ('Runner')
+                            Module.Stop ('Speller')
+
+                            gotoLabel ("Leaving_3")
+
+                            elseif Self.Cap() < (Leave_Capacity)
+                                then
+                                print ("Low Capacity, Going back to Leave")
+                                
+                                Targeting.Stop()
+                                Looter.Stop()
+
+                                Module.Stop ('Haster')
+                                Module.Start ('Runner')
+                                Module.Stop ('Speller')
+
+                                gotoLabel ("Leaving_3")
+                            else
+                                print ("Sufficient Modules, Continue Hunting ..")
+                            end
+--_______________________________________________________________________--
+------------~ P <--------------~ Leaving_X      |-----------------------|
+        elseif Label == "Leaving_1"
+            or Label == "Leaving_2"
+            or Label == "Leaving_3"
+            then
+            print ("Leaving_(X) Drain, Redirect path ..")
+------------> F ~--------------| Leaving_X_Func |-----------------------|
+        elseif Label == "Leaving_1_Func"
+            or Label == "Leaving_2_Func"
+            or Label == "Leaving_3_Func"
+            then
+            print ("Transfer to (Leave_Hunt) Label ..")
+
+            gotoLabel ("Leave_Hunt")
+--_______________________________________________________________________--
+------------> F ~--------------| Start_Hunt     |-----------------------|
+        elseif Label == "Start_Hunt"
+            or Label == "Start_Reverse"
+            then
+            print ("Start Hunting  or  The Reverse ..")
+
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+
+            Module.Start ('Haster')
+            Module.Stop  ('Runner')
+            Module.Start ('Speller')
+------------> F ~--------------| Leave_Hunt     |-----------------------|
+        elseif Label == "Leave_Hunt"
+            then
+            print ("Stop Hunting, On way back to the City")
+
+            Module.Stop ('Haster')
+            Module.Start ('Runner')
+            Module.Stop ('Speller')
+        end
+    end
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------| A.Red-Skull |------------------------------------------------------------|
+Module.New ('Anti Red-Skull', function(Module)
+    GenericTextMessageProxy.OnReceive("", function(proxy, message)
+        if Anti_Red_Skull
+            and (string.find(string.lower(message), "not justified"))
+            then
+                alert()
+                os.exit()
+            end
+        end)
+    end)
+-----------------------------------------------| Haster      |------------------------------------------------------------|
+Module.New ('Haster',         function(Module)
+    if Haster
+        and not Self.isInPz()
+        and not Self.isHasted()
+        and Self.CanCastSpell (Haster_Spell)
+        and (#Self.GetTargets(Monster_Range) < Monster_Count)
+        then
+        Self.Cast (Haster_Spell, Haster_Mana)
+        end
+end, false)
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Runner',         function(Module)
+    if Runner
+        and not Self.isInPz()
+        and not Self.isHasted() 
+        and Self.CanCastSpell (Runner_Spell)
+        then
+        Self.Cast (Runner_Spell, Runner_Mana)
+    end
+    end)
+-----------------------------------------------| Speller     |------------------------------------------------------------|
+Module.New ('Speller',        function(Module)
+    if Speller
+        and not Self.isInPz()
+        and Self.CanCastSpell (Speller_Spell)
+        and (#Self.GetTargets(Monster_Range) >= Monster_Count)
+        then
+        Self.Cast (Speller_Spell, Speller_Mana)
+
+        wait (Speller_Spell_Time_Delay)
+    end
+end, false)
+-----------------------------------------------| Cure        |------------------------------------------------------------|
+Module.New ('Cure',           function(Module)
+    if Cure_In_PZ
+        and Self.isInPz()
+        then
+
+        if Self.isPoisoned()
+            and Self.CanCastSpell ("Exana Pox")
+            then
+            Self.Cast ("Exana Pox", 30)
+        end
+
+        wait (1000)
+
+        if Self.isBleeding()
+            and Self.CanCastSpell ("Exana Kor")
+            then
+            Self.Cast ("Exana Kor", 30)
+        end
+
+        wait (1000)
+
+        if Self.isCursed()
+            and Self.CanCastSpell ("Exana Mort")
+            then
+            Self.Cast ("Exana Mort", 40)
+        end
+
+        wait (1000)
+
+        if Self.isBurning()
+            and Self.CanCastSpell ("Exana Flam")
+            then
+            Self.Cast ("Exana Flam", 30)
+        end
+        
+        wait (1000)
+
+        if Self.isElectrified()
+            and Self.CanCastSpell ("Exana ViS")
+            then
+            Self.Cast ("Exana Vis", 30)
+        end
+
+    elseif Cure_Out_PZ
+        and not Self.isInPz()
+        then
+        
+        if Self.isPoisoned()
+            and Self.CanCastSpell ("Exana Pox")
+            then
+            Self.Cast ("Exana Pox", 30)
+        end
+
+        wait (1000)
+
+        if Self.isBleeding()
+            and Self.CanCastSpell ("Exana Kor")
+            then
+            Self.Cast ("Exana Kor", 30)
+        end
+
+        wait (1000)
+
+        if Self.isCursed()
+            and Self.CanCastSpell ("Exana Mort")
+            then
+            Self.Cast ("Exana Mort", 40)
+        end
+
+        wait (1000)
+
+        if Self.isBurning()
+            and Self.CanCastSpell ("Exana Flam")
+            then
+            Self.Cast ("Exana Flam", 30)
+        end
+        
+        wait (1000)
+
+        if Self.isElectrified()
+            and Self.CanCastSpell ("Exana ViS")
+            then
+            Self.Cast ("Exana Vis", 30)
+        end
+    end
+    end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Banuta Deep - Ezodus\05- Traveling.lua
+SIZE: 9375
+<<<CONTENT>>>
+--============================================[ B ]=================================|==================================================|
+City_B_1, B_X_Axis_1, B_Y_Axis_1, B_Z_Axis_1 = "Banuta", 32679, 32777, 7            --~ { Banuta }
+--=====================================================================================================================================|
+
+--============================================[ E ]=================================|==================================================|
+City_E_1, E_X_Axis_1, E_Y_Axis_1, E_Z_Axis_1 = "East", 32629, 32770, 7              --~ { Edron, Eremo, East }
+--=====================================================================================================================================|
+
+--============================================[ P ]=================================|==================================================|
+City_P_1, P_X_Axis_1, P_Y_Axis_1, P_Z_Axis_1 = "Port Hope", 32954, 32022, 6         --~ { Port Hope, Peg Leg, Passage }
+City_P_2, P_X_Axis_2, P_Y_Axis_2, P_Z_Axis_2 = "Port Hope", 32310, 32209, 6         --~ { Port Hope, Peg Leg, Passage }
+--=====================================================================================================================================|
+
+--============================================[ T ]=================================|==================================================|
+City_T_1, T_X_Axis_1, T_Y_Axis_1, T_Z_Axis_1 = "Thais", 32528, 32784, 6             --~ { Thais, Tibia, Tyrsung, Transport }
+--=====================================================================================================================================|
+
+--============================================[ V ]=================================|==================================================|
+City_V_1, V_X_Axis_1, V_Y_Axis_1, V_Z_Axis_1 = "Venore", 32529, 32784, 6            --~ { Venore, Vengoth, Vega }
+--=====================================================================================================================================|
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to B |----------------------------|
+        if Label == "Travel to B"
+            then
+            print ("Traveling to "..City_B_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_B_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to B")
+
+            Walker.Start()
+------------> F ~--------------| Travel to E |----------------------------|
+        elseif Label == "Travel to E"
+            then
+            print ("Traveling to "..City_E_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_E_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to E")
+
+            Walker.Start()
+------------> F ~--------------| Travel to P |----------------------------|
+        elseif Label == "Travel to P"
+            then
+            print ("Traveling to "..City_P_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_P_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to P")
+
+            Walker.Start()
+------------> F ~--------------| Travel to T |----------------------------|
+        elseif Label == "Travel to T"
+            then
+            print ("Traveling to "..City_T_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_T_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to T")
+
+            Walker.Start()
+------------> F ~--------------| Travel to V |----------------------------|
+        elseif Label == "Travel to V"
+            then
+            print ("Traveling to "..City_V_1.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_V_1, "yes"}, 300)
+
+            gotoLabel("CH Travel to V")
+
+            Walker.Start()
+--_________________________________________________________________________--
+------------> F ~--------------| Travel to P_2 |--------------------------|
+        elseif Label == "Travel to P_2"
+            then
+            print ("Traveling to "..City_P_2.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_P_2, "yes"}, 300)
+
+            gotoLabel("CH T to P_2")
+
+            Walker.Start()
+
+--_________________________________________________________________________--
+------------> F ~--------------| CH Travel to B |-------------------------|
+        elseif Label == "CH Travel to B"
+            then
+            print ("Checking Travel to "..City_B_1.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == B_X_Axis_1 and Self.Position().y == B_Y_Axis_1 and Self.Position().z == B_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_B_1.." City ..")
+                wait (1500)
+                
+                gotoLabel ("Travel to B")
+
+            else
+                print ("Travelled to "..City_B_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to E |-------------------------|
+        elseif Label == "CH Travel to E"
+            then
+            print ("Checking Travel to "..City_E_1.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == E_X_Axis_1 and Self.Position().y == E_Y_Axis_1 and Self.Position().z == E_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_E_1.." City ..")
+                wait (1500)
+                
+                gotoLabel ("Travel to E")
+
+            else
+                print ("Travelled to "..City_E_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to P |-------------------------|
+        elseif Label == "CH Travel to P"
+            then
+            print ("Checking Travel to "..City_P_1.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == P_X_Axis_1 and Self.Position().y == P_Y_Axis_1 and Self.Position().z == P_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_P_1.." City ..")
+                wait (1500)
+                
+                gotoLabel ("Travel to P")
+
+            else
+                print ("Travelled to "..City_P_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to T |-------------------------|
+        elseif Label == "CH Travel to T"
+            then
+            print ("Checking Travel to "..City_T_1.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == T_X_Axis_1 and Self.Position().y == T_Y_Axis_1 and Self.Position().z == T_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_T_1.." City ..")
+                wait (1500)
+                
+                gotoLabel ("Travel to T")
+
+            else
+                print ("Travelled to "..City_T_1.." City Successfully")
+            end
+
+            Walker.Start()
+------------> F ~--------------| CH Travel to V |-------------------------|
+        elseif Label == "CH Travel to V"
+            then
+            print ("Checking Travel to "..City_V_1.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == V_X_Axis_1 and Self.Position().y == V_Y_Axis_1 and Self.Position().z == V_Z_Axis_1)
+                then
+                print ("Failed to Travel to "..City_V_1.." City ..")
+                wait (1500)
+                
+                gotoLabel ("Travel to V")
+
+            else
+                print ("Travelled to "..City_V_1.." City Successfully")
+            end
+
+            Walker.Start()
+
+--_________________________________________________________________________--
+------------> F ~--------------| CH T to P_2    |-------------------------|
+        elseif Label == "CH T to P_2"
+            then
+            print ("Checking Travel to "..City_P_2.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == P_X_Axis_2 and Self.Position().y == P_Y_Axis_2 and Self.Position().z == P_Z_Axis_2)
+                then
+                print ("Failed to Travel to "..City_P_2.." City ..")
+                wait (1500)
+                
+                gotoLabel ("Travel to P_2")
+
+            else
+                print ("Travelled to "..City_P_2.." City Successfully")
+            end
+
+            Walker.Start()
+        end
+    end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Banuta Deep - Ezodus\06- Loot Seller.lua
+SIZE: 4993
+<<<CONTENT>>>
+--[[
+
+Loot Seller:
+____________________]]
+--____________________________________________[ Index ]________________________________________________________________________________________]]
+
+local Items_List =
+{
+	Green_Djinn = {"Tower Shield", "Warrior Helmet", "Giant Sword"},
+    Blue_Djinn  = {"Royal Helmet", "Boots of Haste", "Crown Armor"},
+    Rashid      = {"Terra Legs", "Terra Mantle", "Spellbook of Mind Control", "Medusa Shield", "Terra Amulet", "Sacred Tree Amulet", "Swamplair Armor", "Mercenary Sword", "Steel Boots", "War Axe"},
+    Gail        = {"Small Emerald", "Small Sapphire"}
+}
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| Alesar    |-----------------------------|
+    if Label == "Alesar"
+    	then
+
+    	if Self.ItemCount(Items_List.Green_Djinn[i])
+    		then
+    		print ("Trading with NPC: Alesar\nPlease wait ..")
+
+    		Walker.Stop()
+
+    		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+    		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+    		for i = 1, #Items_List.Green_Djinn
+    			do
+    			wait(150, 200)
+
+    			Self.ShopSellAllItems(Items_List.Green_Djinn[i])
+    		end
+    	end
+
+    	Walker.Start()
+------------> F ~--------------| Yaman     |-----------------------------|
+        elseif Label == "Yaman"
+        	then
+
+        	if Self.ItemCount(Items_List.Green_Djinn[i])
+        		then
+        		print ("Trading with NPC: Yaman\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Green_Djinn
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Green_Djinn[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Haroun    |-----------------------------|
+        elseif Label == "Haroun"
+        	then
+
+        	if Self.ItemCount(Items_List.Blue_Djinn[i])
+        		then
+        		print ("Trading with NPC: Haroun\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Blue_Djinn
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Blue_Djinn[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Nah_Bob   |-----------------------------|
+        elseif Label == "Nah_Bob"
+        	then
+
+        	if Self.ItemCount(Items_List.Blue_Djinn[i])
+        		then
+        		print ("Trading with NPC: Nah'Bob\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Blue_Djinn
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Blue_Djinn[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Rashid    |-----------------------------|
+        elseif Label == "Rashid"
+        	then
+
+        	if Self.ItemCount(Items_List.Rashid[i])
+        		then
+        		print ("Trading with NPC: Rashid\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Rashid
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Rashid[i])
+        		end
+        	end
+
+        	Walker.Start()
+------------> F ~--------------| Gail      |-----------------------------|
+        elseif Label == "Gail"
+        	then
+
+        	if Self.ItemCount(Items_List.Gail[i])
+        		then
+        		print ("Trading with NPC: Gail\nPlease wait ..")
+
+        		Walker.Stop()
+
+        		Self.SayToNpc ({"Hi", "Trade"}, 65)
+
+        		wait (Self.Ping() + 40, Self.Ping() + 70)
+
+        		for i = 1, #Items_List.Gail
+        			do
+        			wait(150, 200)
+
+        			Self.ShopSellAllItems(Items_List.Gail[i])
+        		end
+        	end
+
+        	Walker.Start()
+        end
+    end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Banuta Deep - Ezodus\07- Doors.lua
+SIZE: 2938
+<<<CONTENT>>>
+--============================================[ Door 1 ]============================|==================================================|
+Door_1_X_Axis, Door_1_Y_Axis, Door_1_Z_Axis = 32360, 32218, 7                       --~ { Door_1 (X, Y, Z) Axis }
+--============================================[ Door 2 ]============================|==================================================|
+Door_2_X_Axis, Door_2_Y_Axis, Door_2_Z_Axis = 32359, 32229, 6                       --~ { Door_2 (X, Y, Z) Axis }
+--============================================[ Door 3 ]============================|==================================================|
+Door_3_X_Axis, Door_3_Y_Axis, Door_3_Z_Axis = 32808, 32631, 11                      --~ { Door_3 (X, Y, Z) Axis }
+--=====================================================================================================================================|
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Door 1  |--------------------------------|
+    if Label == "Door 1"
+        then
+
+        if not Map.IsTileWalkable(Door_1_X_Axis, Door_1_Y_Axis, Door_1_Z_Axis)
+            then
+            print ("Opening Door  [ 1 ] ..")
+
+            Self.UseItemFromGround(Door_1_X_Axis, Door_1_Y_Axis, Door_1_Z_Axis)
+        else
+            print ("The Door [ 1 ] is Already Opened Successfully")
+        end
+------------> F ~--------------| Door 2  |--------------------------------|
+        elseif Label == "Door 2"
+            then
+
+            if not Map.IsTileWalkable(Door_2_X_Axis, Door_2_Y_Axis, Door_2_Z_Axis)
+                then
+                print ("Opening Door  [ 2 ] ..")
+
+                Self.UseItemFromGround(Door_2_X_Axis, Door_2_Y_Axis, Door_2_Z_Axis)
+            else
+                print ("The Door [ 2 ] is Already Opened Successfully")
+            end
+------------> F ~--------------| Door 3  |--------------------------------|
+        elseif Label == "Door 3"
+            then
+
+            if not Map.IsTileWalkable(Door_3_X_Axis, Door_3_Y_Axis, Door_3_Z_Axis)
+                then
+                print ("Opening Door  [ 3 ] ..")
+
+                Self.UseItemFromGround(Door_3_X_Axis, Door_3_Y_Axis, Door_3_Z_Axis)
+            else
+                print ("The Door [ 3 ] is Already Opened Successfully")
+            end
+        end
+    end<<<FILE_END>>>

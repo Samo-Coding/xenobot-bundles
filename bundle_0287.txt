@@ -1,0 +1,3787 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\09- [ HUD ] Statistics.lua
+SIZE: 36061
+<<<CONTENT>>>
+-- Parameters to the HUD that should not be visible to the regular user,
+-- but that the developer might want to change in the future
+HiddenConfig =
+{
+    panelWidth = 200,
+    timeTick = 1,
+    yInset = 30,
+    xDescWidth = 145,
+    xTitleInset = 60,
+    xHeaderInset = 80,
+    xImageOffset = -25,
+    yImageOffset = -5,
+    yStandardHeight = 15,
+    imageSize = 10,
+    headerColor = {r=240, g=240, b=240},
+    keyColor    = {r=200, g=200, b=200},
+    valColor    = {r=150, g=150, b=150},
+    goldChangeLimit = 300,
+    stackableChangeLimit = 10,
+    nonStackableChangeLimit = 3,
+    WasteMod = 10000,
+}
+
+Config = (function()
+    local marketPrices = {}
+
+    local function getMarketPrice(item)
+        local id = Item.GetItemIDFromDualInput(item)
+        return marketPrices[id]
+    end
+
+
+    local function fileExists(name)
+        local f = io.open(name)
+        if not f then
+            return false
+        end
+        f:close()
+        return true
+    end
+
+
+    local configText = [[
+-- Accurate market prices are necessary for correct profits calculations.
+-- Some examples have been provided to demonstrate the format, but you should probably edit them to fit your world.
+MarketPrices = {
+    ["sword ring"] = 500,
+    ["great health potion"] = 150,
+    ["life ring"] = 900,
+    ["spider silk"] = 7000,
+}]]
+    local configName = "../Configs/[ HUD ] Statistics.ini"
+
+    local function loadConfig()
+        -- If the config file does not exist, create it
+        if not fileExists(configName) then
+            local f = io.open(configName, "w+")
+            if f then
+                f:write(configText)
+                f:close()
+                local noConfigMsg = "This is the first time you're using this HUD. A config file has been created for you, use it to change market prices of items that you won't sell to npcs."
+                print(noConfigMsg)
+            end
+        end
+
+        dofile(configName)
+
+        for name, price in pairs(MarketPrices) do
+            marketPrices[Item.GetID(name)] = price
+        end
+    end
+
+    return
+    {
+        getMarketPrice = getMarketPrice,
+        loadConfig = loadConfig,
+    }
+end)()
+
+Data = (function() 
+    local wornSoftID = 6530
+    local activeSoftID = 3549
+    local passiveSoftID = 6529
+        
+    local durations = 
+    {
+        [Item.GetID("Sword Ring")] = 30 * 60,
+        [Item.GetID("Club Ring")] = 30 * 60,
+        [Item.GetID("Axe Ring")] = 30 * 60,
+        [Item.GetID("Energy Ring")] = 10 * 60,
+        [Item.GetID("Stealth Ring")] = 10 * 60,
+        [Item.GetID("Life Ring")] = 20 * 60,
+        [Item.GetID("Ring of Healing")] = 7.5 * 60,
+        [Item.GetID("Prismatic Ring")] = 60 * 60,
+        [Item.GetID("Time Ring")] = 10 * 60,
+    }
+
+    -- Translation map for getting the passive id from an active id
+    local passiveIDs = {[activeSoftID] = passiveSoftID, [wornSoftID] = passiveSoftID}
+    for passive, _ in pairs(durations) do
+        passiveIDs[Item.GetRingActiveID(passive)] = passive
+    end
+
+    -- Add the soft boots duration after doing the ring translations
+    durations[passiveSoftID] = 4 * 60 * 60
+
+
+    -- If we loot one of these items something fishy is going on, so invalidate the whole count.
+    local invalidationIDs = 
+    {
+        Item.GetID("shovel"),
+        Item.GetID("light shovel"),
+        Item.GetID("rope"),
+        Item.GetID("elvenhair rope"),
+        Item.GetID("fishing rod"),
+        SoftID,
+        WornSoftID,
+        PassiveSoftID
+    }
+
+    -- These are items whose count may decrease, and should then be counted as waste
+    local supplies = 
+    {
+        -- Arrows
+        [Item.GetID("arrow")] = true,
+        [Item.GetID("burst arrow")] = true,
+        [Item.GetID("crystalline arrow")] = true,
+        [Item.GetID("earth arrow")] = true,
+        [Item.GetID("envenomed arrow")] = true,
+        [Item.GetID("flaming arrow")] = true,
+        [Item.GetID("flash arrow")] = true,
+        [Item.GetID("onyx arrow")] = true,
+        [Item.GetID("poison arrow")] = true,
+        [Item.GetID("shiver arrow")] = true,
+        [Item.GetID("simple arrow")] = true,
+        [Item.GetID("sniper arrow")] = true,
+        [Item.GetID("tarsal arrow")] = true,
+
+        -- Bolts
+        [Item.GetID("bolt")] = true,
+        [Item.GetID("drill bolt")] = true,
+        [Item.GetID("infernal bolt")] = true,
+        [Item.GetID("piercing bolt")] = true,
+        [Item.GetID("power bolt")] = true,
+        [Item.GetID("prismatic bolt")] = true,
+        [Item.GetID("vortex bolt")] = true,
+
+        -- Throwing weapons
+        [Item.GetID("enchanted spear")] = true,
+        [Item.GetID("glooth spear")] = true,
+        [Item.GetID("hunting spear")] = true,
+        [Item.GetID("mean paladin spear")] = true,
+        [Item.GetID("royal spear")] = true,
+        [Item.GetID("spear")] = true,
+        [Item.GetID("assassin star")] = true,
+        [Item.GetID("snowball")] = true,
+        [Item.GetID("small stone")] = true,
+        [Item.GetID("throwing knife")] = true,
+        [Item.GetID("throwing star")] = true,
+        [Item.GetID("viper star")] = true,
+
+        -- Amulets
+        [Item.GetID("gill necklace")] = true,
+        [Item.GetID("prismatic necklace")] = true,
+        [Item.GetID("protection amulet")] = true,
+
+        -- Misc
+        [Item.GetID("scarab coin")] = true,
+    }
+
+    local supplyPatterns = 
+    {
+        "rune",
+        "mana",
+        "health",
+        "spirit potion",
+    }
+
+    local function isSupply(item)
+        local name = Item.GetName(item):lower()
+        local matchesSupplyPattern = false
+        for _, pattern in ipairs(supplyPatterns) do
+            matchesSupplyPattern = matchesSupplyPattern or name:match(pattern)
+        end
+
+        local id = Item.GetItemIDFromDualInput(item)
+        return matchesSupplyPattern or supplies[id]
+    end
+
+
+    function getCost(id)
+        local shopCost = Item.GetCost(id)
+        return id == passiveSoftID and 10000 or (shopCost == 0 and Config.getMarketPrice(id) or shopCost)
+    end
+
+    function getValue(id)
+        return Config.getMarketPrice(id) or (isSupply(id) and getCost(id)) or Item.GetValue(id)
+    end
+
+
+    return 
+    {
+        wornSoftID = wornSoftID,
+        activeSoftID = activeSoftID,
+        passiveSoftID = passiveSoftID,
+
+        durations = durations,
+        passiveIDs = passiveIDs,
+        invalidationIDs = invalidationIDs,
+
+        isSupply = isSupply,
+        getCost = getCost,
+        getValue = getValue,
+    }
+end)()
+
+HUDData = (function()
+    -- Initial data
+    local startTime = os.time()
+    local startExp = Self.Experience()
+    local startStamina = Self.Stamina()
+
+    -- The data that will be visible to the rest of the HUD
+    local data = { countsAreValid = true, general = { lastTick = os.time() } }
+    -- The functions that update the data, in the order they will be called.
+    local updateFunctions = {}
+
+    -- Helper functions and their accumulative data
+    data.general.balance = 0
+    NpcMessageProxy.OnReceive("Gets Bank Balance", function(proxy, npcName, message)
+        local balance = string.match(message, "Your account balance is (.+) gold.")
+        if balance and tonumber(balance) then
+            data.general.balance = tonumber(balance)
+        end
+    end)
+
+    local function isEmptyFlask(id)
+        return table.find({283, 284, 285}, id)
+    end
+
+    local function ignoreItem(id)
+        return id == 0 or isEmptyFlask(id) or Item.isContainer(id)
+    end
+    
+    local corpseNames = {"the", "demonic", "dead", "slain", "dissolved", "remains", "elemental", "split"}
+    local function isCorpse(cont)
+        if Item.isCorpse(cont:ID()) then return true end
+        local name = cont:Name():lower()
+        for _, CPartName in ipairs(corpseNames) do
+            if name:find(CPartName) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function countItems()
+        newCounts = {}
+        
+        veryUnsafeFunctionEnterCriticalMode()
+        
+        -- Count equipped
+        local slots = {Self.Head, Self.Armor, Self.Legs, Self.Amulet, Self.Feet, Self.Ring, Self.Weapon, Self.Shield, Self.Ammo}
+        for i = 1, #slots do
+            local slot = slots[i]()
+            
+            if not ignoreItem(slot.id) then
+                newCounts[slot.id] = (newCounts[slot.id] or 0) +  math.max(slot.count, 1)
+            end
+        end
+        
+        -- Count in backpacks
+        for i = 0, 16 do
+            local cont = Container(i)
+            if cont:isOpen() and not isCorpse(cont) and cont:Name() ~= "Browse Field" then
+                for spot = 0, cont:ItemCount() - 1 do
+                    local item = cont:GetItemData(spot)
+                    if not ignoreItem(item.id) then
+                        newCounts[item.id] = (newCounts[item.id] or 0) + item.count
+                    end
+                end
+            end
+        end
+
+        veryUnsafeFunctionExitCriticalMode()
+        
+        -- Handle changing ring and feet ids
+        for activeID, passiveID in pairs(Data.passiveIDs) do
+            newCounts[passiveID] = (newCounts[passiveID] or 0) + (newCounts[activeID] or 0)
+            newCounts[activeID] = nil
+        end
+
+        -- Handle worn soft boots
+        newCounts[Data.passiveSoftID] = (newCounts[Data.passiveSoftID] or 0) + (newCounts[Data.wornSoftID] or 0)
+
+        return newCounts
+    end
+
+    local function changeIsWithinLimits(id, change)
+        if id == Item.GetID("gold coin") then
+            return change < HiddenConfig.goldChangeLimit
+        elseif Item.isStackable(id) then
+            return change < HiddenConfig.stackableChangeLimit
+        else
+            return change < HiddenConfig.nonStackableChangeLimit
+        end
+    end
+    
+    -- We only want to update the diff if it contains reasonable values
+    local totalNewItemLimit = (Self.Level() < 100 and 5 or (Self.Level() < 200 and 7 or 9))
+    local lastBpCount = 0
+    local function validateDiff(diff, new)
+        local totalNewCount = 0
+        -- If we discovered too many of any one item we invalidate the diff
+        for id, count in pairs(diff) do
+            if (count > 0 and not changeIsWithinLimits(id, count)) or 
+               (count < 0 and Data.isSupply(id) and not changeIsWithinLimits(id, -1*count)) or 
+               (count < 0 and not Data.isSupply(id) and new[id] and not changeIsWithinLimits(id, new[id])) then
+                return false
+            end
+            if count > 0 then
+                totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or count)
+            elseif count < 0 and not Data.isSupply(id) then
+                totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or new[id] or 0)
+            end
+        end
+        -- If we discovered too many new items in total we invalidate the diff
+        if totalNewCount > totalNewItemLimit then
+            return false
+        end
+        -- If we discovered a new tool we invalidate the diff
+        for _, id in ipairs(Data.invalidationIDs) do
+            local change = diff[id]
+            if change and change ~= 0 then
+                return false
+            end
+        end
+
+        local goldID = Item.GetID("gold coin")
+        local platID = Item.GetID("platinum coin")
+        -- If we're on an OT and lost gold or plats we invalidate the diff, because of gold changing
+        if not XenoBot.IsInRealTibia() and 
+           ((diff[goldID] and diff[goldID] < 0) or
+            (diff[platID] and diff[platID] < 0)) then
+            return false
+        end
+
+        -- If the number of open backpacks have changed we invalidate
+        local bpCount = 0
+        for i = 0, 16 do
+            local cont = Container(i)
+            if cont:isOpen() and not isCorpse(cont) and cont:Name() ~= "Browse Field" then
+                bpCount = bpCount + 1
+            end
+        end
+        if bpCount ~= lastBpCount then
+            lastBpCount = bpCount
+            return false
+        end
+
+        -- Otherwise we're valid
+        return true
+    end
+
+    local function idOnScreen(ids)
+        local myPos = Self.Position()
+        for dx = -7, 7 do
+            for dy = -5, 5 do
+                local pos = {x = myPos.x + dx, y = myPos.y + dy, z = myPos.z}
+                if table.find(ids, Map.GetTopUseItem(pos.x, pos.y, pos.z).id) then
+                    return true
+                end
+            end
+        end
+        return false
+    end 
+    
+    local function trainerOnScreen()
+        return idOnScreen({16201, 16198, 16202, 16199, 16200})
+    end
+    
+    local function depotOnScreen()
+        return idOnScreen({3497, 3498, 3499, 3500})
+    end
+    
+    local function hasCloseNPC()
+        for _, c in Creature.iNpcs() do
+            if c:isOnScreen() then
+                return true
+            end
+        end
+        return false
+    end
+    
+    local lastTalkedToNPC = 0
+    NpcMessageProxy:OnReceive("Spoke With NPC Detector", function(_)
+        lastTalkedToNPC = os.time()
+    end)
+    
+    -- We don't want to update the diff while doing certain things
+    -- that are normally done when refilling
+    local function isRefilling()
+        return (XenoBot.IsInRealTibia() and hasCloseNPC()) or 
+               os.difftime(os.time(), lastTalkedToNPC) < 10 or 
+               depotOnScreen() or 
+               trainerOnScreen()
+    end 
+
+    data.itemCounts = countItems()
+    local function updateDiffs()
+        local newCounts = countItems()
+
+        -- Calculate the diff
+        local diff = {}    
+        for id, count in pairs(newCounts) do
+            diff[id] = count
+        end
+        
+        for id, count in pairs(data.itemCounts) do
+            diff[id] = (diff[id] or 0) - count
+        end
+        
+        for id, count in pairs(diff) do
+            if diff[id] == 0 then 
+                diff[id] = nil 
+            end
+        end
+
+        -- Store the new counts
+        data.itemCounts = newCounts
+
+        -- Validate the diff
+        data.countsAreValid = validateDiff(diff, data.itemCounts) and (not isRefilling())
+
+        -- Filter the diff into loot and waste
+        local newLoot = {}
+        local newWaste = {}
+        for id, count in pairs(diff) do
+            if count > 0 then 
+                newLoot[id] = count
+            -- Do not accept count based waste of active items
+            elseif Data.isSupply(id) then
+                newWaste[id] = 0-count
+            end
+        end
+
+        -- Check for active items
+        local slots = {Self.Head, Self.Armor, Self.Legs, Self.Feet, Self.Amulet, Self.Weapon, Self.Ring, Self.Shield, Self.Ammo}
+        for i = 1, #slots do
+            local slot = slots[i]()
+            local passiveID = Data.passiveIDs[slot.id]
+            if (passiveID and Data.durations[passiveID]) then
+                -- The count for an active item is the time it was active for
+                newWaste[passiveID] = os.time() - data.general.lastTick
+            end
+        end
+        data.general.lastTick = os.time()
+
+        -- Store the filtered diffs
+        data.newLoot = newLoot
+        data.newWaste = newWaste
+    end
+    table.insert(updateFunctions, updateDiffs)
+
+    data.general.totalLoot = 0
+    data.general.totalWaste = 0
+    data.general.totalProfit = 0
+    local function updateProfits()
+        if data.countsAreValid then
+            for id, num in pairs(data.newLoot) do
+                data.general.totalLoot = data.general.totalLoot + Data.getValue(id) * num
+            end
+            for id, num in pairs(data.newWaste) do
+                if Data.durations[id] then
+                    data.general.totalWaste = data.general.totalWaste + Data.getCost(id) * num / Data.durations[id]
+                else
+                    data.general.totalWaste = data.general.totalWaste + Data.getCost(id) * num
+                end
+            end
+            data.general.totalProfit = data.general.totalLoot - data.general.totalWaste
+        end
+    end
+    table.insert(updateFunctions, updateProfits)
+
+    local function updateLevel()
+        data.general.level = Self.Level()
+    end
+    table.insert(updateFunctions, updateLevel)
+
+    local function updateExp()
+        data.general.gainedExp = Self.Experience() - startExp
+    end
+    table.insert(updateFunctions, updateExp)
+
+    local previously = os.time()
+    data.general.usedSeconds = 1
+    data.general.usedHours = 0
+    local function updateTime()
+        local now = os.time()
+        local diff = now - previously
+        -- If the time since the last tick was too long we've very likely been offline
+        if diff < 30 then
+            data.general.usedSeconds = data.general.usedSeconds + diff
+            data.general.usedHours = data.general.usedSeconds / 3600
+        end
+        previously = now
+    end
+    table.insert(updateFunctions, updateTime)
+
+    local previousStamina = Self.Stamina()
+    data.general.usedStaminaMinutes = 0
+    data.general.usedStaminaHours = 0
+    local function updateStamina()
+        local current = Self.Stamina()
+        data.general.stamina = current
+        local diff = previousStamina - current
+        -- Stamina cannot increase while we are online, and
+        -- we dont want being offlane to corrupt the stats
+        if diff >= 0 then
+            data.general.usedStaminaMinutes = data.general.usedStaminaMinutes + diff
+            data.general.usedStaminaHours = data.general.usedStaminaMinutes / 60
+        end
+        previousStamina = current
+    end
+    table.insert(updateFunctions, updateStamina)
+
+    local function updateRates()
+        data.general.expS = data.general.gainedExp / data.general.usedSeconds
+        data.general.expH = data.general.gainedExp / data.general.usedHours
+        data.general.expSH = data.general.usedStaminaHours < 0.017 and data.general.expH or data.general.gainedExp / data.general.usedStaminaHours
+        data.general.profitsH = data.general.totalProfit / data.general.usedHours
+        data.general.profitsSH = data.general.usedStaminaHours < 0.017 and data.general.profitsH or data.general.totalProfit / data.general.usedStaminaHours
+    end
+    table.insert(updateFunctions, updateRates)
+
+    local function expForLevel(x)
+        return 50/3*(x*x*x - 6*x*x + 17*x - 12)
+    end
+
+    local function updateTimeToLevel()
+        local nextLevelExp = expForLevel(Self.Level() + 1)
+        local missingExp = nextLevelExp - Self.Experience()
+        data.general.timeToLevel = data.general.expS == 0 and -1 or math.floor(missingExp / data.general.expS)
+    end
+    table.insert(updateFunctions, updateTimeToLevel)
+
+    data.general.ping = 0
+    local function updatePing()
+        data.general.ping = Self.Ping()
+    end
+    table.insert(updateFunctions, updatePing)    
+
+    local function getStats()
+        for _, f in ipairs(updateFunctions) do
+            f()
+        end
+        return data
+    end
+
+    return 
+    {
+        getStats = getStats,
+    }
+end)()
+
+Events = (function()
+
+    local topics = {}
+
+    local function subscribe(topic, callback)
+        local subs = topics[topic] or {}
+        table.insert(subs, callback)
+        topics[topic] = subs
+    end
+
+    local function publish(topic, data)
+        local subs = topics[topic] or {}
+        for _, callback in ipairs(subs) do
+            callback(data)
+        end
+    end
+
+    local function keyset(tab)
+        local set = {}
+        for key, _ in pairs(tab) do
+            table.insert(set, key)
+        end
+        return set
+    end
+
+    Module("Update HUD", function(module)
+        local stats = HUDData.getStats()
+
+        -- Notify general subscribers
+        publish("general", stats.general)
+
+        -- Only notify count based subscribers when the counts are valid
+        if stats.countsAreValid then
+            -- Notify about new possible new ids
+            local newLootIDs = keyset(stats.newLoot)
+            publish("newLootIDs", newLootIDs)
+            local newWasteIDs = keyset(stats.newWaste)
+            publish("newWasteIDs", newWasteIDs)
+
+            -- Notify about new counts
+            for id, count in pairs(stats.newLoot) do
+                publish(id, count)
+            end
+
+            for id, count in pairs(stats.newWaste) do
+                publish(id + HiddenConfig.WasteMod, count)
+            end
+        end
+
+        module:Delay(1000)
+    end)
+
+    -- Let main scripts stop the HUD when they logout.
+    Signal.OnReceive("Stop HUD", function(_, Msg)
+        if Msg == "Stop" then
+            Module.Stop("Update HUD")
+        end
+    end)
+
+    return 
+    {
+        publish = publish,
+        subscribe = subscribe,
+    }
+end)()
+
+
+-- HUDContainer is an abstract super class
+HUDContainer = {}
+HUDContainer_mt = {__index = HUDContainer}
+
+function HUDContainer:move(newx, newy)
+    self.y = newy
+    self.x = newx
+    for inset, hud in pairs(self.huds) do
+        hud:SetPosition(self.x + inset, self.y)
+    end
+end
+
+function HUDContainer:moveRelative(diffx, diffy)
+    self:move(self.x + diffx, self.y + diffy)
+end
+
+HeaderHUDContainer = {}
+HeaderHUDContainer_mt = {__index = HeaderHUDContainer}
+
+function HeaderHUDContainer.new(title, parent, inset, signalkey)
+    local c = {}
+    setmetatable(c, HeaderHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = HiddenConfig.yStandardHeight
+
+    c.huds = {}
+
+    local inset = inset or HiddenConfig.xHeaderInset
+
+    c.headerHUD = HUD.New(c.x + inset, c.y, title, HiddenConfig.headerColor.r, HiddenConfig.headerColor.g, HiddenConfig.headerColor.b)
+    c.huds[inset] = c.headerHUD
+
+    parent:addChild(c)
+    if signalkey then
+        Signal.OnReceive(signalkey, function(_, name)
+            c.headerHUD:SetText(name)
+        end)
+    end
+
+    return c
+end
+
+setmetatable(HeaderHUDContainer, { __index = HUDContainer, __call = function(_, ...) return HeaderHUDContainer.new(...) end })
+
+ScriptNameHUDContainer = {}
+ScriptNameHUDContainer_mt = {__index = ScriptNameHUDContainer}
+
+function ScriptNameHUDContainer.new(title, parent, inset, signalkey, transformer)
+    local c = {}
+    setmetatable(c, ScriptNameHUDContainer_mt)
+
+    c.id = -1 -- To be set by the parent
+    c.x = 0
+    c.y = 0 
+    c.height = 0
+    c.parent = parent
+
+    c.huds = {}
+
+    local inset = inset or HiddenConfig.xHeaderInset
+
+    c.headerHUD = HUD.New(c.x + inset, c.y, title, HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.huds[inset] = c.headerHUD
+
+    parent:addChild(c)
+    Signal.OnReceive(signalkey, function(self, name)
+        local name = transformer and transformer(name) or name
+        c.headerHUD:SetText(name)
+        local size = 3 * (name:len() - 3) + 13
+        local inset = 95-size
+        c.headerHUD:SetPosition(c.x + inset, c.y)
+        c:grow(HiddenConfig.yStandardHeight)
+        self:Close()
+    end)
+
+    return c
+end
+
+function ScriptNameHUDContainer:grow(diffy)
+    self.height = self.height + diffy
+    if self.parent then
+        for id = self.id + 1, self.parent.nextChildID - 1 do
+            self.parent.children[id]:moveRelative(0, diffy)
+        end
+        self.parent:grow(diffy)
+    end
+end
+
+
+setmetatable(ScriptNameHUDContainer, { __index = HUDContainer, __call = function(_, ...) return ScriptNameHUDContainer.new(...) end })
+
+EmptyHUDContainer = {}
+EmptyHUDContainer_mt = {__index = EmptyHUDContainer}
+
+function EmptyHUDContainer.new(parent, height)
+    local c = {}
+    setmetatable(c, EmptyHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = height or HiddenConfig.yStandardHeight
+
+    c.huds = {}
+
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(EmptyHUDContainer, { __index = HUDContainer, __call = function(_, ...) return EmptyHUDContainer.new(...) end })
+
+KeyValHUDContainer = {}
+KeyValHUDContainer_mt = {__index = KeyValHUDContainer}
+
+function KeyValHUDContainer.new(desc, parent)
+    local c = {}
+    setmetatable(c, KeyValHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = HiddenConfig.yStandardHeight
+    c.accum = 0
+
+    c.huds = {}
+
+    c.keyHUD = HUD.New(c.x , c.y, desc, HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.huds[0] = c.keyHUD
+    c.valHUD = HUD.New(c.x + HiddenConfig.xDescWidth, c.y, "", HiddenConfig.valColor.r, HiddenConfig.valColor.g, HiddenConfig.valColor.b)
+    c.huds[HiddenConfig.xDescWidth] = c.valHUD
+
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(KeyValHUDContainer, {__index = HUDContainer, __call = function(_, ...) return KeyValHUDContainer.new(...) end})
+
+function KeyValHUDContainer:setValText(newText)
+    self.valHUD:SetText(newText)
+end
+
+function KeyValHUDContainer:incAccum(val)
+    self.accum = self.accum + val
+end
+
+function KeyValHUDContainer:getAccum(newText)
+    return self.accum
+end
+
+ContainerContainer = {}
+ContainerContainer_mt = {__index = ContainerContainer}
+
+function ContainerContainer.new(x, y, parent)
+    local c = {}
+    setmetatable(c, ContainerContainer_mt)
+
+    c.id = -1 -- To be set by the parent
+    c.x = x
+    c.y = y
+    c.height = 0
+    c.parent = parent
+    -- Only used by those containers that contain item huds
+    c.containedItemIDs = {}
+
+    c.children = {}
+    c.nextChildID = 1
+
+    if parent then
+        parent:addChild(c)
+    end
+
+    return c
+end
+setmetatable(ContainerContainer, {__call = function(_, ...) return ContainerContainer.new(...) end})
+
+function ContainerContainer:addChild(child)
+    child.id = self.nextChildID
+    self.nextChildID = self.nextChildID + 1
+    table.insert(self.children, child)
+    child:move(self.x, self.y + self.height)
+    self:grow(child.height)
+end
+
+function ContainerContainer:grow(diffy)
+    self.height = self.height + diffy
+    if self.parent then
+        for id = self.id + 1, self.parent.nextChildID - 1 do
+            self.parent.children[id]:moveRelative(0, diffy)
+        end
+        self.parent:grow(diffy)
+    end
+end
+
+function ContainerContainer:moveRelative(x, y)
+    for _, child in ipairs(self.children) do
+        child:moveRelative(x, y)
+    end
+    self.x = self.x + x
+    self.y = self.y + y
+end
+
+function ContainerContainer:move(x, y)
+    local diffx = x - self.x
+    local diffy = y - self.y
+    self:moveRelative(diffx, diffy)
+end
+
+ItemHUDContainer = {}
+ItemHUDContainer_mt = {__index = ItemHUDContainer}
+
+function ItemHUDContainer.new(id, parent, formatFunc)
+    local c = {}
+    setmetatable(c, ItemHUDContainer_mt)
+
+    c.formatFunc = formatFunc
+    c.x = 0
+    c.y = 0
+    c.itemID = id
+    c.height = HiddenConfig.yStandardHeight
+    c.accum = 0
+
+    c.imageHUD = HUD.New(c.x - HiddenConfig.xImageOffset, c.y + HiddenConfig.yImageOffset, id, 0, 0, 0)
+    c.imageHUD:SetItemSize(HiddenConfig.imageSize)
+    c.keyHUD = HUD.New(c.x , c.y, Item.GetName(id), HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.valHUD = HUD.New(c.x + HiddenConfig.xDescWidth, c.y, "", HiddenConfig.valColor.r, HiddenConfig.valColor.g, HiddenConfig.valColor.b)
+    c:addCount(0)
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(ItemHUDContainer, {__index = HUDContainer, __call = function(_, ...) return ItemHUDContainer.new(...) end})
+
+function ItemHUDContainer:addCount(num)
+    self.accum = self.accum + num
+    self.valHUD:SetText(self.formatFunc(self.itemID, self.accum))
+end
+
+function ItemHUDContainer:move(newx, newy)
+    self.y = newy
+    self.x = newx
+    self.imageHUD:SetPosition(self.x + HiddenConfig.xImageOffset, self.y + HiddenConfig.yImageOffset)
+    self.keyHUD:SetPosition(self.x, self.y)
+    self.valHUD:SetPosition(self.x + HiddenConfig.xDescWidth, self.y)
+end
+
+function ItemHUDContainer:moveRelative(diffx, diffy)
+    self:move(self.x + diffx, self.y + diffy)
+end
+
+local function lootFormatFunc(id, count)
+    return string.format("%d (%d gp)", count, count * Data.getValue(id))
+end
+
+local function wasteFormatFunc(id, count)
+    return string.format("%d (%d gp)", count, count * Data.getCost(id))
+end
+
+local function activeWasteFormatFunc(id, count)
+    local hour = math.floor(count / 3600)
+    local min = math.floor((count / 60) % 60)
+    local sec = math.floor(count % 60)
+    return string.format("%02.f:%02.f:%02.f (%d gp)", hour, min, sec, count * Data.getCost(id) / Data.durations[id])
+end
+
+function LootItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, lootFormatFunc)
+    Events.subscribe(id, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+function WasteItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, wasteFormatFunc)
+    Events.subscribe(id + HiddenConfig.WasteMod, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+function ActiveWasteItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, activeWasteFormatFunc)
+    Events.subscribe(id + HiddenConfig.WasteMod, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+Config.loadConfig()
+
+local function formatGain(total)
+    if total > 1e+6 then
+        return string.format("%.01fkk", total/1e+6)
+    elseif total > 1e+3 then
+        return string.format("%.01fk", total/1e+3)
+    else
+        return tostring(math.floor(total))
+    end
+end
+
+local function leftX(screen)
+    return math.max(math.floor((screen.gamewindowx - HiddenConfig.panelWidth) / 2), 10)
+end
+
+local function rightX(screen)
+    local xRightBase = screen.gamewindowx + screen.gamewindoww
+    return math.floor((screen.eqwindowx - HiddenConfig.panelWidth - xRightBase) / 2) + xRightBase
+end
+
+local screen = HUD.GetMainWindowDimensions()
+local leftx = leftX(screen)
+local rightx = rightX(screen)
+
+-- Create the left column of the HUD
+local leftColumn = ContainerContainer(leftx, HiddenConfig.yInset)
+local title = HeaderHUDContainer("HUD Statistics", leftColumn, HiddenConfig.xTitleInset)
+local script = ScriptNameHUDContainer("", leftColumn, 0, "script name")
+local script = ScriptNameHUDContainer("", leftColumn, 0, "script author", function(author)
+    return "by " .. author
+end)
+
+-- General statistics
+local ping = KeyValHUDContainer("Ping:", leftColumn)
+Events.subscribe("general", function(general)
+    ping:setValText(general.ping .. " ms")
+end)
+
+local level = KeyValHUDContainer("Level:", leftColumn)
+Events.subscribe("general", function(general)
+    level:setValText(tostring(general.level))
+end)
+
+local stamina = KeyValHUDContainer("Stamina:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalStamina = general.stamina
+    local staminaH = math.floor(totalStamina/60)
+    local staminaM = totalStamina % 60
+    stamina:setValText(string.format("%02.f:%02.f", staminaH, staminaM))
+end)
+
+local session = KeyValHUDContainer("Session Length:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalSeconds = general.usedSeconds
+    local seconds = math.floor(totalSeconds % 60)
+    local minutes = math.floor(totalSeconds/60 % 60)
+    local hours = math.floor(totalSeconds/3600)
+    local formatted = string.format("%02.f:%02.f:%02.f", hours, minutes, seconds)
+    session:setValText(formatted)
+end)
+
+local bankBalance = KeyValHUDContainer("Balance:", leftColumn)
+Events.subscribe("general", function(general)
+    bankBalance:setValText(string.format("%s gp", formatGain(general.balance)))
+end)
+
+local timeToLevel = KeyValHUDContainer("Time to level:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalSeconds = general.timeToLevel
+    local minutes = math.floor(totalSeconds/60 % 60)
+    local hours = math.floor(totalSeconds/3600)
+    local formatted = string.format("%02.f:%02.f", hours, minutes)
+    timeToLevel:setValText(totalSeconds == -1 and "--" or formatted)
+end)
+
+-- Exp gain
+EmptyHUDContainer(leftColumn)
+local expPerH = KeyValHUDContainer("Exp:", leftColumn)
+Events.subscribe("general", function(general)
+    local expHK = general.expH / 1000
+    expPerH:setValText(string.format("%.01f k/h", expHK))
+end)
+local expPerSH = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    local expSHK = general.expSH / 1000
+    expPerSH:setValText(string.format("%.01f k/sh", expSHK))
+end)
+
+-- Profit gain
+EmptyHUDContainer(leftColumn)
+local profitsPerH = KeyValHUDContainer("Profits:", leftColumn)
+Events.subscribe("general", function(general)
+    local profitsHK = general.profitsH / 1000
+    profitsPerH:setValText(string.format("%.01f k/h", profitsHK))
+end)
+local profitsPerSH = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    local profitsSHK = general.profitsSH / 1000
+    profitsPerSH:setValText(string.format("%.01f k/sh", profitsSHK))
+end)
+
+-- Totals
+EmptyHUDContainer(leftColumn)
+local expTotal = KeyValHUDContainer("Totals:", leftColumn)
+Events.subscribe("general", function(general) 
+    expTotal:setValText(string.format("%s exp", formatGain(general.gainedExp)))
+end)
+local profitsTotal = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    profitsTotal:setValText(string.format("%s gp", formatGain(general.totalProfit)))
+end)
+
+-- Right Column
+local rightColumn = ContainerContainer(rightx, HiddenConfig.yInset)
+local loot = ContainerContainer(0, 0, rightColumn)
+local waste = ContainerContainer(0, 0, rightColumn)
+
+-- Waste
+EmptyHUDContainer(waste)
+local wasteHeader = HeaderHUDContainer("WASTE", waste)
+EmptyHUDContainer(waste, 10)
+
+local wasteParts = ContainerContainer(0, 0, waste)
+Events.subscribe("newWasteIDs", function(newids)
+    for _, id in ipairs(newids) do
+        if not wasteParts.containedItemIDs[id] then
+            if Data.durations[id] then
+                ActiveWasteItemHUDContainer(id, wasteParts)
+            else
+                WasteItemHUDContainer(id, wasteParts)
+            end
+            wasteParts.containedItemIDs[id] = true
+        end
+    end
+end)
+
+local wasteSum = ContainerContainer(0, 0, waste)
+EmptyHUDContainer(wasteSum)
+local totalWaste = KeyValHUDContainer("Wasted:", wasteSum)
+Events.subscribe("general", function(general)
+    totalWaste:setValText(string.format("%d gp", general.totalWaste))
+end)
+
+-- Loot
+local lootHeader = HeaderHUDContainer("LOOT", loot)
+EmptyHUDContainer(waste, 10)
+
+local lootParts = ContainerContainer(0, 0, loot)
+Events.subscribe("newLootIDs", function(newids)
+    for _, id in ipairs(newids) do
+        if not lootParts.containedItemIDs[id] then
+            LootItemHUDContainer(id, lootParts)
+            lootParts.containedItemIDs[id] = true
+        end
+    end
+end)
+
+local lootSum = ContainerContainer(0, 0, loot)
+EmptyHUDContainer(lootSum)
+local totalLoot = KeyValHUDContainer("Looted:", lootSum)
+Events.subscribe("general", function(general)
+    totalLoot:setValText(string.format("%d gp", general.totalLoot))
+end)
+
+
+Module("Resizer", function(module)
+    local newScreen = HUD.GetMainWindowDimensions()
+
+    local newLeftx = leftX(newScreen)
+    if newLeftx ~= leftx then
+        leftx = newLeftx
+        leftColumn:move(leftx, HiddenConfig.yInset)
+    end
+
+    local newRightx = rightX(newScreen)
+    if newRightx ~= rightx then
+        rightx = newRightx
+        rightColumn:move(rightx, HiddenConfig.yInset)
+    end
+
+    module:Delay(1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\10- Gold Changer.lua
+SIZE: 1067
+<<<CONTENT>>>
+--It's change gold to platinum and platinum to crystal when count is 100 --
+function useCoins(id)  
+    local cont = Container.GetFirst()  
+    while (cont:isOpen()) do  
+        for spot = 0, cont:ItemCount() do  
+            local item = cont:GetItemData(spot)  
+            if (item.id == id) then  
+                if (item.count == 100) then
+                    cont:UseItem(spot, True)
+                    return true
+                end
+            end  
+        end  
+
+        cont = cont:GetNext()  
+    end  
+     
+    return false  
+end  
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 380, "ON: Gold Changer", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Gold Changer")
+end)
+-----------------------------------------------------| Modules              |---------------------------------------------|
+while (true) do
+    useCoins(3031)--gold
+    useCoins(3035)--platinum
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\11- HUD Lines Guide.lua
+SIZE: 765
+<<<CONTENT>>>
+local HUDText = HUD.CreateTextDisplay(1, 270, "-----------------------------", 128,128,128)
+local HUDText = HUD.CreateTextDisplay(1, 290, "-----------------------------", 128,128,128)
+local HUDText_3 = HUD.CreateTextDisplay(1, 310, "-----------------------------", 128,128,128)
+local HUDText_4 = HUD.CreateTextDisplay(1, 330, "-----------------------------", 128,128,128)
+local HUDText_5 = HUD.CreateTextDisplay(1, 350, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 370, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 390, "-----------------------------", 128,128,128)
+
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\12- Grounding.lua
+SIZE: 3816
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Configuration         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Tool_ID = 9596                   --~| Squeezing Gear of Girlpower --~| The Tool_ID, That you want to use on a spot.
+-- - - - - - - - - -- ~--------------------: Settings :--------------|-~__________________________________________________|
+Main_Backpack = "Crystal Backpack"                                   --~ The Main_Backpack name that you are wearing it.
+P_X_Axis, P_Y_Axis, P_Z_Axis = 33345, 31116, 7                       --~ The Position_(X,Y,Z) of the hole ground spot.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| Grounding         |----------------------|
+if Label == "Grounding"
+    then
+        print ("Grounding Position\nUsing tool for opening, Please wait..")
+
+        Walker.Stop()
+
+        if (Self.ItemCount(Tool_ID) == 1)
+            then
+                local BP_1 = Container(Main_Backpack)
+                BP_1:UseItemWithGround(0, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(1, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(2, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(3, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(4, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(5, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(6, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(7, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(8, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(9, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(10, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(11, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(12, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(13, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(14, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(15, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(16, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(17, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(18, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(19, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(20, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(21, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(22, P_X_Axis, P_Y_Axis, P_Z_Axis)
+
+            end
+
+            Walker.Start()
+        end
+    end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\13- Luring.lua
+SIZE: 3145
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Targeting & Luring       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Auto_Luring   = true                                                 --~ Automatic Luring Monsters While Hunting
+Monster_Range = 9                                                    --~ Range of Targetable Monsters which are in Screen
+-- - - - - - - - - -- ~------------------: Targeting :---------------|-~__________________________________________________|
+Start_Targeting_Count = 3                                            --~ Amount of Monsters to Start Targeting
+Stop_Targeting_Count  = 1                                            --~ Amount of Monsters to Stop Targeting
+
+-----------------------------------------------| Luring      |------------------------------------------------------------|
+Module.New ('Luring', function(Module)
+	if Auto_Luring
+		and (#Self.GetTargets(Monster_Range) >= Start_Targeting_Count)
+		then
+		Targeting.Start()
+
+	elseif Auto_Luring
+		and (#Self.GetTargets(Monster_Range) < Stop_Targeting_Count)
+		then
+		Targeting.Stop()
+	end
+	end)
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Leaving_X |------------------------------|
+    if Label == "Leaving_1"
+    	or Label == "Leaving_2"
+    	or Label == "Leaving_3"
+        or Label == "Leaving_4"
+        or Label == "Leaving_5"
+    	then
+    	Module.Stop ('Luring')
+    	Targeting.Start()
+------------> F ~--------------| Leaving_X_Func |-------------------------|
+        elseif Label == "Leaving_1_Func"
+        	or Label == "Leaving_2_Func"
+        	or Label == "Leaving_3_Func"
+            or Label == "Leaving_4_Func"
+            or Label == "Leaving_5_Func"
+        	then
+        	Module.Stop ('Luring')
+        	Targeting.Start()
+------------> F ~--------------| Leave_Hunt |-----------------------------|
+        elseif Label == "Leave_Hunt"
+        	then
+        	Module.Stop ('Luring')
+        	Targeting.Start()
+------------> F ~--------------| Start_Hunt |-----------------------------|
+        elseif Label == "Start_Hunt"
+        	then
+        	Module.Start ('Luring')
+        end
+    end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\Autoloot.txt
+SIZE: 2126
+<<<CONTENT>>>
+!autoloot add,Gold Coin
+!autoloot add,Platinum Coin
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Zaoan Armor
+!autoloot add,Zaoan Helmet
+!autoloot add,Zaoan Legs
+!autoloot add,Tower Shield
+!autoloot add,Zaoan Shoes
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Lizard Leather
+!autoloot add,Lizard Scale
+!autoloot add,Spiked Iron Ball
+!autoloot add,Scale of Corruption
+!autoloot add,Cursed Shoulder Spikes
+!autoloot add,Corrupted Flag
+!autoloot add,Small Diamond
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Undead Heart
+!autoloot add,Guardian Boots
+!autoloot add,Spellweaver's Robe
+!autoloot add,Terra Legs
+!autoloot add,Small Emerald
+!autoloot add,Terra Boots
+!autoloot add,Zaoan Sword
+!autoloot add,Jade Hat
+!autoloot add,Drakinata
+!autoloot add,Ghastly Dragon Head
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Great Mana Potion
+!autoloot add,Great Spirit Potion
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+!autoloot add,Demonic Essence
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\Doors.txt
+SIZE: 105
+<<<CONTENT>>>
+Door 1: 32817, 31275, 6
+Door 2: 33060, 31529, 14
+Door 3: 33061, 31529, 10
+Door 4: 33032, 31530, 10
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\Loot.txt
+SIZE: 1324
+<<<CONTENT>>>
+Gold Coin
+Platinum Coin
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Zaoan Armor
+Zaoan Helmet
+Zaoan Legs
+Tower Shield
+Zaoan Shoes
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Lizard Leather
+Lizard Scale
+Spiked Iron Ball
+Scale of Corruption
+Cursed Shoulder Spikes
+Corrupted Flag
+Small Diamond
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Ghastly Dragon:
+-----------------------------
+Undead Heart - Johny
+Guardian Boots - Esrik
+Spellweaver's Robe - Depot
+Terra Legs - Johny
+Small Emerald - Johny
+Terra Boots - Johny
+Zaoan Sword - Esrik
+Jade Hat - Johny
+Drakinata - Esrik
+Ghastly Dragon Head  - Johny
+
+
+
+
+
+
+
+
+
+
+
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\L-Chosen_2\Traveling.txt
+SIZE: 246
+<<<CONTENT>>>
+Travel to C: 33175, 31764, 6
+Travel to C_2: 33025, 31553, 10
+Travel to E: 32310, 32209, 6
+Travel to E_2: 33288, 31956, 6
+Travel to F: 33310, 31988, 15
+Travel to P: 33175, 31765, 6
+Travel to T: 32818, 31278, 5
+Travel to Y: 32529, 32784, 6
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\From Floor.lua
+SIZE: 711
+<<<CONTENT>>>
+--[[
+    Free Itams
+    Version 1.1.0
+    Created by Mr Trala
+]]
+ 
+config = {
+itemID = {16129, 3725, 3232, 3043, 8176},   -- ItemIDs to be picked up
+MBP = "pannier backpack"  -- Ex. "Purple Backpack", "Backpack of holding", "Bag" etc. Should have various of the same bp.
+}
+ 
+p = Self.Position()
+Module.New('Freeitams', function(mod)
+    for y = -1, 1 do
+        for x = -1, 1 do
+            if table.contains(config.itemID, Map.GetTopUseItem(p.x + x, p.y + y, p.z).id) then
+                wait(200,500)
+                Map.PickupItem(p.x+x, p.y+y, p.z, Container.GetByName(config.MBP):Index(), 0)  
+                mod:Delay(math.random(400, 500))
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Loot Functions.lua
+SIZE: 89926
+<<<CONTENT>>>
+cID_cName = {
+	[1] = "3478",
+	[2] = "Abyssador",
+	[3] = "Achad",
+	[4] = "Acid Blob",
+	[5] = "Acolyte of Darkness",
+	[6] = "Acolyte of the Cult",
+	[7] = "Adept of the Cult",
+	[8] = "Adventurer",
+	[9] = "Amazon",
+	[10] = "Ancient Scarab",
+	[11] = "Angry Adventurer",
+	[12] = "Anmothra",
+	[13] = "Annihilon",
+	[14] = "Apocalypse",
+	[15] = "Apprentice Sheng",
+	[16] = "Arachir the Ancient One",
+	[17] = "Arkhothep",
+	[18] = "Armadile",
+	[19] = "Armenius",
+	[20] = "Arthei",
+	[21] = "Ashmunrah",
+	[22] = "Askarak Demon",
+	[23] = "Askarak Lord",
+	[24] = "Askarak Prince",
+	[25] = "Assassin",
+	[26] = "Avalanche",
+	[27] = "Axeitus Headbanger",
+	[28] = "Azerus",
+	[29] = "Azure Frog",
+	[30] = "Baby Pet of Chayenne",
+	[31] = "Bad Dream",
+	[32] = "Badger",
+	[33] = "Bandit",
+	[34] = "Bane Bringer",
+	[35] = "Bane Lord",
+	[36] = "Bane of Light",
+	[37] = "Banshee",
+	[38] = "Barbaria",
+	[39] = "Barbarian Bloodwalker",
+	[40] = "Barbarian Brutetamer",
+	[41] = "Barbarian Headsplitter",
+	[42] = "Barbarian Skullhunter",
+	[43] = "Baron Brute",
+	[44] = "Bat",
+	[45] = "Battlemaster Zunzu",
+	[46] = "Bazir",
+	[47] = "Bear",
+	[48] = "Bear_2",
+	[49] = "Behemoth",
+	[50] = "Berrypest",
+	[51] = "Berserker Chicken",
+	[52] = "Betrayed Wraith",
+	[53] = "Bibby Bloodbath",
+	[54] = "Big Boss Trolliver",
+	[55] = "Black Knight",
+	[56] = "Black Sheep",
+	[57] = "Blazing Fire Elemental",
+	[58] = "Blightwalker",
+	[59] = "Blistering Fire Elemental",
+	[60] = "Blood Beast",
+	[61] = "Blood Crab",
+	[62] = "Blood Crab_2",
+	[63] = "Blood Hand",
+	[64] = "Blood Priest",
+	[65] = "Bloodpaw",
+	[66] = "Bloom of Doom",
+	[67] = "Blue Djinn",
+	[68] = "Boar",
+	[69] = "Bog Frog",
+	[70] = "Bog Raider",
+	[71] = "Bolfrim",
+	[72] = "Bonebeast",
+	[73] = "Bonelord",
+	[74] = "Bones",
+	[75] = "Boogey",
+	[76] = "Boreth",
+	[77] = "Bovinus",
+	[78] = "Braindeath",
+	[79] = "Bretzecutioner",
+	[80] = "Bride of Night",
+	[81] = "Brimstone Bug",
+	[82] = "Bruise Payne",
+	[83] = "Brutus Bloodbeard",
+	[84] = "Bug",
+	[85] = "Bug_2",
+	[86] = "Bullwark",
+	[87] = "Butterfly",
+	[88] = "Butterfly_2",
+	[89] = "Butterfly_3",
+	[90] = "Butterfly_4",
+	[91] = "Cake Golem",
+	[92] = "Calamary",
+	[93] = "Captain Jones",
+	[94] = "Carniphila",
+	[95] = "Carrion Worm",
+	[96] = "Cat",
+	[97] = "Cave Rat",
+	[98] = "Centipede",
+	[99] = "Chakoya Toolshaper",
+	[100] = "Chakoya Tribewarden",
+	[101] = "Chakoya Windcaller",
+	[102] = "Charged Energy Elemental",
+	[103] = "Chayenne",
+	[104] = "Chicken",
+	[105] = "Chikhaton",
+	[106] = "Chizzoron the Distorter",
+	[107] = "Chocking Fear",
+	[108] = "Chopper",
+	[109] = "Clay Guardian",
+	[110] = "Cliff Strider",
+	[111] = "Cobra",
+	[112] = "Cockroach",
+	[113] = "Cocoon",
+	[114] = "Coldheart",
+	[115] = "Colerian the Barbarian",
+	[116] = "Coral Frog",
+	[117] = "Corym Charlatan",
+	[118] = "Corym Skirmisher",
+	[119] = "Corym Vanguard",
+	[120] = "Count Tofifti",
+	[121] = "Countess Sorrow",
+	[122] = "Crab",
+	[123] = "Craban",
+	[124] = "Crawler",
+	[125] = "Crazed Beggar",
+	[126] = "Crimson Frog",
+	[127] = "Crocodile",
+	[128] = "Crustacea Gigantica",
+	[129] = "Crypt Defiler",
+	[130] = "Crypt Shambler",
+	[131] = "Crystal Crusher",
+	[132] = "Crystal Spider",
+	[133] = "Crystal Wolf",
+	[134] = "Cublarc the Plunderer",
+	[135] = "Cursed Gladiator",
+	[136] = "Cyclops",
+	[137] = "Cyclops Drone",
+	[138] = "Cyclops Smith",
+	[139] = "Daemon",
+	[140] = "Damaged Crystal Golem",
+	[141] = "Damaged Worker Golem",
+	[142] = "Darakan the Executioner",
+	[143] = "Dark Apprentice",
+	[144] = "Dark Magician",
+	[145] = "Dark Monk",
+	[146] = "Dark Torturer",
+	[147] = "Deadeye Devious",
+	[148] = "Death Blob",
+	[149] = "Death Priest",
+	[150] = "Death Priest Shargon",
+	[151] = "Deathbine",
+	[152] = "Deathbringer",
+	[153] = "Deathslicer",
+	[154] = "Deathspawn",
+	[155] = "Deathstrike",
+	[156] = "Deepling Brawler",
+	[157] = "Deepling Elite",
+	[158] = "Deepling Guard",
+	[159] = "Deepling Master Librarian",
+	[160] = "Deepling Scout",
+	[161] = "Deepling Spellsinger",
+	[162] = "Deepling Tyrant",
+	[163] = "Deepling Warrior",
+	[164] = "Deepling Worker",
+	[165] = "Deer",
+	[166] = "Defiler",
+	[167] = "Delany",
+	[168] = "Demodras",
+	[169] = "Demon",
+	[170] = "Demon Outcast",
+	[171] = "Demon Parrot",
+	[172] = "Demon Skeleton",
+	[173] = "Demon_2",
+	[174] = "Denson Larika",
+	[175] = "Desperate White Deer",
+	[176] = "Destroyer",
+	[177] = "Devourer",
+	[178] = "Devovorga",
+	[179] = "Devovorga_2",
+	[180] = "Dharalion",
+	[181] = "Diabolic Imp",
+	[182] = "Diamond Servant",
+	[183] = "Diblis the Fair",
+	[184] = "Dipthrah",
+	[185] = "Dire Penguin",
+	[186] = "Dirtbeard",
+	[187] = "Diseased Bill",
+	[188] = "Diseased Dan",
+	[189] = "Diseased Fred",
+	[190] = "Doctor Perhaps",
+	[191] = "Dog",
+	[192] = "Doom Deer",
+	[193] = "Doomhowl",
+	[194] = "Doomsday Cultist",
+	[195] = "Dracola",
+	[196] = "Dragon",
+	[197] = "Dragon Hatchling",
+	[198] = "Dragon Lord",
+	[199] = "Dragon Lord Hatchling",
+	[200] = "Dragonling",
+	[201] = "Draken Abomination",
+	[202] = "Draken Elite",
+	[203] = "Draken Spellweaver",
+	[204] = "Draken Warmaster",
+	[205] = "Draptor",
+	[206] = "Drasilla",
+	[207] = "Dreadbeast",
+	[208] = "Dreadmaw",
+	[209] = "Dreadwing",
+	[210] = "Drillworm",
+	[211] = "Dromedary",
+	[212] = "Dryad",
+	[213] = "Duskbringer",
+	[214] = "Dwarf",
+	[215] = "Dwarf Dispenser",
+	[216] = "Dwarf Geomancer",
+	[217] = "Dwarf Guard",
+	[218] = "Dwarf Henchman",
+	[219] = "Dwarf Miner",
+	[220] = "Dwarf Soldier",
+	[221] = "Dworc Fleshhunter",
+	[222] = "Dworc Venomsniper",
+	[223] = "Dworc Voodoomaster",
+	[224] = "Earth Elemental",
+	[225] = "Earth Overlord",
+	[226] = "Eclipse Knight",
+	[227] = "Efreet",
+	[228] = "Egg",
+	[229] = "Elder Bonelord",
+	[230] = "Elder Mummy",
+	[231] = "Elder Wyrm",
+	[232] = "Elephant",
+	[233] = "Elf",
+	[234] = "Elf Arcanist",
+	[235] = "Elf Overseer",
+	[236] = "Elf Scout",
+	[237] = "Elvira Hammerthrust",
+	[238] = "Emerald Damselfly",
+	[239] = "Energized Raging Mage",
+	[240] = "Energy Elemental",
+	[241] = "Energy Overlord",
+	[242] = "Enlightened of the Cult",
+	[243] = "Enraged Bookworm",
+	[244] = "Enraged Crystal Golem",
+	[245] = "Enraged Soul",
+	[246] = "Enraged Squirrel",
+	[247] = "Enraged White Deer",
+	[248] = "Enslaved Dwarf",
+	[249] = "Esmeralda",
+	[250] = "Essence of Darkness",
+	[251] = "Eternal Guardian",
+	[252] = "Ethershreck",
+	[253] = "Evil Mastermind",
+	[254] = "Evil Sheep",
+	[255] = "Evil Sheep Lord",
+	[256] = "Execowtioner",
+	[257] = "Eye of the Seven",
+	[258] = "Fahim the Wise",
+	[259] = "Fallen Mooh'Tah Master Ghar",
+	[260] = "Fan",
+	[261] = "Fatality",
+	[262] = "Fazzrah",
+	[263] = "Fernfang",
+	[264] = "Ferumbras",
+	[265] = "Feverish Citizen",
+	[266] = "Feversleep",
+	[267] = "Filth Toad",
+	[268] = "Fire Devil",
+	[269] = "Fire Elemental",
+	[270] = "Fire Overlord",
+	[271] = "Firestarter",
+	[272] = "Fish",
+	[273] = "Flame of Omrafir",
+	[274] = "Flameborn",
+	[275] = "Flamecaller Zazrak",
+	[276] = "Flamethrower",
+	[277] = "Flamingo",
+	[278] = "Fleabringer",
+	[279] = "Fleshcrawler",
+	[280] = "Fleshslicer",
+	[281] = "Floor Blob",
+	[282] = "Fluffy",
+	[283] = "Football",
+	[284] = "Foreman Kneebiter",
+	[285] = "Forest Fury",
+	[286] = "Frazzlemaw",
+	[287] = "Freegoiz",
+	[288] = "Frost Dragon",
+	[289] = "Frost Dragon Hatchling",
+	[290] = "Frost Giant",
+	[291] = "Frost Giantess",
+	[292] = "Frost Servant",
+	[293] = "Frost Spider",
+	[294] = "Frost Troll",
+	[295] = "Frostfur",
+	[296] = "Furious Orc Berserker",
+	[297] = "Furious Troll",
+	[298] = "Fury",
+	[299] = "Fury of the Emperor",
+	[300] = "Furyosa",
+	[301] = "Gamemaster",
+	[302] = "Gang Member",
+	[303] = "Gargoyle",
+	[304] = "Gaz'Haragoth",
+	[305] = "Gazer",
+	[306] = "General Murius",
+	[307] = "Ghastly Dragon",
+	[308] = "Ghazbaran",
+	[309] = "Ghost",
+	[310] = "Ghost Rat",
+	[311] = "Ghostly Apparition",
+	[312] = "Ghoul",
+	[313] = "Ghoulish Hyaena",
+	[314] = "Giant Spider",
+	[315] = "Giant Spider_2",
+	[316] = "Giant Spider_3",
+	[317] = "Gladiator",
+	[318] = "Glitterscale",
+	[319] = "Gloombringer",
+	[320] = "Glooth Anemone",
+	[321] = "Glooth Blob",
+	[322] = "Glooth Fairy",
+	[323] = "Glooth Golem",
+	[324] = "Gnarlhound",
+	[325] = "Gnomevil",
+	[326] = "Gnorre Chyllson",
+	[327] = "Goblin",
+	[328] = "Goblin Assassin",
+	[329] = "Goblin Leader",
+	[330] = "Goblin Scavenger",
+	[331] = "Golden Servant",
+	[332] = "Golgordan",
+	[333] = "Gorgo",
+	[334] = "Gozzler",
+	[335] = "Grand Mother Foulscale",
+	[336] = "Grandfather Tridian",
+	[337] = "Grave Guard",
+	[338] = "Grave Robber",
+	[339] = "Gravedigger",
+	[340] = "Gravelord Oshuran",
+	[341] = "Greater Death Minion",
+	[342] = "Green Djinn",
+	[343] = "Green Frog",
+	[344] = "Grim Reaper",
+	[345] = "Grimgor Guteater",
+	[346] = "Grimrat",
+	[347] = "Grims Little Hamster",
+	[348] = "Groam",
+	[349] = "Grorlam",
+	[350] = "Groupie",
+	[351] = "Groupie of Skyrr",
+	[352] = "Grynch Clan Goblin",
+	[353] = "Guzzlemaw",
+	[354] = "Hacker",
+	[355] = "Hairman The Huge",
+	[356] = "Hand of Cursed Fate",
+	[357] = "Harbinger of Darkness",
+	[358] = "Hatebreeder",
+	[359] = "Haunted Treeling",
+	[360] = "Haunter",
+	[361] = "Hell Hole",
+	[362] = "Hellfire Fighter",
+	[363] = "Hellgorak",
+	[364] = "Hellhound",
+	[365] = "Hellspawn",
+	[366] = "Hemming",
+	[367] = "Heoni",
+	[368] = "Herald of Gloom",
+	[369] = "Hero",
+	[370] = "Hide",
+	[371] = "Hideous Fungus",
+	[372] = "High Templar Cobrass",
+	[373] = "Hirintror",
+	[374] = "Hive Overseer",
+	[375] = "Hive Pore",
+	[376] = "Honour Guard",
+	[377] = "Horadron",
+	[378] = "Horestis",
+	[379] = "Horse",
+	[380] = "Hot Dog",
+	[381] = "Humongous Fungus",
+	[382] = "Humorless Fungus",
+	[383] = "Hunter",
+	[384] = "Husky",
+	[385] = "Hyaena",
+	[386] = "Hydra",
+	[387] = "Ice Golem",
+	[388] = "Ice Overlord",
+	[389] = "Ice Witch",
+	[390] = "Incineron",
+	[391] = "Incredibly Old Witch",
+	[392] = "Infected Weeper",
+	[393] = "Infernal Frog",
+	[394] = "Infernalist",
+	[395] = "Infernatil",
+	[396] = "Inky",
+	[397] = "Insect Swarm",
+	[398] = "Insectoid Scout",
+	[399] = "Insectoid Worker",
+	[400] = "Irahsae",
+	[401] = "Iron Servant",
+	[402] = "Ironblight",
+	[403] = "Island Troll",
+	[404] = "Jagged Earth Elemental",
+	[405] = "Jaul",
+	[406] = "Jellyfish",
+	[407] = "Jesse the Wicked",
+	[408] = "Juggernaut",
+	[409] = "Kerberos",
+	[410] = "Killer Caiman",
+	[411] = "Killer Rabbit",
+	[412] = "Kitty",
+	[413] = "Kollos",
+	[414] = "Kongra",
+	[415] = "Kongra_2",
+	[416] = "Koshei the Deathless",
+	[417] = "Kraknaknork",
+	[418] = "Kraknaknork's Demon",
+	[419] = "Kreebosh the Exile",
+	[420] = "Lady Bug",
+	[421] = "Lagatos",
+	[422] = "Lancer Beetle",
+	[423] = "Larva",
+	[424] = "Latrivan",
+	[425] = "Lava Golem",
+	[426] = "Lavahole",
+	[427] = "Leaf Golem",
+	[428] = "Lersatio",
+	[429] = "Lesser Death Minion",
+	[430] = "Lesser Swarmer",
+	[431] = "Lethal Lissy",
+	[432] = "Leviathan",
+	[433] = "Lich",
+	[434] = "Lion",
+	[435] = "Lionet",
+	[436] = "Lisa",
+	[437] = "Little Corym Charlatan",
+	[438] = "Lizard Abomination",
+	[439] = "Lizard Chosen",
+	[440] = "Lizard Dragon Priest",
+	[441] = "Lizard Gate Guardian",
+	[442] = "Lizard High Guard",
+	[443] = "Lizard Legionnaire",
+	[444] = "Lizard Magistratus",
+	[445] = "Lizard Noble",
+	[446] = "Lizard Sentinel",
+	[447] = "Lizard Snakecharmer",
+	[448] = "Lizard Templar",
+	[449] = "Lizard Zaogun",
+	[450] = "Lord of the Elements",
+	[451] = "Lost Basher",
+	[452] = "Lost Berserker",
+	[453] = "Lost Husher",
+	[454] = "Lost Soul",
+	[455] = "Lost Thrower",
+	[456] = "Lyxoph",
+	[457] = "Mad Mage",
+	[458] = "Mad Scientist",
+	[459] = "Mad Sheep",
+	[460] = "Mad Technomancer",
+	[461] = "Madareth",
+	[462] = "Magic Pillar",
+	[463] = "Magicthrower",
+	[464] = "Magma Crawler",
+	[465] = "Mahrdis",
+	[466] = "Mamma Longlegs",
+	[467] = "Mammoth",
+	[468] = "Man in the Cave",
+	[469] = "Manta Ray",
+	[470] = "Marid",
+	[471] = "Marsh Stalker",
+	[472] = "Marziel",
+	[473] = "Massacre",
+	[474] = "Massive Earth Elemental",
+	[475] = "Massive Energy Elemental",
+	[476] = "Massive Fire Elemental",
+	[477] = "Massive Water Elemental",
+	[478] = "Maw",
+	[479] = "Mawhawk",
+	[480] = "Mechanical Fighter",
+	[481] = "Medusa",
+	[482] = "Menace",
+	[483] = "Mephiles",
+	[484] = "Mercury Blob",
+	[485] = "Merikh the Slaughterer",
+	[486] = "Merlkin",
+	[487] = "Merlkin_2",
+	[488] = "Metal Gargoyle",
+	[489] = "Midnight Panther",
+	[490] = "Midnight Spawn",
+	[491] = "Midnight Warrior",
+	[492] = "Millennium Bug",
+	[493] = "Mimic",
+	[494] = "Mindmasher",
+	[495] = "Minion of Gaz'Haragoth",
+	[496] = "Minion of Skyrr",
+	[497] = "Minion of Versperoth",
+	[498] = "Minishabaal",
+	[499] = "Minotaur",
+	[500] = "Minotaur Amazon",
+	[501] = "Minotaur Archer",
+	[502] = "Minotaur Guard",
+	[503] = "Minotaur Hunter",
+	[504] = "Minotaur Mage",
+	[505] = "Mirade",
+	[506] = "Modified Gnarlhound",
+	[507] = "Monk",
+	[508] = "Monstor",
+	[509] = "Mooh'Tah Master",
+	[510] = "Mooh'Tah Warrior",
+	[511] = "Moohtant",
+	[512] = "Morgaroth",
+	[513] = "Morguthis",
+	[514] = "Morik the Gladiator",
+	[515] = "Mornenion",
+	[516] = "Mr. Punish",
+	[517] = "Muddy Earth Elemental",
+	[518] = "Mummy",
+	[519] = "Munster",
+	[520] = "Muse of Penciljack",
+	[521] = "Mushroom Sniffer",
+	[522] = "Mutated Bat",
+	[523] = "Mutated Human",
+	[524] = "Mutated Rat",
+	[525] = "Mutated Tiger",
+	[526] = "Mutated Zalamon",
+	[527] = "Necromancer",
+	[528] = "Necromancer Servant",
+	[529] = "Necromantic Energy",
+	[530] = "Necropharus",
+	[531] = "Nightfiend",
+	[532] = "Nightmare",
+	[533] = "Nightmare Scion",
+	[534] = "Nightmare of Gaz'Haragoth",
+	[535] = "Nightslayer",
+	[536] = "Nightstalker",
+	[537] = "Noble Pet of Chayenne",
+	[538] = "Nomad",
+	[539] = "Norgle Glacierbeard",
+	[540] = "Northern Pike",
+	[541] = "Novice of the Cult",
+	[542] = "Obujos",
+	[543] = "Ocyakao",
+	[544] = "Omrafir",
+	[545] = "Omruc",
+	[546] = "Orc",
+	[547] = "Orc Berserker",
+	[548] = "Orc Leader",
+	[549] = "Orc Marauder",
+	[550] = "Orc Rider",
+	[551] = "Orc Shaman",
+	[552] = "Orc Spearman",
+	[553] = "Orc Warlord",
+	[554] = "Orc Warrior",
+	[555] = "Orchid Frog",
+	[556] = "Orcus the Cruel",
+	[557] = "Orewalker",
+	[558] = "Orshabaal",
+	[559] = "Overcharged Energy Element",
+	[560] = "Paiz the Pauperizer",
+	[561] = "Panda",
+	[562] = "Parasite",
+	[563] = "Parrot",
+	[564] = "Party Skeleton",
+	[565] = "Penciljack",
+	[566] = "Penguin",
+	[567] = "Phantasm",
+	[568] = "Phrodomo",
+	[569] = "Pig",
+	[570] = "Pig_2",
+	[571] = "Pigeon",
+	[572] = "Pillar",
+	[573] = "Pirate Buccaneer",
+	[574] = "Pirate Corsair",
+	[575] = "Pirate Cutthroat",
+	[576] = "Pirate Ghost",
+	[577] = "Pirate Marauder",
+	[578] = "Pirate Skeleton",
+	[579] = "Plaguesmith",
+	[580] = "Plaguethrower",
+	[581] = "Poacher",
+	[582] = "Poison Spider",
+	[583] = "Polar Bear",
+	[584] = "Poodle",
+	[585] = "Priestess",
+	[586] = "Primitive",
+	[587] = "Prince Drazzak",
+	[588] = "Pythius the Rotten",
+	[589] = "Quara Constrictor",
+	[590] = "Quara Constrictor Scout",
+	[591] = "Quara Hydromancer",
+	[592] = "Quara Hydromancer Scout",
+	[593] = "Quara Mantassin",
+	[594] = "Quara Mantassin Scout",
+	[595] = "Quara Pincher",
+	[596] = "Quara Pincher Scout",
+	[597] = "Quara Predator",
+	[598] = "Quara Predator Scout",
+	[599] = "Rabbit",
+	[600] = "Raging Mage",
+	[601] = "Rahemos",
+	[602] = "Rat",
+	[603] = "Rejana",
+	[604] = "Renegade Orc",
+	[605] = "Retching Horror",
+	[606] = "Ribstride",
+	[607] = "Rift Brood",
+	[608] = "Rift Lord",
+	[609] = "Rift Phantom",
+	[610] = "Rift Scythe",
+	[611] = "Rift Worm",
+	[612] = "Roaring Water Elemental",
+	[613] = "Robby the Reckless",
+	[614] = "Rocko",
+	[615] = "Rocky",
+	[616] = "Ron the Ripper",
+	[617] = "Rorc",
+	[618] = "Rot Elemental",
+	[619] = "Rotspit",
+	[620] = "Rottie the Rotworm",
+	[621] = "Rotworm",
+	[622] = "Rotworm Queen",
+	[623] = "Rukor Zad",
+	[624] = "Running Elite Orc Guard",
+	[625] = "Rustheap Golem",
+	[626] = "Sacred Spider",
+	[627] = "Salamander",
+	[628] = "Sandcrawler",
+	[629] = "Sandstone Scorpion",
+	[630] = "Scarab",
+	[631] = "Scorn of the Emperor",
+	[632] = "Scorpion",
+	[633] = "Sea Serpent",
+	[634] = "Seagull",
+	[635] = "Serpent Spawn",
+	[636] = "Servant Golem",
+	[637] = "Shaburak Demon",
+	[638] = "Shaburak Lord",
+	[639] = "Shaburak Prince",
+	[640] = "Shadow Hound",
+	[641] = "Shadow Pupil",
+	[642] = "Shadow of Boreth",
+	[643] = "Shadow of Marziel",
+	[644] = "Shadowstalker",
+	[645] = "Shard of Corruption",
+	[646] = "Shardhead",
+	[647] = "Shark",
+	[648] = "Sharptooth",
+	[649] = "Sheep",
+	[650] = "Shimmying Butterfly",
+	[651] = "Shiversleep",
+	[652] = "Shlorg",
+	[653] = "Shock Head",
+	[654] = "Shredderthrower",
+	[655] = "Sibang",
+	[656] = "Sight of Surrender",
+	[657] = "Silencer",
+	[658] = "Silver Rabbit",
+	[659] = "Sinclair",
+	[660] = "Sir Valorcrest",
+	[661] = "Siramal",
+	[662] = "Skeleton",
+	[663] = "Skeleton Warrior",
+	[664] = "Skunk",
+	[665] = "Skyrr",
+	[666] = "Slick Water Elemental",
+	[667] = "Slim",
+	[668] = "Slime",
+	[669] = "Slime Puddle",
+	[670] = "Slippery Northern Pike",
+	[671] = "Sloth Wraith",
+	[672] = "Slug",
+	[673] = "Smuggler",
+	[674] = "Smuggler Baron Silvertoe",
+	[675] = "Snake",
+	[676] = "Snake God Essence",
+	[677] = "Snake Thing",
+	[678] = "Son of Verminor",
+	[679] = "Soul Spark",
+	[680] = "Souleater",
+	[681] = "Spawn of Despair",
+	[682] = "Spawn of Devovorga",
+	[683] = "Spawn of the Welter",
+	[684] = "Spectral Scum",
+	[685] = "Spectre",
+	[686] = "Spectulus",
+	[687] = "Spider",
+	[688] = "Spider Queen",
+	[689] = "Spider_2",
+	[690] = "Spidris",
+	[691] = "Spidris Elite",
+	[692] = "Spirit of Earth",
+	[693] = "Spirit of Fire",
+	[694] = "Spirit of Light",
+	[695] = "Spirit of Water",
+	[696] = "Spit Nettle",
+	[697] = "Spite of the Emperor",
+	[698] = "Spitter",
+	[699] = "Splasher",
+	[700] = "Squirrel",
+	[701] = "Stalker",
+	[702] = "Stampor",
+	[703] = "Starving Wolf",
+	[704] = "Stone Devourer",
+	[705] = "Stone Golem",
+	[706] = "Stonecracker",
+	[707] = "Strange Slime",
+	[708] = "Sulphur Scuttler",
+	[709] = "Superior Death Minion",
+	[710] = "Svoren The Mad",
+	[711] = "Swamp Troll",
+	[712] = "Swampling",
+	[713] = "Swarmer",
+	[714] = "Swarmer Hatchling",
+	[715] = "Tanjis",
+	[716] = "Tarantula",
+	[717] = "Target Dummy",
+	[718] = "Tarnished Spirit",
+	[719] = "Teleskor",
+	[720] = "Teneshpar",
+	[721] = "Terofar",
+	[722] = "Terramite",
+	[723] = "Terrified Elephant",
+	[724] = "Terrorbird",
+	[725] = "Terrorsleep",
+	[726] = "Thalas",
+	[727] = "The Abomination",
+	[728] = "The Axeorcist",
+	[729] = "The Big Bad One",
+	[730] = "The Blightfather",
+	[731] = "The Bloodtusk",
+	[732] = "The Bloodweb",
+	[733] = "The Collector",
+	[734] = "The Count",
+	[735] = "The Dark Dancer",
+	[736] = "The Dreadorian",
+	[737] = "The Evil Eye",
+	[738] = "The Frog Prince",
+	[739] = "The Hag",
+	[740] = "The Hairy One",
+	[741] = "The Halloween Hare",
+	[742] = "The Handmaiden",
+	[743] = "The Horned Fox",
+	[744] = "The Imperor",
+	[745] = "The Keeper",
+	[746] = "The Many",
+	[747] = "The Masked Marauder",
+	[748] = "The Mutated Pumpkin",
+	[749] = "The Noxious Spawn",
+	[750] = "The Obliverator",
+	[751] = "The Old Whopper",
+	[752] = "The Old Widow",
+	[753] = "The Pale Count",
+	[754] = "The Pit Lord",
+	[755] = "The Plasmother",
+	[756] = "The Ravager",
+	[757] = "The Ruthless Herald",
+	[758] = "The Snapper",
+	[759] = "The Voice of Ruin",
+	[760] = "The Weakened Count",
+	[761] = "The Welter",
+	[762] = "Thief",
+	[763] = "Thieving Squirrel",
+	[764] = "Thornback Tortoise",
+	[765] = "Thornfire Wolf",
+	[766] = "Thul",
+	[767] = "Tibia Bug",
+	[768] = "Tiger",
+	[769] = "Tin Lizzard of Lyxoph",
+	[770] = "Tiquandas Revenge",
+	[771] = "Tirecz",
+	[772] = "Tjured",
+	[773] = "Toad",
+	[774] = "Tomb Servant",
+	[775] = "Tormented Ghost",
+	[776] = "Tormentor",
+	[777] = "Tortoise",
+	[778] = "Tortoise_2",
+	[779] = "Travelling Merchant",
+	[780] = "Tremorak",
+	[781] = "Troll",
+	[782] = "Troll Champion",
+	[783] = "Troll Guard",
+	[784] = "Troll Legionnaire",
+	[785] = "Tromphonyte",
+	[786] = "Tyrn",
+	[787] = "Undead Cavebear",
+	[788] = "Undead Dragon",
+	[789] = "Undead Gladiator",
+	[790] = "Undead Jester",
+	[791] = "Undead Mine Worker",
+	[792] = "Undead Minion",
+	[793] = "Undead Pet of Chayenne",
+	[794] = "Undead Prospector",
+	[795] = "Ungreez",
+	[796] = "Ushuriel",
+	[797] = "Valkyrie",
+	[798] = "Vampire",
+	[799] = "Vampire Bride",
+	[800] = "Vampire Pig",
+	[801] = "Vampire Viscount",
+	[802] = "Vashresamun",
+	[803] = "Verminor",
+	[804] = "Versperoth",
+	[805] = "Vicious Manbat",
+	[806] = "Vulcongra",
+	[807] = "Vulnerable Cocoon",
+	[808] = "Wailing Widow",
+	[809] = "Walker",
+	[810] = "War Golem",
+	[811] = "War Wolf",
+	[812] = "Warlock",
+	[813] = "Warlord Ruzad",
+	[814] = "Wasp",
+	[815] = "Wasp_2",
+	[816] = "Waspoid",
+	[817] = "Water Buffalo",
+	[818] = "Water Elemental",
+	[819] = "Weak Eclipse Knight",
+	[820] = "Weak Gloombringer",
+	[821] = "Weak Harbinger of Darkness",
+	[822] = "Weak Spawn of Despair",
+	[823] = "Weakened Demon",
+	[824] = "Weakened Shlorg",
+	[825] = "Webster",
+	[826] = "Weeper",
+	[827] = "Werewolf",
+	[828] = "White Deer",
+	[829] = "White Pale",
+	[830] = "White Shade",
+	[831] = "Wiggler",
+	[832] = "Wild Dog",
+	[833] = "Wild Fire Magic",
+	[834] = "Wild Fury Magic",
+	[835] = "Wild Horse",
+	[836] = "Wild Nature Magic",
+	[837] = "Wild Warrior",
+	[838] = "Wild Water Magic",
+	[839] = "Willi Wasp",
+	[840] = "Wilting Leaf Golem",
+	[841] = "Winter Wolf",
+	[842] = "Wisp",
+	[843] = "Witch",
+	[844] = "Wolf",
+	[845] = "Wolf_2",
+	[846] = "Worker Golem",
+	[847] = "Worm Priestess",
+	[848] = "Wounded Cave Draptor",
+	[849] = "Wrath of the Emperor",
+	[850] = "Wyrm",
+	[851] = "Wyvern",
+	[852] = "Xenia",
+	[853] = "Yaga the Crone",
+	[854] = "Yakchal",
+	[855] = "Yalahari",
+	[856] = "Yellow Toilet Paper Man",
+	[857] = "Yeti",
+	[858] = "Yielothax",
+	[859] = "Young Sea Serpent",
+	[860] = "Young Troll",
+	[861] = "Zanakeph",
+	[862] = "Zarabustor",
+	[863] = "Zavarash",
+	[864] = "Zevelon Duskbringer",
+	[865] = "Zomba",
+	[866] = "Zombie",
+	[867] = "Zoralurk",
+	[868] = "Zugurosh",
+	[869] = "Zulazza the Corruptor",
+	[870] = "Zushuka",
+	[871] = "Brittle Skeleton",
+	[872] = "Crazed Dwarf",
+	[873] = "Dawn Scorpion",
+	[874] = "Dawnfly",
+	[875] = "Juvenile Cyclops",
+	[876] = "Lesser Fire Devil",
+	[877] = "Meadow Strider",
+	[878] = "Minotaur Bruiser",
+	[879] = "Minotaur Occultist",
+	[880] = "Minotaur Poacher",
+	[881] = "Mountain Troll",
+	[882] = "Muglex Clan Assassin",
+	[883] = "Muglex Clan Footman",
+	[884] = "Muglex Clan Scavenger",
+	[885] = "Sacred Snake",
+	[886] = "Scar Tribe Shaman",
+	[887] = "Scar Tribe Warrior",
+	[888] = "Troll Marauder",
+	[889] = "Troll–Trained Salamander",
+	[890] = "Woodling",
+	[891] = "Salamander Trainer",
+}
+
+cID_iID = {
+	[1] = {3031, 3059, 3265, 3282, 3285, 3409},
+	[2] = {16155, 16160, 16161, 16162, 16163, 16164, 16175, 16206},
+	[3] = {},
+	[4] = {9054},
+	[5] = {9615},
+	[6] = {2828, 3031, 3032, 3052, 3065, 3085, 3282, 5810, 6087, 9639, 11455, 11492, 11652},
+	[7] = {2828, 3030, 3031, 3053, 3054, 3067, 3311, 3566, 5810, 6087, 7424, 7426, 9639, 11455, 11492, 11652},
+	[8] = {},
+	[9] = {2920, 3008, 3030, 3031, 3114, 3267, 3273, 3602, 11443, 11444},
+	[10] = {236, 830, 3018, 3025, 3031, 3032, 3033, 3042, 3046, 3328, 3357, 3440, 9631},
+	[11] = {},
+	[12] = {},
+	[13] = {238, 239, 281, 763, 3010, 3031, 3035, 3036, 3037, 3038, 3039, 3041, 3269, 3315, 3340, 3414, 3415, 3419, 3420, 3428, 3450, 5954, 6528, 7366, 7387, 7421, 7431, 7439, 7440, 7642, 7643, 8049, 8061, 8063, 8100, 8101, 8896, 9058},
+	[14] = {},
+	[15] = {2920, 3003, 3031, 3046, 3291, 3355, 3457, 3559, 3577, 3595, 4000, 5878},
+	[16] = {236, 3031, 3035, 3098, 3114, 3434, 8192, 11449},
+	[17] = {},
+	[18] = {236, 237, 238, 239, 268, 813, 3031, 3035, 3053, 3428, 7413, 7428, 8050, 11447, 12600, 16122, 16127, 16138, 16142, 16143},
+	[19] = {},
+	[20] = {236, 3031, 3098, 11449},
+	[21] = {238, 3017, 3023, 3031, 3048, 3332, 3381, 10290},
+	[22] = {236, 237, 812, 2995, 3031, 3032, 3051, 3725, 5904, 7368, 7440, 8084},
+	[23] = {236, 237, 811, 3031, 3032, 3035, 3051, 3725, 5904, 7368, 7419, 7440, 8084},
+	[24] = {236, 237, 811, 3031, 3032, 3035, 3049, 3281, 3725, 5904, 7440, 8084, 12541},
+	[25] = {2920, 3028, 3031, 3287, 3291, 3292, 3351, 3404, 3405, 3409, 3410, 3413, 7366},
+	[26] = {},
+	[27] = {},
+	[28] = {},
+	[29] = {3031, 3492},
+	[30] = {},
+	[31] = {},
+	[32] = {903, 8017, 10296},
+	[33] = {3031, 3274, 3286, 3352, 3353, 3359, 3411, 3559, 3596},
+	[34] = {11982},
+	[35] = {11982, 12519, 12548, 12549, 12550, 12802},
+	[36] = {9615},
+	[37] = {237, 811, 2917, 2949, 3004, 3007, 3017, 3026, 3027, 3031, 3054, 3059, 3061, 3081, 3098, 3122, 3299, 3566, 3567, 3568, 10420, 11446, 12320},
+	[38] = {2839, 3031, 3347, 3358, 7343, 7463},
+	[39] = {266, 2914, 3031, 3266, 3269, 3344, 3352, 3358, 3582, 5911, 7290, 7457},
+	[40] = {268, 2839, 3031, 3289, 3347, 3358, 3597, 7343, 7379, 7457, 7463, 7464},
+	[41] = {266, 2920, 3031, 3052, 3114, 3291, 3354, 3367, 3377, 5913, 7457, 7461},
+	[42] = {266, 2920, 3031, 3052, 3114, 3291, 3354, 3367, 3377, 5913, 7449, 7457, 7462},
+	[43] = {},
+	[44] = {5894},
+	[45] = {3031, 3032, 10289, 10384, 10386, 10387, 10413, 10414},
+	[46] = {},
+	[47] = {3577, 3582, 5896, 5902},
+	[48] = {3577, 3582},
+	[49] = {239, 2893, 3008, 3031, 3033, 3035, 3058, 3116, 3265, 3275, 3281, 3304, 3342, 3357, 3383, 3456, 3554, 3577, 5893, 5930, 7368, 7396, 7413, 11447},
+	[50] = {},
+	[51] = {3031},
+	[52] = {238, 3028, 3031, 3035, 3057, 3450, 5021, 5741, 5799, 5944, 6299, 6499, 6558, 7368, 7386, 7416, 7643, 10316},
+	[53] = {266, 268, 817, 3031, 3035, 3049, 3265, 3281, 3287, 3316, 3383, 3391, 3557, 3577, 3578, 7395, 7412},
+	[54] = {3031, 3054, 3577},
+	[55] = {822, 2995, 3003, 3016, 3031, 3079, 3265, 3269, 3275, 3277, 3302, 3305, 3318, 3351, 3357, 3369, 3370, 3371, 3372, 3383, 3384, 3602},
+	[56] = {3577, 11448},
+	[57] = {763, 941, 3031, 9636, 12600},
+	[58] = {238, 281, 647, 811, 812, 3031, 3035, 3057, 3063, 3067, 3083, 3147, 3306, 3324, 3453, 3605, 5944, 6299, 6499, 7368, 7643, 9058, 9688},
+	[59] = {941, 3030, 3031, 8093, 9636, 12600},
+	[60] = {236, 3031, 7366, 9640, 21146, 21158, 21178, 21179, 21180, 21183, 21194, 21195},
+	[61] = {3026, 3031, 3358, 3372, 3578, 9633},
+	[62] = {3031, 9633},
+	[63] = {237, 3031, 3069, 3079, 3574, 5909, 5911, 7456, 8072, 8073, 10320, 18925, 18926, 18928, 18929, 18930},
+	[64] = {237, 3030, 3031, 3039, 3079, 3324, 3574, 5909, 5911, 8074, 8082, 10320, 18925, 18926, 18928, 18929, 18930},
+	[65] = {},
+	[66] = {},
+	[67] = {268, 2829, 2933, 3029, 3031, 3574, 3595, 3659, 5912, 7378, 11456},
+	[68] = {3031, 12310},
+	[69] = {},
+	[70] = {239, 3031, 3557, 7642, 7643, 8044, 8063, 8084, 9667},
+	[71] = {6571, 6572, 6578, 14672},
+	[72] = {266, 3031, 3114, 3115, 3337, 3357, 3441, 3732, 5925, 10244, 10277},
+	[73] = {268, 3031, 3059, 3065, 3265, 3282, 3285, 3409, 3418, 5898, 11512},
+	[74] = {3029, 3031, 3035, 3061, 3366, 5741, 5944, 6299, 6499, 6570, 6571},
+	[75] = {9378, 9379, 9384, 9385},
+	[76] = {236, 3031, 3035, 3434, 11449},
+	[77] = {},
+	[78] = {3031, 3059, 3311, 3338, 3408, 3409, 3418, 5898, 7364, 7407, 7452, 9663},
+	[79] = {238, 239, 281, 3008, 3028, 3029, 3031, 3033, 3035, 3281, 3383, 3554, 3577, 5741, 6299, 6499, 7368, 7419, 7427, 7452, 7642, 10298},
+	[80] = {9615},
+	[81] = {236, 237, 3031, 3032, 3049, 3055, 5904, 9640, 10305, 10315, 11702, 11703},
+	[82] = {3027, 3031, 3033, 3051, 3429, 3736, 5894, 7386, 9103, 9662},
+	[83] = {239, 3031, 3114, 3357, 3370, 3577, 6099},
+	[84] = {3031, 3590},
+	[85] = {3031, 3590},
+	[86] = {238, 239, 3028, 3031, 3033, 3035, 3577, 3582, 5878, 5911, 21199, 21200, 21219},
+	[87] = {},
+	[88] = {},
+	[89] = {},
+	[90] = {},
+	[91] = {12143},
+	[92] = {3581},
+	[93] = {3031, 3049},
+	[94] = {647, 3031, 3597, 3728, 3738, 3740, 10300, 12311},
+	[95] = {3031, 3492, 3577, 10275, 12600},
+	[96] = {},
+	[97] = {3031, 3492, 3598, 3607},
+	[98] = {3031, 3299, 10301},
+	[99] = {3031, 3286, 3441, 3456, 3578, 3580, 7158, 7159, 7381, 7441},
+	[100] = {3031, 3294, 3441, 3578, 3580, 7158, 7159, 7381},
+	[101] = {3031, 3354, 3441, 3578, 7158},
+	[102] = {761, 945, 3031},
+	[103] = {281, 6571, 14681, 14682},
+	[104] = {3492, 3577, 3606, 5890, 6541, 6542, 6543, 6544, 6545},
+	[105] = {},
+	[106] = {3031, 3032, 3038, 3053, 3386, 5881, 8041, 8052, 9058, 10200},
+	[107] = {238, 813, 3031, 3035, 3051, 3052, 3098, 5911, 5913, 5914, 7642, 7643, 8074, 16121, 16123, 16124, 20062, 20202, 20206},
+	[108] = {238, 239, 3010, 3027, 3031, 3035, 3037, 9057, 14080, 14081, 14083, 14753},
+	[109] = {774, 1781, 3031, 3147, 9057, 10305, 10422},
+	[110] = {238, 3026, 3027, 3031, 3035, 3039, 3041, 3281, 3332, 3371, 3381, 3391, 3554, 5880, 5904, 5944, 7437, 7452, 7643, 9028, 9067, 10310, 16096, 16118, 16119, 16124, 16125, 16133, 16134, 16135, 16141, 16160, 16163},
+	[111] = {9634},
+	[112] = {7882},
+	[113] = {},
+	[114] = {},
+	[115] = {},
+	[116] = {3031, 3492},
+	[117] = {3031, 3607, 17809, 17810, 17812, 17813, 17817, 17818, 17819, 17820, 17821, 17846},
+	[118] = {3031, 3607, 17809, 17810, 17812, 17813, 17817, 17818, 17819, 17820, 17821, 17825, 17846},
+	[119] = {3031, 3607, 17809, 17810, 17812, 17813, 17817, 17818, 17819, 17820, 17821, 17825, 17846, 17859},
+	[120] = {3035, 6571, 14681},
+	[121] = {3031, 3035, 3049, 3084, 3123, 3312, 3557, 3567, 5944, 6499, 6536},
+	[122] = {3031, 3578, 10272},
+	[123] = {3155, 6571, 8759, 9642, 11609},
+	[124] = {238, 239, 3031, 3035, 3037, 3279, 8084, 9057, 14079, 14083, 14087},
+	[125] = {2389, 2950, 3031, 3097, 3122, 3459, 3470, 3473, 3577, 3601, 3658, 3738, 5552, 6091, 8894},
+	[126] = {3031, 3492},
+	[127] = {3031, 3556, 3582, 10279},
+	[128] = {236, 237, 3031, 12317},
+	[129] = {3031, 3274, 3286, 3353, 3359, 3409, 7533, 8010, 11456, 11492},
+	[130] = {3028, 3031, 3112, 3115, 3265, 3287, 3338, 3353, 3441, 3492, 10283},
+	[131] = {3031, 15793, 16122, 16123, 16124, 16138},
+	[132] = {237, 829, 3007, 3008, 3031, 3053, 3055, 3351, 3357, 3370, 3371, 5801, 5879, 7290, 7364, 7437, 7441, 7449},
+	[133] = {762, 3031, 3067, 3577, 5897, 8050},
+	[134] = {3031, 3316, 3350, 3577, 8029, 10196, 10407, 10421, 11479},
+	[135] = {},
+	[136] = {266, 3012, 3031, 3093, 3269, 3294, 3384, 3410, 3413, 3577, 7398, 9657},
+	[137] = {236, 3031, 3093, 3269, 3294, 3384, 3410, 3413, 3577, 7398, 9657},
+	[138] = {236, 3031, 3093, 3266, 3275, 3305, 3330, 3384, 3410, 3413, 3577, 7398, 7452, 9657},
+	[139] = {3031, 3280, 3365, 3366, 3409},
+	[140] = {},
+	[141] = {953, 3031, 3091, 5880, 8894, 9655},
+	[142] = {},
+	[143] = {266, 268, 3031, 3072, 3075, 3147, 5934, 12308},
+	[144] = {236, 237, 266, 268, 678, 3031, 3069, 3147, 12308},
+	[145] = {268, 347, 2885, 2914, 3031, 3050, 3061, 3077, 3289, 3551, 3600, 9646, 10303, 11492, 11493},
+	[146] = {238, 239, 3031, 3035, 3364, 3461, 3554, 3582, 5021, 5479, 5801, 5944, 6299, 6499, 6558, 7368, 7388, 7412, 9058},
+	[147] = {239, 3028, 3031, 3114, 3267, 3357, 3370, 3577, 5926, 6102},
+	[148] = {9055},
+	[149] = {266, 268, 3026, 3031, 3042, 3059, 3098, 5021, 12482},
+	[150] = {238, 239, 3031, 3035, 3069, 8531, 9056, 9058},
+	[151] = {647, 813, 814, 3032, 3035, 3728, 3740, 5014, 8084, 10300, 12320},
+	[152] = {},
+	[153] = {},
+	[154] = {},
+	[155] = {16136, 16155, 16160, 16161, 16162, 16163, 16164, 16175},
+	[156] = {3031, 3578, 5895, 12730, 14017},
+	[157] = {238, 239, 3031, 3032, 3052, 5895, 12683, 12730, 14012, 14013, 14040, 14041, 14042, 14085, 14252},
+	[158] = {238, 239, 3029, 3031, 3035, 12683, 12730, 14010, 14011, 14043, 14044, 14142, 14247, 14248, 14250},
+	[159] = {3029, 3031, 3035, 3052, 3578, 5895, 12730, 13987, 13990, 14008, 14009, 14085, 14247},
+	[160] = {3031, 3032, 3052, 3347, 5895, 8895, 9016, 12683, 12730},
+	[161] = {3029, 3031, 3035, 3052, 3578, 5895, 12730, 13987, 13990, 14008, 14009, 14085, 14247},
+	[162] = {238, 239, 3029, 3031, 3035, 12683, 12730, 14010, 14011, 14043, 14044, 14142, 14247, 14248, 14250},
+	[163] = {238, 239, 3031, 3032, 3052, 5895, 12683, 12730, 14012, 14013, 14040, 14041, 14042, 14085, 14252},
+	[164] = {3031, 3032, 3578, 5895, 12683, 12730, 14017},
+	[165] = {3577, 3582, 10297},
+	[166] = {3028, 3030, 3031, 3032, 3034, 3035, 3037, 3038, 3039, 3041, 5944, 6299, 6499, 9054, 9055},
+	[167] = {3598, 6571, 14671},
+	[168] = {239, 2842, 2903, 3029, 3035, 3051, 3280, 3386, 3450, 3583, 3732, 5791, 5919, 5948, 7365},
+	[169] = {238, 2848, 3030, 3031, 3032, 3033, 3034, 3035, 3039, 3048, 3049, 3055, 3060, 3063, 3098, 3281, 3284, 3306, 3320, 3356, 3364, 3366, 3414, 3420, 3731, 5954, 6499, 7368, 7382, 7393, 7642, 7643, 9057},
+	[170] = {238, 3028, 3029, 3030, 3031, 3032, 3035, 3048, 3049, 3055, 3098, 3281, 3284, 3356, 3381, 3391, 3419, 3420, 3731, 5906, 5911, 7368, 7643, 9057, 20062},
+	[171] = {3031},
+	[172] = {266, 268, 2920, 3027, 3030, 3031, 3062, 3078, 3287, 3305, 3353, 3413, 3415, 9647},
+	[173] = {1781, 3115, 3120},
+	[174] = {281, 3032, 5875, 5910, 11634},
+	[175] = {3582, 12544, 12545},
+	[176] = {239, 3008, 3031, 3033, 3035, 3062, 3281, 3304, 3357, 3383, 3449, 3456, 3554, 3577, 5741, 5944, 6299, 6499, 7419, 7427, 10298},
+	[177] = {3028, 3029, 3030, 3031, 3032, 3033, 3034, 3035, 3037, 3038, 8084, 9057, 21158, 21164, 21178, 21179, 21180, 21182, 21183},
+	[178] = {},
+	[179] = {},
+	[180] = {238, 3031, 3037, 3082, 3103, 3147, 3593, 5922, 9635, 11465},
+	[181] = {826, 827, 3031, 3033, 3035, 3049, 3069, 3147, 3275, 3307, 3415, 3451, 3471, 5944, 6299, 6499, 6558},
+	[182] = {236, 237, 816, 3031, 3037, 3048, 3061, 3073, 5944, 7428, 7440, 8050, 8775, 9063, 9064, 9065, 9066, 9304, 9655, 12601},
+	[183] = {236, 3031, 3035, 3098, 3114, 3434, 8075, 8192, 11449},
+	[184] = {238, 3029, 3031, 3041, 3051, 3062, 3077, 3241, 3324, 3334, 10290},
+	[185] = {3031},
+	[186] = {9374, 9375, 9382, 9401},
+	[187] = {3031},
+	[188] = {3031},
+	[189] = {3031},
+	[190] = {9372, 9373, 9383, 9399},
+	[191] = {},
+	[192] = {3031},
+	[193] = {},
+	[194] = {9615},
+	[195] = {238, 239, 3031, 3035, 3052, 3061, 3383, 5741, 5925, 5944, 6299, 6499, 6546, 7420},
+	[196] = {236, 3028, 3031, 3061, 3071, 3275, 3285, 3297, 3301, 3322, 3349, 3351, 3409, 3416, 3449, 3557, 3583, 5877, 5920, 7430, 11457},
+	[197] = {266, 3031, 3583, 11457},
+	[198] = {236, 2842, 2903, 3029, 3031, 3051, 3061, 3280, 3373, 3386, 3392, 3428, 3450, 3583, 3732, 5882, 5948, 7378, 7399, 7402},
+	[199] = {268, 818, 3031, 3583, 3732},
+	[200] = {236, 237, 3031, 16131},
+	[201] = {237, 238, 830, 3031, 3035, 3577, 4033, 7642, 7643, 8094, 9057, 10384, 10385, 10387, 11671, 11672, 11673, 11688, 11691, 12549},
+	[202] = {238, 3028, 3031, 3035, 3577, 4033, 5904, 7404, 7643, 10384, 10385, 10387, 10390, 11651, 11657, 11658, 11659, 11660, 11661, 11674, 11691, 11693},
+	[203] = {238, 3006, 3030, 3031, 3035, 3038, 3071, 3577, 8043, 10386, 10387, 10397, 10398, 10438, 10439, 11454, 11658, 12307, 12549},
+	[204] = {239, 3006, 3030, 3031, 3035, 3428, 3577, 7643, 10384, 10386, 10387, 10388, 10404, 10405, 10406},
+	[205] = {236, 237, 3031, 8039, 12309},
+	[206] = {},
+	[207] = {3031, 3114, 3115, 3116, 3337, 3357, 3441, 3732, 5925},
+	[208] = {3031, 3582, 9058, 10279},
+	[209] = {},
+	[210] = {814, 3031, 3097, 3456, 3492, 5880, 7452, 10305, 10422, 12600, 16122, 16123, 16124, 16126, 16133, 16135, 16142},
+	[211] = {3577},
+	[212] = {647, 3031, 3033, 3723, 3726, 9013, 9014, 9015, 9017, 12311},
+	[213] = {9615},
+	[214] = {3031, 3097, 3274, 3276, 3378, 3430, 3456, 3505, 3559, 3723, 5880},
+	[215] = {},
+	[216] = {813, 3029, 3031, 3046, 3059, 3097, 3147, 3311, 3584, 3723, 5880, 11458, 11463},
+	[217] = {266, 3031, 3033, 3092, 3275, 3305, 3351, 3377, 3413, 3552, 3723, 5880, 12600},
+	[218] = {},
+	[219] = {3031, 3097, 3274, 3378, 3456, 3559, 3577, 5880},
+	[220] = {3031, 3092, 3266, 3349, 3358, 3375, 3425, 3446, 3457, 3723, 5880, 7363},
+	[221] = {2920, 3031, 3114, 3299, 3346, 3347, 3361, 3403, 3441, 3471},
+	[222] = {647, 2920, 3031, 3114, 3298, 3299, 3361, 3403, 3448, 3560},
+	[223] = {266, 2920, 3002, 3031, 3056, 3058, 3114, 3115, 3116, 3299, 3361, 3403},
+	[224] = {237, 774, 1781, 3031, 3147, 8894, 9057, 10305, 10422, 12600},
+	[225] = {811, 947, 3031, 3035, 8052, 10305, 10310, 12600},
+	[226] = {9615},
+	[227] = {237, 647, 827, 2647, 2933, 3031, 3032, 3038, 3071, 3330, 3574, 3584, 5910, 7378, 11470, 11486},
+	[228] = {},
+	[229] = {237, 3031, 3059, 3265, 3408, 3409, 3418, 7364, 10276, 10280, 11512},
+	[230] = {3007, 3017, 3027, 3031, 3042, 3045, 3046, 3299, 3492, 9649, 11466, 12482, 12483},
+	[231] = {236, 237, 816, 820, 822, 825, 3028, 3031, 3035, 3349, 3583, 5944, 7430, 7451, 8027, 8043, 8092, 8093, 9665},
+	[232] = {3044, 3443, 3577, 3582},
+	[233] = {3031, 3285, 3376, 3378, 3410, 3447, 3552, 5921, 8011, 9635},
+	[234] = {237, 266, 347, 2917, 3031, 3037, 3061, 3073, 3082, 3147, 3447, 3509, 3551, 3563, 3593, 3600, 3661, 3738, 5922, 9635, 11465},
+	[235] = {3031, 3413, 9635},
+	[236] = {2901, 3031, 3350, 3447, 3448, 3449, 3551, 3592, 5921, 7438, 9635, 11464},
+	[237] = {13429},
+	[238] = {266, 268, 3031, 3447, 17458, 17463},
+	[239] = {},
+	[240] = {237, 268, 761, 3007, 3031, 3033, 3051, 3054, 3073, 3287, 3313, 3415, 7449},
+	[241] = {948, 3031, 3035, 8051},
+	[242] = {237, 2828, 2995, 3029, 3031, 3051, 3055, 3071, 3084, 3324, 3567, 5668, 5801, 5810, 6087, 7426, 9638, 11455, 11652},
+	[243] = {},
+	[244] = {236, 237, 3031, 7449, 7454, 15793, 16124, 16125, 16138},
+	[245] = {3282, 3292, 3432, 3740, 9690},
+	[246] = {836},
+	[247] = {3582, 12544, 12545},
+	[248] = {238, 239, 3031, 3032, 3033, 3035, 3092, 3279, 3369, 3415, 3428, 3432, 3725, 5880, 7413, 7437, 7452, 7454, 10310, 12600, 16121, 16122, 16123, 16126, 16142},
+	[249] = {811, 3030, 3031, 3035, 3098, 3269, 3326, 3370, 3428, 3735, 9668},
+	[250] = {},
+	[251] = {1781, 3031, 3035, 3315, 3428, 5880, 9632, 10310, 10390, 10406, 10408, 10422, 10426, 12600},
+	[252] = {238, 239, 281, 3031, 3035, 6499, 7642, 7643, 9057, 10310, 10323, 10384, 10385, 10386, 10387, 10388, 10389, 10390, 10406, 10438, 10449, 10450, 10451, 12801},
+	[253] = {9391},
+	[254] = {3031},
+	[255] = {3031},
+	[256] = {238, 239, 3030, 3031, 3035, 3318, 3381, 3577, 5911, 5944, 7401, 7412, 9057, 11472, 21176, 21201},
+	[257] = {},
+	[258] = {237, 647, 827, 2933, 2948, 3031, 3041, 3574, 3588, 5912, 7378, 10310, 11470, 11486},
+	[259] = {},
+	[260] = {2948, 2949, 2950, 2954, 3178},
+	[261] = {},
+	[262] = {236, 239, 3031, 3032, 3035, 5876, 5881, 10289, 10384, 10386, 10387, 10413, 10414},
+	[263] = {347, 2885, 2902, 2905, 2914, 3012, 3031, 3035, 3037, 3050, 3061, 3077, 3105, 3147, 3289, 3551, 3563, 3600, 3661, 3736, 3738, 5786, 9646, 11492, 11493},
+	[264] = {281, 812, 821, 822, 823, 2852, 3007, 3010, 3026, 3027, 3028, 3029, 3030, 3031, 3032, 3033, 3035, 3062, 3265, 3275, 3290, 3303, 3360, 3364, 3366, 3414, 3420, 3422, 3439, 3442, 5903, 5944, 7382, 7388, 7403, 7405, 7407, 7410, 7411, 7414, 7416, 7417, 7418, 7422, 7423, 7427, 7433, 7435, 7451, 8040, 8041, 8057, 8074, 8075, 8076, 8090, 8096, 8098, 8100, 8102, 9057, 9058},
+	[265] = {3031, 3115, 3492, 12551, 12552, 12553, 12554, 12555, 12556, 12786, 12787},
+	[266] = {238, 3030, 3031, 3032, 3033, 3035, 3567, 7643, 9057, 16124, 16125, 20203, 20204},
+	[267] = {3031, 3286, 3578, 9640},
+	[268] = {2920, 3033, 3069, 3075, 3147, 3275, 3307, 3415, 3471, 11513},
+	[269] = {},
+	[270] = {826, 946, 3031, 3035, 8049, 9636},
+	[271] = {763, 3031, 3285, 3350, 3592, 5921, 7438, 9635, 12600, 12806},
+	[272] = {},
+	[273] = {},
+	[274] = {239, 3035, 3369, 3371, 3419, 3724, 6499, 7368, 7421, 7439, 7452, 7643, 9034, 9056, 9057, 10304, 12311},
+	[275] = {238, 3031, 3052, 10328, 10386, 10439, 10444},
+	[276] = {},
+	[277] = {11684},
+	[278] = {3492, 3577, 10407},
+	[279] = {236, 811, 3018, 3025, 3032, 3033, 3035, 3042, 3370, 3440, 7426, 8084, 9631, 11468},
+	[280] = {238, 3026, 3030, 3031, 3035, 3039, 3346, 7413, 7643, 14082, 14083, 14753},
+	[281] = {},
+	[282] = {3031, 3115, 3271, 3318, 3582, 5944, 6499, 6558, 6570, 6571},
+	[283] = {},
+	[284] = {3031, 3351, 3413, 5880},
+	[285] = {3031, 3349, 3446, 3577, 7363, 7438, 9057, 18994, 18995},
+	[286] = {238, 239, 3031, 3035, 3104, 3110, 3111, 3114, 3115, 3116, 3125, 3265, 3578, 3582, 5880, 5895, 5925, 5951, 7404, 7407, 7418, 9058, 10389, 16120, 16123, 16126, 16279, 20062, 20198, 20199},
+	[287] = {},
+	[288] = {2842, 2903, 3029, 3031, 3051, 3061, 3284, 3373, 3386, 3392, 3428, 3450, 3583, 3732, 7290, 7402, 7441},
+	[289] = {266, 3031, 3583, 8072, 9661},
+	[290] = {266, 3031, 3093, 3269, 3294, 3384, 3413, 3577, 7290, 7441, 7460, 9658},
+	[291] = {266, 268, 1781, 3031, 3093, 3294, 3384, 3413, 3582, 7290, 7441, 7460, 9658},
+	[292] = {},
+	[293] = {},
+	[294] = {3031, 3130, 3272, 3277, 3412, 3562, 3578, 9648},
+	[295] = {},
+	[296] = {},
+	[297] = {3031, 3035, 3279, 9689},
+	[298] = {239, 3007, 3031, 3033, 3035, 3065, 3364, 3554, 3577, 5021, 5911, 5944, 6499, 6558, 7368, 7404, 7456, 8016, 8899},
+	[299] = {},
+	[300] = {238, 821, 826, 3007, 3028, 3029, 3030, 3031, 3035, 3036, 3280, 3320, 3554, 5909, 5911, 5914, 5944, 6299, 6499, 6558, 7368, 7642, 7643, 8016, 8039, 9057, 9058, 16115, 19391},
+	[301] = {},
+	[302] = {3031, 3093, 3286, 3362, 3559, 3602},
+	[303] = {1781, 3012, 3031, 3093, 3282, 3351, 3383, 3413, 3591, 8010, 10278, 10310, 10426},
+	[304] = {238, 281, 826, 3035, 3041, 3043, 3052, 3079, 3364, 5911, 5914, 5954, 6499, 6528, 7368, 7642, 7643, 10341, 10342, 10343, 10344, 10345, 16120, 16121, 16122, 16124, 20062, 20063, 20064, 20065, 20066, 20067, 20068, 20069, 20070, 20071, 20072, 20073, 20074, 20075, 20076, 20077, 20078, 20079, 20080, 20081, 20082, 20083, 20084, 20085, 20086, 20087, 20088, 20089, 20090, 20264, 20274, 20276, 20277, 20278, 20279, 20280},
+	[305] = {3031, 11512},
+	[306] = {236, 3031, 3035, 3275, 3359, 3413, 3450, 3483, 3558, 3577, 5878, 7363, 7401, 11472},
+	[307] = {238, 812, 813, 3031, 3032, 3035, 3383, 3557, 5944, 6499, 7642, 7643, 8896, 10310, 10323, 10384, 10385, 10386, 10387, 10388, 10390, 10392, 10406, 10438, 10449, 10450, 10451},
+	[308] = {236, 238, 239, 823, 2850, 2903, 2993, 3006, 3007, 3013, 3026, 3027, 3028, 3029, 3031, 3032, 3033, 3034, 3035, 3038, 3041, 3046, 3048, 3049, 3051, 3054, 3055, 3058, 3060, 3061, 3062, 3063, 3076, 3084, 3098, 3116, 3275, 3281, 3309, 3324, 3335, 3360, 3364, 3366, 3414, 3420, 3555, 5943, 5954, 6299, 6499, 6553, 7365, 7368, 7405, 7428, 7431, 7433, 7439, 7443, 7454, 7455, 7642, 7643, 8038, 8050, 8056, 8059, 8073, 8074, 8075, 8076, 8090, 9058},
+	[309] = {2828, 3049, 3282, 3292, 3432, 3565, 3740, 5909, 9690},
+	[310] = {},
+	[311] = {},
+	[312] = {2920, 3031, 3052, 3114, 3291, 3367, 3377, 3492, 5913, 10291, 11467, 11484},
+	[313] = {266, 3030, 3031, 3492, 3577},
+	[314] = {236, 828, 3031, 3053, 3055, 3265, 3351, 3357, 3370, 3371, 3372, 3448, 3557, 5879},
+	[315] = {236, 3031, 3351, 3357, 3370, 3371, 3372, 3448},
+	[316] = {3031},
+	[317] = {3031, 3264, 3286, 3352, 3353, 3359, 3409, 3410, 3577, 8044},
+	[318] = {},
+	[319] = {3031},
+	[320] = {236, 237, 3031, 3032, 3035, 3732, 7643, 9057, 21144, 21164, 21172, 21178, 21179, 21180, 21197},
+	[321] = {3031, 3033, 9057, 21178, 21179, 21180, 21182, 21183},
+	[322] = {239, 3028, 3029, 3030, 3031, 3033, 3035, 5880, 8775, 21103, 21143, 21144, 21158, 21167, 21178, 21180, 21183, 21292},
+	[323] = {238, 3031, 3032, 3035, 3037, 3038, 5880, 7643, 8775, 9057, 21103, 21143, 21158, 21165, 21167, 21170, 21178, 21179, 21180, 21183},
+	[324] = {3031, 3492, 3577, 10407},
+	[325] = {16155, 16160, 16161, 16162, 16163, 16164, 16175, 16205},
+	[326] = {},
+	[327] = {1781, 3031, 3115, 3120, 3267, 3294, 3337, 3355, 3361, 3462, 3578, 11539},
+	[328] = {1781, 3031, 3115, 3120, 3267, 3294, 3337, 3355, 3361, 3462, 3578},
+	[329] = {3031, 3115, 3120, 3267, 3294, 3337, 3355, 3361, 3462, 3578},
+	[330] = {1781, 3031, 3115, 3120, 3267, 3294, 3337, 3355, 3361, 3462, 3578, 11539},
+	[331] = {266, 268, 3031, 3049, 3063, 3269, 3360, 3732, 8072, 8775, 12601, 12801},
+	[332] = {239, 3026, 3027, 3028, 3029, 3031, 3032, 3033, 3038, 3041, 3046, 3049, 3051, 3054, 3055, 3062, 3063, 3066, 3069, 3070, 3076, 3079, 3081, 3084, 3098, 3275, 3281, 3284, 3290, 3320, 3324, 3356, 3420, 6299, 6499, 7365, 7368, 9058},
+	[333] = {238, 811, 812, 814, 3032, 3035, 3436, 7413, 7643, 9302, 10309},
+	[334] = {2885, 3029, 3031, 3097, 3266, 3273, 3282, 3297, 3311, 3410},
+	[335] = {3031, 3275, 3322, 3349, 3416, 3557, 3583, 5877, 5920, 7430},
+	[336] = {237, 2995, 3031, 3725, 5801, 6087},
+	[337] = {266, 268, 3031, 3042, 3328, 3661, 6299, 12482},
+	[338] = {3031, 3274, 3286, 3353, 3359, 3409, 7533, 8010, 11456, 11492},
+	[339] = {236, 237, 3031, 3035, 3037, 3071, 3155, 3324, 5668, 5925, 6299, 9692, 10316, 11484, 11493},
+	[340] = {237, 3027, 3031, 3059, 3098, 3567, 8076},
+	[341] = {},
+	[342] = {268, 2831, 2933, 3031, 3032, 3574, 3607, 3661, 5910, 7378, 11456},
+	[343] = {},
+	[344] = {238, 823, 3031, 3035, 3046, 3421, 3453, 5021, 6299, 6499, 6558, 7418, 7643, 8061, 8082, 8896, 9660},
+	[345] = {},
+	[346] = {6571},
+	[347] = {},
+	[348] = {3031, 3052, 3347, 8894},
+	[349] = {1781, 2920, 3007, 3031, 3033, 3035, 3039, 3050, 3283, 3377, 3409, 3456, 3554, 5880, 10310, 10315},
+	[350] = {2948, 2949, 2950, 2954, 3178},
+	[351] = {},
+	[352] = {836, 841, 2392, 2875, 2906, 2950, 2983, 2992, 2995, 3003, 3031, 3042, 3046, 3147, 3454, 3463, 3572, 3585, 3586, 3590, 3598, 3599, 3606, 4871, 5021, 5792, 5890, 5894, 5902, 6276, 6392, 6393, 6496, 6500},
+	[353] = {238, 239, 3031, 3035, 3104, 3110, 3111, 3114, 3115, 3116, 3125, 3265, 3578, 3582, 5880, 5895, 5925, 5951, 7404, 7407, 7418, 10389, 16120, 16123, 16126, 16279, 20062, 20198, 20199},
+	[354] = {2914, 3031, 3266, 3269, 3274, 3279, 3582, 6570, 6571},
+	[355] = {3031, 3093, 3587},
+	[356] = {238, 3010, 3029, 3031, 3035, 3036, 3037, 3041, 3051, 3055, 3062, 3071, 3079, 3084, 3155, 3324, 3370, 3381, 5799, 5944, 6299, 6499, 6558, 7368, 7414, 7643, 9058},
+	[357] = {},
+	[358] = {3031, 3035, 6499, 7642, 7643, 10323, 10385, 10386, 10387, 10388, 10390, 10392, 10406, 10438, 10449, 10450, 10451},
+	[359] = {236, 266, 3031, 3032, 3097, 3723, 3724, 3726, 7443, 9683},
+	[360] = {},
+	[361] = {},
+	[362] = {821, 826, 3010, 3019, 3028, 3031, 3035, 3071, 3124, 3147, 3280, 3320, 5944, 6499, 9636, 9664, 12600},
+	[363] = {238, 239, 821, 3008, 3013, 3016, 3019, 3026, 3027, 3028, 3029, 3030, 3031, 3032, 3033, 3035, 3081, 3303, 3344, 3360, 3364, 3371, 3381, 3382, 3554, 3567, 5954, 6499, 7388, 7412, 7453, 7456, 7642, 7643, 8042, 8043, 8051, 8073, 8074, 8075, 8076, 8090, 8098, 8896, 8899, 9057},
+	[364] = {238, 239, 821, 826, 827, 3027, 3031, 3035, 3071, 3116, 3271, 3280, 3281, 3318, 3582, 4871, 5910, 5914, 5925, 5944, 6499, 6553, 6558, 7368, 7421, 7426, 8896, 9057, 9058, 9637},
+	[365] = {239, 3031, 3282, 3369, 3371, 3413, 3724, 6499, 7368, 7421, 7439, 7452, 7643, 8895, 8896, 9034, 9056, 9057, 10304},
+	[366] = {3027, 3031, 3035, 3053, 3081, 3725, 3741, 5479, 5897, 7419, 7428, 7439, 7643, 10317, 10389},
+	[367] = {},
+	[368] = {9615},
+	[369] = {239, 347, 2949, 2995, 3003, 3004, 3031, 3048, 3265, 3279, 3280, 3350, 3381, 3382, 3385, 3419, 3447, 3563, 3572, 3577, 3592, 3658, 5911, 7364, 11450, 11510},
+	[370] = {830, 3035, 3053, 3351, 3371, 5879},
+	[371] = {238, 239, 268, 811, 812, 813, 814, 3031, 3035, 3279, 5909, 5910, 5911, 5912, 16099, 16103, 16117, 16140, 16143, 16164},
+	[372] = {3031, 3345, 3351, 3357, 3445, 5876, 5881},
+	[373] = {236, 237, 819, 829, 3028, 3031, 3035, 3284, 3373, 5912, 7290, 7441, 7449, 19362, 19363},
+	[374] = {238, 281, 3030, 3031, 3035, 3554, 7643, 9058, 14077, 14083, 14086, 14088, 14089, 14172, 14246},
+	[375] = {},
+	[376] = {3031, 3042, 3286, 3307, 3725, 11481},
+	[377] = {822, 3028, 3029, 3031, 3033, 3035, 3344, 3360, 3371, 3381, 3382, 3554, 3567, 5954, 6499, 7388, 7453, 7456, 8073, 8074, 8075, 8098, 9057, 20062, 20063, 20264, 20274, 20276},
+	[378] = {238, 239, 3017, 3031, 3035, 3042, 3334, 3335, 8898, 10290, 12482, 12483, 12509},
+	[379] = {},
+	[380] = {3031},
+	[381] = {236, 237, 238, 239, 268, 811, 812, 813, 814, 3031, 3035, 5909, 5911, 5912, 5913, 7436, 16099, 16103, 16117, 16139, 16142, 16164},
+	[382] = {},
+	[383] = {2920, 3030, 3085, 3350, 3354, 3359, 3447, 3448, 3449, 3586, 3601, 5875, 5907, 7394, 7397, 7400, 11469},
+	[384] = {},
+	[385] = {3492, 3577},
+	[386] = {237, 3029, 3031, 3035, 3061, 3079, 3081, 3098, 3369, 3370, 3392, 3436, 3582, 4839, 8014, 10282},
+	[387] = {236, 237, 829, 3027, 3028, 3029, 3031, 3284, 3373, 7290, 7441, 7449, 9661},
+	[388] = {942, 3031, 3035, 8050},
+	[389] = {237, 819, 823, 3031, 3067, 3311, 3574, 3732, 7290, 7387, 7441, 7449, 7459},
+	[390] = {},
+	[391] = {},
+	[392] = {3031, 3035, 12600},
+	[393] = {3031},
+	[394] = {238, 239, 676, 818, 2852, 2995, 3031, 3051, 3324, 5904, 5911, 8012, 8074, 9045, 9056, 9058, 9067},
+	[395] = {},
+	[396] = {3031},
+	[397] = {},
+	[398] = {266, 3031, 3093, 3346},
+	[399] = {266, 3031, 3032, 3326, 14083, 14225},
+	[400] = {},
+	[401] = {266, 3031, 3269, 8775, 8894, 12601},
+	[402] = {238, 812, 3031, 3032, 3033, 3035, 3039, 3041, 3326, 3333, 5904, 7437, 7643, 8027, 8084, 9028, 9067, 9654, 10310, 10451, 16118, 16121, 16123, 16126, 16138},
+	[403] = {901, 3003, 3031, 3054, 3268, 3277, 3336, 3355, 3412, 3552, 5096, 5901},
+	[404] = {647, 940, 1781, 3031, 3032, 3130, 5880, 10305, 10422, 12600},
+	[405] = {13991, 13993, 13994, 13995, 13997, 13999, 14000, 14001},
+	[406] = {3581},
+	[407] = {3035, 13429},
+	[408] = {238, 239, 281, 3019, 3030, 3031, 3032, 3035, 3036, 3038, 3039, 3105, 3113, 3322, 3340, 3360, 3364, 3414, 3582, 5944, 6499, 6558, 7368, 7413, 7452, 8061, 8896, 9058},
+	[409] = {238, 817, 3027, 3035, 3038, 3280, 3318, 3360, 4871, 6499, 6553, 6558, 9058, 9637},
+	[410] = {281, 3031, 3032, 3313, 3556, 3582, 10279, 10328},
+	[411] = {3031},
+	[412] = {},
+	[413] = {238, 281, 3030, 3031, 3035, 3098, 3554, 7643, 9058, 14077, 14083, 14086, 14088, 14089, 14249, 14251},
+	[414] = {266, 3031, 3050, 3084, 3093, 3357, 3587, 5883, 11471},
+	[415] = {},
+	[416] = {},
+	[417] = {3031},
+	[418] = {},
+	[419] = {},
+	[420] = {3031},
+	[421] = {},
+	[422] = {3031, 3033, 9640, 9692, 10455, 10457},
+	[423] = {3031, 3577},
+	[424] = {239, 3026, 3027, 3028, 3029, 3031, 3032, 3033, 3038, 3041, 3046, 3048, 3049, 3051, 3054, 3062, 3063, 3066, 3069, 3070, 3076, 3079, 3081, 3098, 3275, 3281, 3284, 3290, 3320, 3324, 3356, 3364, 3414, 3420, 6299, 6499, 7365, 7368, 9058},
+	[425] = {236, 237, 238, 268, 817, 818, 826, 3031, 3035, 3037, 3039, 3071, 3280, 3320, 3419, 5880, 5909, 5911, 5914, 7643, 8074, 9636, 16115, 16120, 16122, 16126, 16130, 16131, 16141},
+	[426] = {},
+	[427] = {3031, 3032, 3723, 17824, 19110, 19111},
+	[428] = {236, 3027, 3031, 3035, 3098, 3434, 7419, 11449},
+	[429] = {},
+	[430] = {},
+	[431] = {3028, 3031, 3114, 3275, 3357, 3370, 3577, 5926, 6100},
+	[432] = {237, 3029, 3035, 7428, 8059, 8895, 8898, 9303, 9604, 9613},
+	[433] = {237, 820, 3026, 3027, 3031, 3032, 3035, 3037, 3055, 3059, 3062, 3098, 3289, 3324, 3373, 3432, 3435, 3567, 9057, 12304},
+	[434] = {3577, 3582, 9691},
+	[435] = {3035, 6571, 11681, 12737, 14173},
+	[436] = {238, 239, 3028, 3030, 3033, 7642, 9057, 21143, 21144, 21146, 21158, 21179, 21180, 21183, 21197, 21218},
+	[437] = {},
+	[438] = {},
+	[439] = {239, 3028, 3031, 3035, 3428, 5876, 5881, 10384, 10385, 10386, 10387, 10408, 10409, 10410, 11673},
+	[440] = {237, 238, 3031, 3033, 3035, 3037, 3052, 3065, 3071, 5876, 5881, 8043, 10328, 10386, 10439, 10444},
+	[441] = {3031, 5881, 7643, 10385, 10387, 10390},
+	[442] = {236, 239, 3031, 3032, 3035, 3428, 5876, 5881, 10289, 10328, 10384, 10386, 10387, 10408, 10415, 10416},
+	[443] = {236, 3028, 3031, 5876, 5881, 10289, 10328, 10384, 10386, 10388, 10406, 10417, 10418, 10419},
+	[444] = {237, 238, 3030, 3031, 3035, 5881},
+	[445] = {236, 239, 3030, 3031, 3035, 5876},
+	[446] = {266, 3028, 3031, 3269, 3277, 3313, 3347, 3358, 3377, 3444, 5876, 5881},
+	[447] = {268, 3031, 3033, 3037, 3052, 3061, 3065, 3066, 3122, 3407, 3565, 4000, 5876, 5881},
+	[448] = {266, 3031, 3032, 3264, 3282, 3294, 3345, 3351, 3357, 3445, 5876, 5881},
+	[449] = {236, 239, 3031, 3032, 3035, 3428, 5876, 5881, 10289, 10384, 10386, 10387, 10413, 10414},
+	[450] = {3029, 3030, 3032, 3033, 3035, 8053, 8054, 8056, 9058},
+	[451] = {238, 813, 2995, 3031, 3035, 3097, 3318, 3320, 3342, 3371, 3429, 3725, 5880, 7427, 7452, 7643, 9057, 12600, 16119, 17826, 17827, 17828, 17829, 17830, 17831, 17847, 17855, 17856, 17857},
+	[452] = {238, 239, 813, 2995, 3031, 3035, 3097, 3318, 3320, 3392, 3415, 3428, 3429, 3725, 5880, 5904, 7427, 7452, 9057, 10422, 12600, 16120, 16123, 16124, 16127, 16142},
+	[453] = {236, 238, 812, 813, 3031, 3035, 3097, 3318, 3320, 3324, 3415, 3428, 3725, 7452, 9057, 10422, 12600, 17829, 17830, 17831, 17847, 17848, 17849, 17850, 17855, 17856, 17857},
+	[454] = {238, 239, 3016, 3026, 3027, 3031, 3035, 3039, 3081, 3147, 3324, 3428, 5741, 5806, 5944, 6299, 6499, 6525, 7407, 7413, 8895, 8896, 10316},
+	[455] = {238, 239, 3031, 3035, 3725, 5880, 12600, 17827, 17829, 17851, 17852, 17853, 17854, 17855, 17856, 17857},
+	[456] = {6571, 14683, 14684, 14685, 14741},
+	[457] = {236, 237, 825, 3006, 3031, 3033, 3035, 3049, 3062, 3079, 3728, 5911, 7368, 7443, 8073, 9027, 11454, 12599},
+	[458] = {266, 268, 678, 3031, 3046, 3061, 3598, 3723, 3739, 6393, 7440},
+	[459] = {},
+	[460] = {396},
+	[461] = {238, 239, 2948, 2949, 2950, 2958, 2965, 2966, 3028, 3031, 3035, 3052, 3053, 3067, 3071, 3091, 3092, 3093, 3098, 3265, 3284, 5954, 6299, 6499, 7383, 7386, 7404, 7407, 7416, 7418, 7439, 7440, 7443, 7449, 7642, 7643, 8082, 8084, 8092, 8094, 8895, 8898},
+	[462] = {},
+	[463] = {},
+	[464] = {238, 239, 817, 818, 3028, 3031, 3035, 3037, 3051, 3280, 3429, 5880, 5909, 5911, 5914, 8093, 9636, 12600, 15793, 16115, 16119, 16123, 16127, 16130, 16131},
+	[465] = {239, 3024, 3030, 3031, 3039, 3052, 3240, 3320, 3439, 10290},
+	[466] = {239, 3031, 3035, 3049, 3051, 3053, 3055, 3351, 3370, 3371, 5879, 5886, 7416, 7419},
+	[467] = {3031, 3443, 3577, 3582, 7381, 7432, 10307, 10321},
+	[468] = {3003, 3031, 5913, 7290, 7386, 7458},
+	[469] = {3031},
+	[470] = {237, 647, 827, 2659, 2933, 2948, 3029, 3031, 3041, 3067, 3330, 3574, 3588, 3659, 5912, 7378, 11470, 11486},
+	[471] = {647, 3003, 3031, 3285, 3492, 3577, 3578, 17461, 17462},
+	[472] = {236, 3031, 3035, 3098},
+	[473] = {238, 239, 3031, 3035, 3106, 3116, 3340, 3360, 3422, 3577, 5021, 5944, 6104, 6499, 6540, 7403},
+	[474] = {814, 1781, 3028, 3031, 3081, 3084, 3097, 7387, 8895, 9057, 10305, 10422, 12600},
+	[475] = {237, 238, 761, 794, 816, 822, 3031, 3033, 8073, 8092, 8895, 9304},
+	[476] = {817, 818, 821, 3030, 3031, 3035, 3071, 3280, 8895},
+	[477] = {238, 239, 3028, 3031, 3032, 3035, 3051, 3052, 7158, 7159},
+	[478] = {238, 281, 3027, 3030, 3031, 3035, 3039, 7643, 9058, 14077, 14083, 14172, 14246, 14753},
+	[479] = {3031, 3035, 3280, 5880, 5895, 5911, 5925, 7404, 7407, 7418, 16096, 16120, 16121, 16122, 16124, 20062, 20198, 20264},
+	[480] = {},
+	[481] = {238, 811, 812, 814, 3031, 3032, 3035, 3370, 3436, 7413, 7643, 8896, 9302, 10309},
+	[482] = {},
+	[483] = {9376, 9377, 9387, 9400},
+	[484] = {9053},
+	[485] = {237, 827, 3031, 3032, 3038, 3330, 3574, 5910, 7378, 10310, 11470, 11486},
+	[486] = {268, 3031, 3033, 3046, 3072, 3348, 3586, 3587, 5883, 11511},
+	[487] = {},
+	[488] = {236, 237, 3031, 3051, 3052, 8082, 10310, 21168, 21169, 21171, 21193},
+	[489] = {3031, 3052, 3577, 12039, 12040},
+	[490] = {9615},
+	[491] = {9615},
+	[492] = {},
+	[493] = {},
+	[494] = {238, 239, 3029, 3031, 3032, 3035, 3097, 3346, 10392, 14083, 14753},
+	[495] = {},
+	[496] = {},
+	[497] = {},
+	[498] = {3019, 3031, 3033, 3320, 3364, 3382, 3387, 3415, 3420, 3442, 3451, 5944, 6299, 6499, 6570},
+	[499] = {3031, 3056, 3264, 3274, 3286, 3354, 3358, 3410, 3457, 3577, 5878, 11472},
+	[500] = {238, 239, 3030, 3031, 3032, 3033, 3035, 3098, 3577, 3582, 5878, 5911, 7368, 9057, 11472, 21174, 21175, 21204},
+	[501] = {3031, 3349, 3359, 3377, 3446, 3577, 5878, 7363, 11451, 11472, 11483},
+	[502] = {266, 3031, 3275, 3358, 3359, 3413, 3483, 5878, 7401, 11472, 11482},
+	[503] = {236, 237, 3030, 3031, 3033, 3035, 3037, 3039, 3049, 3147, 3347, 5878, 5910, 5911, 5912, 5944, 7378, 7401, 11472, 21175},
+	[504] = {268, 2920, 3031, 3073, 3355, 3559, 3595, 5878, 7425, 11472, 11473},
+	[505] = {},
+	[506] = {},
+	[507] = {347, 2885, 2914, 3031, 3050, 3061, 3077, 3289, 3551, 3600, 9646, 11492, 11493},
+	[508] = {9380, 9381, 9386, 9396},
+	[509] = {},
+	[510] = {236, 237, 3030, 3031, 3032, 3033, 3091, 3370, 3371, 3415, 5911, 7401, 9057, 11472, 21166, 21177, 21202},
+	[511] = {238, 3028, 3030, 3031, 3035, 3037, 3098, 5911, 7427, 21173, 21199, 21200},
+	[512] = {238, 239, 826, 2852, 2903, 2993, 3007, 3026, 3027, 3028, 3029, 3031, 3032, 3034, 3035, 3038, 3041, 3048, 3049, 3051, 3055, 3058, 3060, 3061, 3062, 3081, 3098, 3275, 3281, 3309, 3364, 3366, 3422, 5943, 5954, 6299, 6499, 7368, 7421, 7431, 7642, 7643, 8022, 8023, 8024, 8025, 8037, 8039, 8053, 8058, 8100, 8101},
+	[513] = {239, 3019, 3027, 3031, 3081, 3237, 3318, 3331, 3554, 7368, 10290},
+	[514] = {8820},
+	[515] = {3035, 13429},
+	[516] = {238, 239, 3028, 3031, 3035, 3275, 3331, 5479, 5801, 5944, 6491, 6499, 6537, 7368, 9058},
+	[517] = {940, 1781, 3031, 3129, 10305, 10422, 12600},
+	[518] = {3007, 3017, 3027, 3031, 3045, 3046, 3054, 3299, 3429, 3492, 5914, 9649, 10290, 11466},
+	[519] = {3031, 3337, 3492, 3607, 5792},
+	[520] = {},
+	[521] = {},
+	[522] = {3027, 3031, 3033, 3051, 3313, 3413, 3429, 3736, 5894, 7386, 8894, 8895, 9103, 9662},
+	[523] = {841, 3031, 3045, 3054, 3111, 3264, 3377, 3492, 3607, 3737, 8894, 10308},
+	[524] = {266, 3031, 3049, 3114, 3120, 3269, 3410, 3428, 3732, 3735, 8072, 9668},
+	[525] = {236, 3031, 3052, 3415, 3577, 7436, 7454, 9046, 10293, 10311},
+	[526] = {},
+	[527] = {237, 3031, 3079, 3311, 3324, 3448, 3574, 3732, 7456, 8073, 10320, 11475},
+	[528] = {3031, 3448, 10320, 11475, 18933},
+	[529] = {},
+	[530] = {3031, 3070, 3079, 3114, 3116, 3311, 3324, 3337, 3441, 3574, 3732, 5809, 10320, 11475},
+	[531] = {236, 237, 3010, 3030, 3031, 3035, 3039, 9685, 11449, 18924},
+	[532] = {3031, 3035, 3079, 3342, 3371, 3432, 3450, 3582, 5668, 5944, 6299, 6499, 6525, 6558, 10306, 10312},
+	[533] = {3031, 3035, 3385, 3577, 6299, 6574, 7387, 7451, 8043, 9027, 10306, 10312},
+	[534] = {},
+	[535] = {9615},
+	[536] = {237, 3007, 3031, 3055, 3079, 3084, 3740, 7407, 7427, 8042, 9028},
+	[537] = {},
+	[538] = {3031, 3274, 3286, 3353, 3359, 3409, 7533, 8010, 11456, 11492},
+	[539] = {},
+	[540] = {},
+	[541] = {2828, 3028, 3031, 3074, 3083, 3097, 3572, 5810, 6087, 9639, 11492},
+	[542] = {13991, 13998, 13999},
+	[543] = {3026, 3031, 3441, 3578, 3580, 5909, 7381, 7441, 19369},
+	[544] = {238, 281, 820, 3035, 3098, 5741, 5954, 6499, 16121, 16125, 16127, 20062, 20063, 20264, 20282},
+	[545] = {239, 3028, 3031, 3049, 3079, 3239, 3332, 3447, 3448, 3449, 3450, 3585, 7365, 10290},
+	[546] = {3031, 3244, 3273, 3274, 3376, 3378, 3426, 3577, 10196, 11479},
+	[547] = {2914, 3031, 3266, 3269, 3347, 3358, 3582, 10196, 11477, 11479},
+	[548] = {266, 3031, 3091, 3285, 3298, 3301, 3307, 3357, 3369, 3372, 3410, 3557, 3578, 3725, 7378, 10196, 11479, 11480},
+	[549] = {3031, 3313, 3316, 3349, 3350, 3577, 8029, 10196, 10407, 11451, 11479},
+	[550] = {2920, 3012, 3031, 3313, 3316, 3377, 3413, 3577, 10196, 10318, 11479},
+	[551] = {2839, 3031, 3072, 3277, 3358, 3597, 10196, 11452, 11478, 11479},
+	[552] = {3031, 3277, 3308, 3362, 3376, 3577, 10196, 11479},
+	[553] = {266, 818, 3031, 3049, 3063, 3084, 3265, 3287, 3307, 3316, 3322, 3347, 3357, 3359, 3384, 3391, 3393, 3394, 3437, 3557, 3578, 7395, 10196, 11453, 11479, 11480},
+	[554] = {3031, 3299, 3358, 3430, 3577, 10196, 11453, 11479, 11480},
+	[555] = {3031, 3492},
+	[556] = {},
+	[557] = {236, 237, 238, 268, 3031, 3035, 3037, 3097, 3371, 3381, 3385, 5880, 5904, 7413, 7454, 7643, 8050, 9057, 10310, 10315, 16096, 16121, 16124, 16125, 16133, 16135, 16141, 16163},
+	[558] = {238, 239, 2848, 2903, 2993, 3002, 3006, 3007, 3008, 3027, 3028, 3029, 3031, 3032, 3033, 3034, 3035, 3038, 3041, 3046, 3048, 3054, 3055, 3058, 3060, 3061, 3062, 3079, 3081, 3084, 3098, 3265, 3281, 3290, 3306, 3309, 3320, 3322, 3356, 3364, 3366, 3414, 3420, 5808, 5954, 6299, 6499, 7642, 7643, 8062, 9058},
+	[559] = {239, 945, 3031, 3033, 3098, 7439, 8092},
+	[560] = {238, 239, 3031, 3032, 3035, 3037, 3038, 3039, 3041, 3386, 3577, 5881, 5904, 7642, 8052, 10384, 10389, 10390, 11651, 11657, 11658, 11659, 11660, 11661, 12307},
+	[561] = {3577, 3582, 11445},
+	[562] = {},
+	[563] = {},
+	[564] = {},
+	[565] = {6571, 14683, 14684, 14685, 14741},
+	[566] = {3578, 7158, 7159},
+	[567] = {238, 3030, 3031, 3032, 3033, 3035, 3049, 3147, 3381, 3740, 6299, 6499, 7414, 7451, 7643, 9057},
+	[568] = {},
+	[569] = {3577, 9693},
+	[570] = {3577, 9693},
+	[571] = {},
+	[572] = {},
+	[573] = {236, 2920, 3031, 3123, 3273, 3298, 3357, 3413, 5552, 5706, 5792, 5926, 6095, 6097, 6098, 6126, 10302},
+	[574] = {236, 2995, 3031, 3273, 3287, 3383, 3421, 5461, 5552, 5813, 5926, 6096, 6097, 6098, 6126, 10302},
+	[575] = {3031, 3377, 3409, 5552, 5706, 5710, 5792, 5918, 5927, 6097, 6098, 6126, 10302},
+	[576] = {2814, 3031, 3049, 3271, 3566, 9684},
+	[577] = {2920, 3031, 3277, 3358, 3410, 5552, 5706, 5792, 5917, 5927, 5928, 6097, 6098, 6126, 10302},
+	[578] = {3031, 3114, 3115, 3116, 3264, 3294, 3337, 9642},
+	[579] = {239, 2958, 3010, 3017, 3031, 3033, 3035, 3092, 3093, 3110, 3120, 3122, 3265, 3279, 3282, 3305, 3332, 3371, 3409, 3554, 5887, 5888, 5889, 5944, 6499, 7365, 8896},
+	[580] = {},
+	[581] = {2920, 3350, 3355, 3447, 3448, 3481, 3559, 3601},
+	[582] = {3031, 11485},
+	[583] = {3577, 3582, 9650},
+	[584] = {},
+	[585] = {268, 2828, 2948, 2995, 3008, 3034, 3067, 3076, 3311, 3429, 3585, 3674, 3727, 3738, 3739, 9639, 9645, 10303},
+	[586] = {3031, 3273, 3274, 3376, 3378, 3426, 6570, 6571},
+	[587] = {},
+	[588] = {},
+	[589] = {3031, 3033, 3285, 3359, 3581, 5895, 11487},
+	[590] = {3031, 3033, 3285, 3359, 3581, 5895, 11487},
+	[591] = {238, 3026, 3027, 3031, 3032, 3073, 3098, 3370, 3581, 5895, 11488},
+	[592] = {3026, 3027, 3031, 3032, 3073, 3098, 3313, 3370, 3578, 3581, 5895, 11488},
+	[593] = {3029, 3031, 3049, 3265, 3269, 3373, 3565, 3567, 3581, 5895, 11489},
+	[594] = {3029, 3031, 3049, 3114, 3265, 3358, 5895, 11489},
+	[595] = {239, 824, 3030, 3031, 3035, 3269, 3369, 3381, 3581, 5895, 11490, 12318},
+	[596] = {3030, 3031, 3061, 3269, 3357, 5895, 11490, 12318},
+	[597] = {239, 824, 3028, 3031, 3275, 3581, 5741, 5895, 7368, 7378, 7383, 11491, 12318},
+	[598] = {3028, 3031, 3265, 3275, 3377, 3581, 5895, 8083, 11491},
+	[599] = {3577, 3595, 6541, 6542, 6543, 6544, 6545},
+	[600] = {238, 239, 3006, 3007, 3029, 3031, 3035, 3049, 3062, 3728, 5741, 5911, 7368, 7443, 8043, 8074, 9045, 11454, 12803},
+	[601] = {238, 3031, 3033, 3036, 3060, 3068, 3098, 3235, 3335, 3573, 10290},
+	[602] = {3031, 3607},
+	[603] = {},
+	[604] = {266, 3031, 3091, 3285, 3298, 3301, 3307, 3369, 3410, 3557, 3578, 3725, 10196, 11479},
+	[605] = {238, 239, 3031, 3035, 3280, 3344, 3419, 3428, 3725, 7386, 8082, 8092, 20029, 20062, 20205, 20207},
+	[606] = {3028, 3035, 3441, 3732, 5741, 5925, 10244, 10277, 12304},
+	[607] = {},
+	[608] = {},
+	[609] = {},
+	[610] = {},
+	[611] = {},
+	[612] = {281, 944, 3029, 3031, 8083},
+	[613] = {3035, 13429},
+	[614] = {},
+	[615] = {},
+	[616] = {239, 3028, 3031, 3114, 3267, 3357, 3370, 5926, 6101},
+	[617] = {3012, 3031, 3313, 3316, 3410, 18993, 18996, 18997},
+	[618] = {236, 237, 3029, 3031, 3032, 3035, 3052, 9057, 21158, 21180, 21182, 21183},
+	[619] = {238, 3031, 3033, 3035, 3725, 7449, 14078, 14753},
+	[620] = {3031, 3264, 3286, 3374, 3430, 3492, 3577, 3582, 9692},
+	[621] = {3031, 3264, 3286, 3492, 3577, 3582, 9692},
+	[622] = {3031, 3492, 8143},
+	[623] = {3031, 3409, 7366},
+	[624] = {},
+	[625] = {236, 237, 953, 3026, 3027, 3031, 3035, 3279, 5880, 7452, 8894, 8897, 9016, 21170, 21171, 21196},
+	[626] = {3031, 3042, 3357, 8031, 9058},
+	[627] = {266, 3003, 3031, 3286, 3307, 3350, 3354, 3447, 17457},
+	[628] = {3031, 10456},
+	[629] = {3031, 3032, 3035, 3327, 3351, 3429, 12546},
+	[630] = {3031, 3032, 3033, 3042, 3327, 3577, 9641},
+	[631] = {},
+	[632] = {9651},
+	[633] = {236, 237, 238, 815, 823, 3029, 3031, 3035, 3049, 3098, 3297, 3557, 3583, 8042, 8043, 8050, 8083, 9303, 9666},
+	[634] = {},
+	[635] = {238, 2903, 3029, 3031, 3051, 3052, 3061, 3066, 3369, 3373, 3381, 3392, 3407, 3428, 3450, 3732, 4831, 7386, 7456, 8052, 8074, 9694, 10313},
+	[636] = {},
+	[637] = {236, 237, 821, 2995, 3030, 3031, 3051, 3071, 3725, 5904, 7378, 7443},
+	[638] = {236, 237, 826, 3030, 3031, 3035, 3051, 3071, 3554, 3725, 5904, 7443},
+	[639] = {236, 237, 826, 3030, 3031, 3035, 3049, 3071, 3554, 3725, 5904, 7412, 7443, 12541},
+	[640] = {9615},
+	[641] = {237, 3031, 3079, 3574, 3725, 8072, 10320, 18926, 18929, 18930},
+	[642] = {},
+	[643] = {},
+	[644] = {238, 239, 3031, 3032, 3035, 3037, 9057, 14079, 14083, 14753},
+	[645] = {},
+	[646] = {236, 3027, 3028, 3029, 3031, 3035, 7290, 7441, 9661},
+	[647] = {281, 3029, 3031, 3578, 5895, 12730, 14017},
+	[648] = {3031, 3111},
+	[649] = {3577, 10319},
+	[650] = {},
+	[651] = {238, 3030, 3031, 3032, 3035, 3281, 3369, 3370, 3567, 5909, 5911, 7643, 9057, 16119, 16124, 16125, 20203, 20204},
+	[652] = {},
+	[653] = {3029, 3031, 3392, 20205},
+	[654] = {},
+	[655] = {1781, 3031, 3586, 3587, 3589, 3593, 5883, 11511},
+	[656] = {238, 3035, 3048, 3081, 3332, 3333, 3366, 3391, 3428, 3554, 7421, 7422, 7642, 7643, 16119, 16120, 16121, 16122, 16123, 16124, 20062, 20183, 20184, 20208},
+	[657] = {239, 812, 813, 3031, 3035, 3049, 3079, 3421, 7368, 7387, 7407, 7413, 7451, 7454, 20062, 20200, 20201},
+	[658] = {3577, 3595, 6541, 6542, 6543, 6544, 6545, 10292},
+	[659] = {},
+	[660] = {236, 3031, 3035, 3091, 3098, 3114, 3434, 7427, 8192},
+	[661] = {6571, 14673},
+	[662] = {2920, 3031, 3115, 3264, 3276, 3286, 3367, 3411, 11481},
+	[663] = {3031, 3115, 3264, 3286, 3723, 3725, 11481},
+	[664] = {8197, 10274},
+	[665] = {6571},
+	[666] = {762, 944, 3031},
+	[667] = {},
+	[668] = {},
+	[669] = {},
+	[670] = {},
+	[671] = {},
+	[672] = {3031, 3492},
+	[673] = {2920, 3031, 3264, 3291, 3292, 3294, 3355, 3559, 3582, 7397, 8012},
+	[674] = {3031, 3286, 3294, 3577},
+	[675] = {},
+	[676] = {},
+	[677] = {},
+	[678] = {},
+	[679] = {},
+	[680] = {238, 3031, 3035, 3069, 3073, 5884, 6299, 7643, 11679, 11680, 11681},
+	[681] = {},
+	[682] = {11666},
+	[683] = {},
+	[684] = {},
+	[685] = {238, 2949, 3017, 3019, 3031, 3035, 3049, 3073, 3147, 5909, 5944, 6299, 6499, 7383, 7451, 10310},
+	[686] = {},
+	[687] = {3031, 8031},
+	[688] = {},
+	[689] = {3031, 8031},
+	[690] = {238, 281, 3030, 3031, 3035, 3036, 6299, 7413, 7643, 14082, 14083, 14086, 14088, 14089},
+	[691] = {238, 281, 3030, 3031, 3035, 3036, 6299, 7413, 7643, 14082, 14083, 14086, 14088, 14089},
+	[692] = {},
+	[693] = {},
+	[694] = {},
+	[695] = {},
+	[696] = {647, 3031, 3661, 3738, 3740, 10314, 11476},
+	[697] = {},
+	[698] = {238, 239, 3031, 3033, 3035, 3038, 3053, 3055, 3391, 3725, 7440, 7449, 14078, 14083, 14086, 14087},
+	[699] = {},
+	[700] = {836, 841, 10296},
+	[701] = {3031, 3147, 3298, 3300, 3313, 3372, 3411, 11474},
+	[702] = {236, 237, 3031, 3035, 3279, 3370, 7452, 9057, 12312, 12313, 12314},
+	[703] = {3105, 3577, 5897},
+	[704] = {236, 237, 238, 268, 3031, 3035, 3081, 3097, 3281, 3333, 3342, 7437, 7452, 7454, 7643, 9632, 12600, 15793, 16122, 16125, 16137, 16138},
+	[705] = {1781, 3007, 3031, 3039, 3050, 3283, 5880, 9632, 10310, 10315, 10426, 12600},
+	[706] = {3031, 3033, 3265, 3275, 3281, 3342, 3554, 3577, 5893, 5930, 7368, 7396, 10310},
+	[707] = {},
+	[708] = {236, 237, 3032, 3035, 3049, 3055, 5904, 9640, 10305, 10315, 11702, 11703},
+	[709] = {},
+	[710] = {},
+	[711] = {2920, 3031, 3120, 3277, 3483, 3552, 3578, 3741, 5901, 9686, 12517},
+	[712] = {3003, 3031, 3723, 17822, 17823, 17824},
+	[713] = {3031, 3032, 3326, 14076, 14083},
+	[714] = {},
+	[715] = {13996, 14000, 14001},
+	[716] = {3031, 3053, 3351, 3372, 3410, 8031, 10281},
+	[717] = {},
+	[718] = {2828, 3282, 3292, 3432, 3565, 3740, 5909, 9690},
+	[719] = {2920, 3031, 3264, 3276, 3286, 3367, 3411, 11481},
+	[720] = {},
+	[721] = {3031, 3035, 3038, 3415, 3420, 5954, 7642, 7643, 9058, 16121, 20062},
+	[722] = {3031, 10452, 10453, 10454},
+	[723] = {3044, 3443, 3577, 3582},
+	[724] = {266, 647, 3031, 3406, 3492, 3577, 10273, 11514},
+	[725] = {238, 3030, 3031, 3032, 3035, 3281, 3369, 3370, 3567, 5909, 5911, 7643, 9057, 16119, 16124, 16125, 20203, 20204},
+	[726] = {239, 3031, 3032, 3038, 3049, 3053, 3238, 3297, 3299, 3339, 10290},
+	[727] = {3027, 3029, 3030, 3031, 3032, 3033, 5944, 6499},
+	[728] = {},
+	[729] = {3577, 3582},
+	[730] = {3031, 3033, 9640, 9692, 10455},
+	[731] = {3031, 3035, 3044, 3443, 5911, 7432, 7463, 10321},
+	[732] = {237, 823, 829, 3035, 3053, 3370, 3371, 5801, 5879, 7290, 7437, 7441, 10389},
+	[733] = {},
+	[734] = {3031, 3434, 7924},
+	[735] = {},
+	[736] = {},
+	[737] = {238, 811, 3031, 3059, 3265, 3282, 3285, 3409, 3418, 5898, 11512},
+	[738] = {},
+	[739] = {},
+	[740] = {},
+	[741] = {},
+	[742] = {3031, 3035, 3049, 3050, 3051, 3110, 3116, 3421, 3554, 3567, 5944, 6499, 6539},
+	[743] = {236, 3031, 3049, 3275, 3276, 3359, 3396, 3413, 3483, 3558, 3577, 5804, 5878, 7363, 11472, 11482},
+	[744] = {826, 3019, 3030, 3031, 3033, 3035, 3364, 3382, 3442, 3451, 5944, 6499, 6534},
+	[745] = {11367},
+	[746] = {237, 3029, 3081, 3369, 3370, 3392, 3436, 9058, 9302, 9606},
+	[747] = {},
+	[748] = {3594, 6491, 6525, 8032, 8177, 8178},
+	[749] = {238, 2903, 3032, 3035, 3052, 3381, 3392, 3428, 3732, 7368, 7386, 7456, 8052, 8074, 9394, 9694, 10313},
+	[750] = {},
+	[751] = {3031, 3577, 7398, 9657},
+	[752] = {239, 3031, 3035, 3049, 3051, 3053, 3055, 3351, 3370, 3371, 5879, 5886, 7416, 7419, 12320},
+	[753] = {236, 237, 3027, 3029, 3031, 3032, 3035, 3049, 3098, 3326, 3434, 5909, 5911, 5912, 7419, 7427, 8075, 8192, 9057, 18927, 18935, 18936, 19373, 19374},
+	[754] = {},
+	[755] = {3027, 3029, 3031, 3032, 3033, 3035, 5944, 6499, 6535},
+	[756] = {238, 239, 3025, 3027, 3031, 3035, 3042},
+	[757] = {},
+	[758] = {266, 3031, 3032, 3052, 3357, 3370, 3556, 3557},
+	[759] = {3031, 3035, 10408, 10410},
+	[760] = {3031, 7924},
+	[761] = {236, 237, 281, 3029, 3031, 3035, 3079, 3081, 3284, 3369, 3370, 3392, 3436, 4839, 9058, 9302, 19083, 19356, 19357},
+	[762] = {},
+	[763] = {836, 9843},
+	[764] = {266, 3026, 3027, 3031, 3279, 3578, 3723, 3725, 5678, 5899, 9643},
+	[765] = {763, 3031, 3577, 5897, 9636},
+	[766] = {238, 901, 3033, 3035, 3381, 3391, 5895, 7383},
+	[767] = {3031, 6570, 6571},
+	[768] = {3577, 10293},
+	[769] = {},
+	[770] = {647, 3031, 3577, 3582, 3728, 5014, 12311},
+	[771] = {},
+	[772] = {},
+	[773] = {3031, 3279, 3286, 3578, 9640},
+	[774] = {3031, 3042, 3112, 3115, 3285, 3441, 3492, 10283, 12546},
+	[775] = {},
+	[776] = {3035, 3079, 3342, 3371, 3582, 5668, 6299, 6499, 6525, 6558, 7418, 10306, 10312},
+	[777] = {3031, 3305, 3410, 3578, 5678, 5899, 6131},
+	[778] = {},
+	[779] = {},
+	[780] = {},
+	[781] = {3003, 3031, 3054, 3268, 3277, 3336, 3355, 3412, 3552, 3577, 9689},
+	[782] = {3031, 3054, 3277, 3336, 3412, 3447, 3552, 3577, 9689, 11515},
+	[783] = {3003, 3031, 3336, 3577},
+	[784] = {3031, 3049, 3287, 9648},
+	[785] = {236, 237, 3035, 3370, 7452, 9057, 12312, 12313, 12314},
+	[786] = {236, 237, 816, 3028, 3029, 3030, 3031, 3032, 3033, 3035, 3037, 3039, 3041, 3155, 3415, 3583, 5911, 7368, 7430, 9057, 9304, 9665, 19083},
+	[787] = {266, 3031, 12315, 12316},
+	[788] = {238, 239, 2903, 3027, 3029, 3031, 3035, 3041, 3061, 3342, 3360, 3370, 3392, 3450, 5925, 6299, 6499, 7368, 7402, 7430, 8057, 8061, 9058, 10316, 10438},
+	[789] = {266, 3031, 3049, 3084, 3265, 3287, 3307, 3318, 3347, 3357, 3359, 3372, 3384, 3391, 3557, 5885, 8044, 9656},
+	[790] = {123, 651, 900, 901, 2995, 3578, 5909, 5910, 5911, 5912, 5913, 5914, 6574, 7158, 7159, 7377, 8779, 8780, 8781, 8782, 8783, 8784, 8853},
+	[791] = {3031, 3115, 3264, 3286, 3723, 3725},
+	[792] = {3031, 3147, 3305, 3413, 3415, 6570, 6571},
+	[793] = {},
+	[794] = {2920, 3031, 3052, 3114, 3291, 3354, 3367, 3377, 3492, 5913},
+	[795] = {238, 239, 3031, 3731},
+	[796] = {238, 239, 860, 3031, 3035, 3060, 3061, 3062, 3271, 3280, 3281, 3307, 3340, 3369, 3373, 3385, 3392, 3725, 5668, 5741, 5880, 5884, 5885, 5891, 5892, 5925, 5954, 6103, 6499, 7391, 7402, 7417, 7642, 7643, 8896, 9058},
+	[797] = {266, 3028, 3031, 3084, 3114, 3275, 3277, 3347, 3357, 3358, 3577, 3585, 11443, 11444},
+	[798] = {236, 3010, 3027, 3031, 3056, 3114, 3271, 3284, 3300, 3373, 3434, 3661, 9685, 11449},
+	[799] = {236, 237, 649, 3010, 3028, 3031, 3035, 3070, 3079, 5668, 8045, 8531, 8895, 8923, 9685, 11449, 12306},
+	[800] = {3031},
+	[801] = {236, 237, 3027, 3030, 3031, 3039, 3284, 3434, 5911, 9685, 11449, 18924, 18927},
+	[802] = {238, 2950, 2953, 3007, 3022, 3026, 3031, 3236, 3333, 3567, 10290},
+	[803] = {},
+	[804] = {},
+	[805] = {3031},
+	[806] = {236, 237, 817, 826, 3031, 3035, 3071, 3091, 3280, 3587, 9636, 12600, 16123, 16126, 16130, 16131},
+	[807] = {},
+	[808] = {266, 268, 3031, 3269, 3410, 3732, 10406, 10411, 10412},
+	[809] = {239, 3031, 3032, 3033, 3035, 3554, 7642, 9057, 21169, 21170, 21198},
+	[810] = {238, 820, 953, 3031, 3061, 3093, 3097, 3265, 3282, 3326, 3410, 3413, 3554, 5880, 7403, 7422, 7428, 7439, 7643, 8895, 9063, 9067, 9654, 12305},
+	[811] = {3577, 3582, 5897, 7394, 10318},
+	[812] = {238, 239, 825, 2852, 2917, 2995, 3006, 3007, 3029, 3031, 3034, 3051, 3062, 3081, 3299, 3324, 3360, 3509, 3567, 3590, 3600, 3728, 7368, 11454},
+	[813] = {818, 3031, 3084, 3287, 3307, 3316, 3357, 3372, 3384, 3557, 3577, 3578},
+	[814] = {5902},
+	[815] = {5902},
+	[816] = {3010, 3027, 3031, 3035, 3037, 14080, 14081, 14083, 14087, 14088, 14089},
+	[817] = {3031, 3577, 3582},
+	[818] = {236, 237, 281, 3026, 3028, 3029, 3031, 3032, 3035, 3051, 3052, 3578, 7158, 7159, 9303},
+	[819] = {},
+	[820] = {3029, 3030, 3031, 3032, 3035, 9058, 9615},
+	[821] = {3028, 3031, 3032, 3035, 9058, 9615},
+	[822] = {3028, 3030, 3031, 3035, 9058, 9615},
+	[823] = {},
+	[824] = {238, 3031, 3032, 3037, 3038, 3297, 5910, 5911, 5914, 7642, 7643, 8044, 8084, 9057, 9667, 19083, 19371, 19372},
+	[825] = {},
+	[826] = {238, 821, 826, 3030, 3031, 3035, 3280, 3320, 7643, 9636, 12600, 16115, 16120, 16123, 16126, 16130, 16131, 16132, 16141},
+	[827] = {236, 3031, 3053, 3055, 3081, 3269, 3326, 3410, 3725, 3741, 5897, 7383, 7419, 7428, 7439, 7643, 8895, 10317},
+	[828] = {},
+	[829] = {3028, 3031, 3052, 3327, 3577, 9692, 10275, 19083, 19358, 19359},
+	[830] = {5909},
+	[831] = {236, 237, 3031, 3035, 3065, 3297, 3429, 3723, 5912, 5914, 15793, 16122, 16127, 16142},
+	[832] = {},
+	[833] = {},
+	[834] = {},
+	[835] = {},
+	[836] = {},
+	[837] = {2991, 3031, 3274, 3286, 3352, 3353, 3359, 3409, 3411, 3606},
+	[838] = {},
+	[839] = {3031, 3054, 5902, 9057},
+	[840] = {3031, 3032, 3723, 17824, 19110, 19111},
+	[841] = {3577, 10295},
+	[842] = {9604},
+	[843] = {3012, 3031, 3069, 3083, 3290, 3293, 3552, 3562, 3565, 3598, 3736, 9652, 9653, 10294, 12548},
+	[844] = {3577, 5897},
+	[845] = {3577},
+	[846] = {238, 239, 953, 3028, 3031, 3048, 3061, 3279, 5880, 7428, 7439, 7452, 7642, 8775, 8895, 8898, 9063, 9655},
+	[847] = {2920, 3028, 3029, 3030, 3031, 3032, 3033, 3035, 3037, 3039, 3066, 5878, 5910, 5911, 5912, 7401, 7425, 8082, 9057, 11472, 11473},
+	[848] = {3031},
+	[849] = {},
+	[850] = {236, 237, 816, 3028, 3031, 3349, 3449, 3583, 7430, 8027, 8043, 8045, 8092, 8093, 9304, 9665},
+	[851] = {236, 3010, 3029, 3031, 3071, 3450, 3583, 7408, 9644},
+	[852] = {3031, 3114, 3273, 3426},
+	[853] = {3012, 3069, 3083, 3454, 3562, 3565, 3598, 3736, 8074, 12548},
+	[854] = {238, 823, 824, 3031, 3052, 3079, 3085, 3324, 3333, 3732, 5912, 7290, 7410, 7439, 7440, 7443, 7449, 7459, 9058},
+	[855] = {},
+	[856] = {},
+	[857] = {2992, 3031, 3553, 3577, 3582},
+	[858] = {236, 237, 816, 822, 3028, 3031, 3034, 3048, 3073, 3326, 3725, 7440, 9304, 12737, 12742, 12805},
+	[859] = {236, 237, 3029, 3031, 3049, 3061, 3266, 3282, 3305, 8894, 8895, 9666},
+	[860] = {3003, 3031, 3277, 3355, 3412, 3552, 3577, 9689},
+	[861] = {238, 239, 2903, 3029, 3031, 3032, 3035, 3360, 3370, 3385, 3392, 5741, 5925, 6299, 6499, 7430, 7642, 8057, 8896, 9058, 10316, 10451, 12304},
+	[862] = {825, 3006, 3029, 3031, 3051, 3299, 3324, 3567, 7368},
+	[863] = {238, 281, 3031, 3035, 3038, 3340, 3414, 3415, 3420, 5954, 7387, 7421, 7428, 7642, 8063, 16119, 16120, 16121, 20062, 20276},
+	[864] = {236, 3031, 3035, 3098, 3434, 7419, 8192},
+	[865] = {3031, 3035, 3052, 3084, 3577, 3582, 9691},
+	[866] = {268, 3031, 3052, 3269, 3286, 3305, 3351, 3354, 3568, 8894, 9659},
+	[867] = {},
+	[868] = {238, 239, 3017, 3031, 3034, 3035, 3057, 3079, 3554, 3555, 5909, 5910, 5911, 5912, 5913, 5914, 5944, 5954, 6104, 6499, 7642, 7643, 8896, 8899, 9058},
+	[869] = {238, 239, 281, 3010, 3031, 3035, 3036, 3037, 3038, 3039, 3041, 3414, 3415, 3428, 5944, 7366, 7440, 7642, 7643, 8054, 8063, 8896, 9058, 10201},
+	[870] = {},
+	[871] = {2920, 3031, 3115, 3264, 3276, 3286, 3367, 3378, 3411, 11481},
+	[872] = {3031, 3274, 3276, 3378, 3410, 3456, 3505, 3559, 3723, 5880},
+	[873] = {3031, 9651},
+	[874] = {266, 268, 3031, 3379, 3447, 3448, 17458, 17463, 21470},
+	[875] = {3031, 3264, 3276, 3286, 3358, 3362, 3410, 3577, 9657},
+	[876] = {2920, 3031, 3147, 11513},
+	[877] = {647, 3003, 3031, 3276, 3285, 3286, 3492, 3577, 3578, 17461, 17462},
+	[878] = {3031, 3056, 3264, 3274, 3286, 3354, 3358, 3378, 3410, 3457, 3577, 5878, 11472},
+	[879] = {3031, 3355, 3595, 11472, 11473, 17824},
+	[880] = {3031, 3349, 3358, 3378, 3446, 3577, 5878, 7363, 11451, 11472},
+	[881] = {3003, 3031, 3268, 3272, 3277, 3336, 3361, 3577, 9689},
+	[882] = {1781, 3031, 3115, 3120, 3267, 3294, 3355, 3361, 3462, 3578},
+	[883] = {1781, 3031, 3120, 3267, 3294, 3337, 3361, 3462, 3578, 11539},
+	[884] = {1781, 3031, 3115, 3120, 3267, 3294, 3337, 3355, 3361, 3462, 3578},
+	[885] = {},
+	[886] = {3031, 3277, 3362, 3597, 11478},
+	[887] = {3031, 3358, 3577, 11453, 11479},
+	[888] = {3031, 3277, 3336, 3378, 3412, 3447, 3552, 3577, 9689, 11515},
+	[889] = {266, 3031, 3274, 3294, 3337, 3352, 3376, 3448, 3457, 3577, 17457, 21470},
+	[890] = {3003, 3031, 3276, 3378, 3426, 3447, 3723, 17822, 17823, 17824},
+	[891] = {3031, 3274, 3277, 9689},
+}
+
+function itemFix(item)
+	return 0
+end
+
+if (type(getItemCost) == "nil") then
+	print("XenoBot: You are using an old version that does not support Item.GetCost(). Therefore the function was replaced.")
+	Item.GetCost = itemFix
+end
+
+if (type(getItemValue) == "nil") then
+	print("XenoBot: You are using an old version that does not support Item.GetValue(). Therefore the function was replaced.")
+	Item.GetValue = itemFix
+end
+
+--- Get monsterid from name.
+-- Returns the monsterid by providing it's name
+-- @class Creature
+-- @param creature the monster's name
+-- @return number the monsterid
+function Creature.GetMonsterID(creature)
+	for id, name in pairs(cID_cName) do
+		if (name:lower() == creature:lower()) then
+			return id
+		end
+	end
+	return 0
+end
+
+Settings = {}
+--- Create deposit list
+-- Prints a list for stackable and non-stackable items used for the Self.DepositItems() function
+-- @class Settings
+-- @param minvalue the minimum value of an item to be added to the list
+-- @param stackbp the backpack index where stackable items should go to
+-- @param nonstackbp the backpack index where non-stackable items should go to
+-- @param creatures a table or single creature which you want to get the loot of
+-- @return nothing
+function Settings.CreateDepositList(minvalue, stackbp, nonstackbp, creatures, ch)
+	minvalue = minvalue or -1
+	stackbp = stackbp or 0
+	nonstackbp = nonstackbp or 0
+	local stackables = {}
+	local nonstackables = {}
+	if (type(creatures) == "table") then
+		for _, name in ipairs(creatures) do
+			local creatureID = Creature.GetMonsterID(name)
+			if (creatureID ~= 0) then
+				for _, item in ipairs(cID_iID[creatureID]) do
+					if (Item.GetCost(item) >= minvalue or Item.GetValue(item) >= minvalue) then
+						if (Item.isStackable(item) and not table.contains(stackables, item)) then
+							stackables[#stackables+1] = "{" .. item .. ", " .. stackbp .. "}"
+						elseif (not Item.isStackable(item) and not table.contains(nonstackables, item)) then
+							nonstackables[#nonstackables+1] = "{" .. item .. ", " .. nonstackbp .. "}"
+						end
+					end
+				end
+			else
+				ch:SendOrangeMessage("XenoBot", "Could not find creature with name '" .. name .. "'.")
+			end
+		end
+	else
+		local creatureID = Creature.GetMonsterID(creatures)
+		if (creatureID ~= 0) then
+			for _, item in ipairs(cID_iID[creatureID]) do
+				if (Item.GetCost(item) >= minvalue or Item.GetValue(item) >= minvalue) then
+					if (Item.isStackable(item) and not table.contains(stackables, item)) then
+						stackables[#stackables+1] = "{" .. item .. ", " .. stackbp .. "}"
+					elseif (not Item.isStackable(item) and not table.contains(nonstackables, item)) then
+						nonstackables[#nonstackables+1] = "{" .. item .. ", " .. nonstackbp .. "}"
+					end
+				end
+			end
+		end
+	end
+
+	local depositlist = {}
+	for i = 1, #nonstackables do
+		depositlist[#depositlist+1] = nonstackables[i]
+	end
+	for i = 1, #stackables do
+		depositlist[#depositlist+1] = stackables[i]
+	end
+
+	ch:SendOrangeMessage("XenoBot", "Self.DepositItems(" .. table.concat(depositlist, ", ") .. ")")
+end
+
+--- Create loot list
+-- Creates a lootlist and additionally a file in your Settings folder named XenoBot - Lootlist.xbst
+-- @class Settings
+-- @param minvalue the minimum value of an item to be added to the list
+-- @param stackbp the backpack number where stackable items should go to
+-- @param nonstackbp the backpack number where non-stackable items should go to
+-- @param creatures a table or single creature which you want to get the loot of
+-- @return boolean true or false
+function Settings.CreateLootList(minvalue, stackbp, nonstackbp, creatures, ch)
+	minvalue = minvalue or -1
+	stackbp = stackbp or 0
+	nonstackbp = nonstackbp or 0
+	local function tSort(t) table.sort(t) return pairs(t) end
+	local function iName(i) local n = Item.GetName(i) if (n ~= "unknown") then return n end return "?" end
+	local function wFile(n, t) local f = io.open("..\\Settings\\"..n..".xbst", "a") f:write(t.."\n") f:close() end
+	
+	local fname = "XenoBot - Lootlist"
+	local lootlist = {}
+	local lootvalue = {}
+	if (type(creatures) == "table") then
+		header = "<!-- Creatures: "..table.concat(creatures, ", ").." -->"
+		for _, name in ipairs(creatures) do
+			local creatureID = Creature.GetMonsterID(name)
+			if (creatureID ~= 0) then
+				for _, item in ipairs(cID_iID[creatureID]) do
+					if (not table.contains(lootlist, item) and (Item.GetCost(item) >= minvalue or Item.GetValue(item) >= minvalue)) then
+						if (Item.GetValue(item) > 0) then
+							lootvalue[#lootvalue+1] = Item.GetValue(item)
+						else
+							lootvalue[#lootvalue+1] = 0
+						end
+						lootlist[#lootlist+1] = item
+					end
+				end
+			else
+				ch:SendOrangeMessage("XenoBot", "Could not find creature with name '" .. name .. "'.")
+			end
+		end
+	else
+		header = "<!-- Creatures: "..creatures.." -->"
+		local creatureID = Creature.GetMonsterID(creatures)
+		if (creatureID ~= 0) then
+			for _, item in ipairs(cID_iID[creatureID]) do
+				if (not table.contains(lootlist, item) and (Item.GetCost(item) >= minvalue or Item.GetValue(item) >= minvalue)) then						
+					if (Item.GetValue(item) > 0) then
+						lootvalue[#lootvalue+1] = Item.GetValue(item)
+					else
+						lootvalue[#lootvalue+1] = 0
+					end
+					lootlist[#lootlist+1] = item
+				end
+			end
+		end
+	end
+	if (#lootlist > 0) then	
+		local f = io.open("..\\Settings\\"..fname..".xbst", "w") f:close()
+		wFile(fname, header)
+		wFile(fname, "<panel name=\"Looter\">")
+		wFile(fname, "	<control name=\"LootList\" first=\"0\" unlisted=\"0\">")
+		local val = {}
+		for k, v in tSort(lootvalue) do
+			if (not table.contains(val, v)) then
+				val[#val+1] = v
+			end
+		end
+		local i = #val
+		while (i > 0) do
+			for j = 1, #lootlist do
+				if (Item.GetValue(lootlist[j]) == val[i]) then
+					if (Item.isStackable(lootlist[j])) then
+						wFile(fname, "		<item ID=\""..lootlist[j].."\" action=\"" .. stackbp-1 .. "\"/> <!-- "..iName(lootlist[j]).." -->")
+					else
+						wFile(fname, "		<item ID=\""..lootlist[j].."\" action=\"" .. nonstackbp-1 .. "\"/> <!-- "..iName(lootlist[j]).." -->")
+					end
+				end
+			end
+			i = i - 1
+		end
+		wFile(fname, "	</control>")
+		wFile(fname, "</panel>")
+		loadSettings(fname, "All")
+		ch:SendOrangeMessage("XenoBot", "Created lootlist successfully.")
+		return true
+	end
+	return false
+end
+
+function explode(div, str)
+    if (div == '') then
+		return false
+	end
+    local pos, arr = 0, {}
+    for st, sp in function() return string.find(str, div, pos, true) end do
+        table.insert(arr, string.sub(str, pos, st - 1))
+        pos = sp + 1
+    end
+    table.insert(arr, string.sub(str, pos))
+	for i = 1, #arr do
+		arr[i] = arr[i]:trim()
+	end
+    return arr
+end
+
+local lootlist = false
+local depositlist = false
+local loads = false
+local list = false
+
+function onSpeak(ch, cmd)
+	ch:SendYellowMessage(Self.Name(), cmd)
+	cmd = cmd:lower()
+	if (cmd == "loot" and not lootlist and not depositlist) then
+		lootlist = true
+		ch:SendOrangeMessage("XenoBot", "Please type 'load' if you want to load the creature list from a XenoBot Settings's Targeting list.")
+		ch:SendOrangeMessage("XenoBot", "Please type 'enter' if you want to enter the creature list yourself.")	
+	elseif (cmd == "deposit" and not depositlist and not lootlist) then
+		depositlist = true
+		ch:SendOrangeMessage("XenoBot", "Please type 'load' if you want to load the creature list from a XenoBot Settings's Targeting list.")
+		ch:SendOrangeMessage("XenoBot", "Please type 'enter' if you want to enter the creature list yourself.")	
+	elseif (cmd == "load" and (lootlist or depositlist) and not loads and not list) then
+		loads = true
+		ch:SendOrangeMessage("XenoBot", "Please type the name of the Settings file.")
+	elseif (cmd == "enter" and (lootlist or depositlist) and not list and not loads) then
+		list = true
+		ch:SendOrangeMessage("XenoBot", "Please type every creature name separated by a comma.")
+	else
+		if (cmd == "restart") then
+			lootlist = false
+			depositlist = false
+			loads = false
+			list = false
+			ch:SendOrangeMessage("XenoBot", "Please type 'loot' to create your own list for XenoBot's Looter.")
+			ch:SendOrangeMessage("XenoBot", "Please type 'deposit' to create your own list for XenoBot's Self.DepositItems() function.")
+		elseif (cmd:find(".xbst") and loads and (lootlist or depositlist)) then
+			if (lootlist) then
+				xpcall(
+					function()
+						local file = io.open("..\\Settings\\".. cmd, "r")
+						local data = file:read("*all")
+						file:close()
+						creatureTable = {}
+						for k, v in string.gmatch(data, '<item type="(.-)"') do
+							creatureTable[#creatureTable+1] = k
+						end
+						Settings.CreateLootList(-1, 1, 2, creatureTable, ch)
+					end,
+					function(err)
+						ch:SendOrangeMessage("XenoBot", "The file could not be found. Please check if you have spelled the name correctly.")
+					end
+				)
+			elseif (depositlist) then
+				xpcall(
+					function()
+						local file = io.open("..\\Settings\\".. cmd, "r")
+						local data = file:read("*all")
+						file:close()
+						creatureTable = {}
+						for k, v in string.gmatch(data, '<item type="(.-)"') do
+							creatureTable[#creatureTable+1] = k
+						end
+						Settings.CreateDepositList(-1, 1, 2, creatureTable, ch)
+					end,
+					function(err)
+						ch:SendOrangeMessage("XenoBot", "The file could not be found. Please check if you have spelled the name correctly.")
+					end
+				)
+			end
+		elseif (cmd:find(",") and list and (lootlist or depositlist)) then
+			if (lootlist) then
+				xpcall(
+					function()
+						creatureTable = explode(",", cmd)
+						Settings.CreateLootList(-1, 1, 2, creatureTable, ch)
+					end,
+					function(err)
+						ch:SendOrangeMessage("XenoBot", "Your list could not be recognised. Please check if you have separated every name with a comma")
+					end
+				)
+			elseif (depositlist) then
+				xpcall(
+					function()
+						creatureTable = explode(",", cmd)
+						Settings.CreateDepositList(-1, 1, 2, creatureTable, ch)
+					end,
+					function(err)
+						ch:SendOrangeMessage("XenoBot", "Your list could not be recognised. Please check if you have separated every name with a comma")
+					end
+				)
+			end
+		elseif (list and (lootlist or depositlist)) then
+			if (lootlist) then
+				xpcall(
+					function()
+						Settings.CreateLootList(-1, 1, 2, cmd, ch)
+					end,
+					function(err)
+						ch:SendOrangeMessage("XenoBot", "Your list could not be recognised. Please check if you have separated every name with a comma")
+					end
+				)
+			elseif (depositlist) then
+				xpcall(
+					function()
+						Settings.CreateDepositList(-1, 1, 2, cmd, ch)
+					end,
+					function(err)
+						ch:SendOrangeMessage("XenoBot", "Your list could not be recognised. Please check if you have separated every name with a comma")
+					end
+				)
+			end
+		else
+			ch:SendOrangeMessage("XenoBot", "Your command could not be recognized. Please read the instructions carefully.")
+		end
+	end
+end
+
+function onClose(ch)
+	print(ch:Name() .. " has been closed. \nPlease re-execute to continue.")
+end
+
+local ch = Channel.New("Loot Functions", onSpeak, onClose)
+ch:SendOrangeMessage("XenoBot", "Welcome to the Loot / Deposit List Creator!")
+ch:SendOrangeMessage("XenoBot", "Please type 'loot' to create your own list for XenoBot's Looter.")
+ch:SendOrangeMessage("XenoBot", "Please type 'deposit' to create your own list for XenoBot's Self.DepositItems() function.")
+ch:SendOrangeMessage("XenoBot", "Type 'restart' to go back to the start.")<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Loot\Looter 2.lua
+SIZE: 8559
+<<<CONTENT>>>
+-----------------------------------------------
+-------------------- CONFIG -------------------
+-----------------------------------------------
+ 
+LootGold            = false
+LootAboveValue      = 1000   -- Will loot any item with an NPC price greater or equal to this.
+LootAboveValueRatio = 500    -- Will loot any stackable item with a NPC price to weight ratio greater or equal to this.
+LootList =                   -- Will loot all items on this list even if they don't meet any of the above criteria.
+{
+    "Glooth Capsule",
+    "Tainted Glooth Capsule",
+    "Great Mana Potion",
+    "Ultimate Health Potion",
+    "Demoinc Essence",
+    "Magic Sulpher",
+    "Glooth Bag",
+    "Jewelled Backpack",
+    "Small enchanted amethyst",
+    "Small enchanted emerald",
+    "Ring of green plasma",
+    "Ring of blue plasma",
+    "Ring of red plasma",
+    "Collar of green plasma",
+    "Collar of blue plasma",
+    "Collar of red plasma",
+}
+ 
+-- You need to open your backpacks on your own. 0 is your main backpack.
+BpStacks = 2
+BpRares  = 1
+BpGold   = 0 -- Not needed it not looting gold.
+ 
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 100
+MaxWait = 100
+
+OpenCorpses = true
+ 
+-----------------------------------------------
+----------------- DESCRIPTION -----------------
+-----------------------------------------------
+--[[
+	This script will open and loot corpses within 1sqm of your character.
+	It will also loot any corpse that you open manually.
+	Known issues:
+		- The script is only able to open very fresh corpses.
+		- The script will not retry opening a corpse if you walk away
+		  while it is being looted.
+		- The script cannot open corpses on top of ladders and rope spots.
+]]
+-----------------------------------------------
+-----------------------------------------------
+-----------------------------------------------
+ 
+-- CONVERT CONFIG
+local LootAboveValue = LootAboveValue
+local LootAboveValueRatio = LootAboveValueRatio
+OldLootList = LootList
+local LootList = {}
+for _, name in ipairs(OldLootList) do
+    LootList[Item.GetItemIDFromDualInput(name)] = true
+end
+ 
+local BpStacks = BpStacks
+local BpRares = BpRares
+local BpGold = BpGold
+ 
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+ 
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+ 
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+ 
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+ 
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+ 
+local function GetBp(id)
+    return (id==3031 and BpGold) or (Item.isStackable(id) and BpStacks) or BpRares
+end
+ 
+local function GetSlot(id)
+    local bp = Container(GetBp(id))
+    if bp:isOpen() then
+        -- If bp isn't full, place it in the last slot.
+        if bp:ItemCount() < bp:ItemCapacity() then return  bp:Index(), bp:ItemCapacity()-1, (Item.isStackable(id) and 100) or 1 end
+        -- If it is full and the item is stackable, try to fit it into an existing slot.
+        if Item.isStackable(id) then
+            for Spot = 0, bp:ItemCount() - 1 do
+                local item = bp:GetItemData(Spot)
+                if id == item.id and item.count ~= 100 then
+                    return bp:Index(), Spot, (100-item.count)
+                end
+            end
+		end
+        -- If it's full and we couldn't fit it into an existing slot, try open a new bp.
+		if Item.isContainer(bp:GetItemData(bp:ItemCount()-1).id) then
+			local tries = 0
+			while not bp:UseItem(bp:ItemCount()-1, true) and tries < 10 do
+				Wait() 
+				tries = tries + 1 
+			end
+			if tries < 10 then
+				return GetSlot(id)
+			end
+		else
+			print("Error: "..bp:Name().." is full and has no container in its last slot.")
+		end
+    else
+        print("Error: All backpacks aren't open.")
+    end
+end
+ 
+local function MoveToSelf(Corpse, Spot)
+    local item = Corpse:GetItemData(Spot)
+    if Self.Cap() >= Item.GetWeight(item.id)*item.count then
+        local index, slot, count = GetSlot(item.id)
+        if index then
+            local tries = 0
+            local LCount = Corpse:ItemCount()
+            while Corpse:isOpen() and Corpse:ItemCount() == LCount and tries < 10 do
+                Corpse:MoveItemToContainer(Spot, index, slot, math.min(item.count, count))
+                Wait()
+                tries = tries + 1 
+            end
+            Wait()
+            if Corpse:isOpen() and Corpse:ItemCount() ~= LCount and count == item.count then
+                return true
+            end
+            if Corpse:isOpen() and count < item.count then
+                return MoveToSelf(Corpse, Spot)
+            end
+        end
+    else
+        print("Error: Not enough capacity.")
+    end
+    return false
+end
+ 
+local function IsLoot(id)
+    return ((Item.GetValue(id) >= LootAboveValue) or
+            (Item.isStackable(id) and (Item.GetValue(id)/Item.GetWeight(id)) > LootAboveValueRatio) or
+		     LootList[id]) and (LootGold or id ~= 3031)
+end
+
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+	for _, CPartName in ipairs(CorpseNames) do
+		if name:find(CPartName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+
+local function GrabItems(Corpse)
+    local success = true
+    if (Item.isCorpse(Corpse:ID()) or IsCorpseByName(Corpse:Name())) then
+        for Spot = Corpse:ItemCount() - 1, 0, -1 do
+            if IsLoot(Corpse:GetItemData(Spot).id) then
+                success = success and MoveToSelf(Corpse, Spot)
+                Wait()
+            end
+        end
+    end
+    return success
+end
+
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+		-- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+ 
+if OpenCorpses then
+	Module("Open Corpses", function(open)
+		local UpdatedCorpses = {}
+		for numPos, count in pairs(Corpses) do
+			local pos = ToPos(numPos)
+			if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+				if remaining > 0 then
+					UpdatedCorpses[numPos] = remaining
+                else
+                    GrabItems(Container:GetLast())
+				end
+			else
+				UpdatedCorpses[numPos] = count
+			end
+		end
+        Corpses = UpdatedCorpses
+	end)
+end
+
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            if GrabItems(c) then 
+				Wait() 
+				c:Close()
+			end
+        end
+    end
+end)<<<FILE_END>>>

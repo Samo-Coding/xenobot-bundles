@@ -1,0 +1,3496 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\09- [ HUD ] Statistics.lua
+SIZE: 36061
+<<<CONTENT>>>
+-- Parameters to the HUD that should not be visible to the regular user,
+-- but that the developer might want to change in the future
+HiddenConfig =
+{
+    panelWidth = 200,
+    timeTick = 1,
+    yInset = 30,
+    xDescWidth = 145,
+    xTitleInset = 60,
+    xHeaderInset = 80,
+    xImageOffset = -25,
+    yImageOffset = -5,
+    yStandardHeight = 15,
+    imageSize = 10,
+    headerColor = {r=240, g=240, b=240},
+    keyColor    = {r=200, g=200, b=200},
+    valColor    = {r=150, g=150, b=150},
+    goldChangeLimit = 300,
+    stackableChangeLimit = 10,
+    nonStackableChangeLimit = 3,
+    WasteMod = 10000,
+}
+
+Config = (function()
+    local marketPrices = {}
+
+    local function getMarketPrice(item)
+        local id = Item.GetItemIDFromDualInput(item)
+        return marketPrices[id]
+    end
+
+
+    local function fileExists(name)
+        local f = io.open(name)
+        if not f then
+            return false
+        end
+        f:close()
+        return true
+    end
+
+
+    local configText = [[
+-- Accurate market prices are necessary for correct profits calculations.
+-- Some examples have been provided to demonstrate the format, but you should probably edit them to fit your world.
+MarketPrices = {
+    ["sword ring"] = 500,
+    ["great health potion"] = 150,
+    ["life ring"] = 900,
+    ["spider silk"] = 7000,
+}]]
+    local configName = "../Configs/[ HUD ] Statistics.ini"
+
+    local function loadConfig()
+        -- If the config file does not exist, create it
+        if not fileExists(configName) then
+            local f = io.open(configName, "w+")
+            if f then
+                f:write(configText)
+                f:close()
+                local noConfigMsg = "This is the first time you're using this HUD. A config file has been created for you, use it to change market prices of items that you won't sell to npcs."
+                print(noConfigMsg)
+            end
+        end
+
+        dofile(configName)
+
+        for name, price in pairs(MarketPrices) do
+            marketPrices[Item.GetID(name)] = price
+        end
+    end
+
+    return
+    {
+        getMarketPrice = getMarketPrice,
+        loadConfig = loadConfig,
+    }
+end)()
+
+Data = (function() 
+    local wornSoftID = 6530
+    local activeSoftID = 3549
+    local passiveSoftID = 6529
+        
+    local durations = 
+    {
+        [Item.GetID("Sword Ring")] = 30 * 60,
+        [Item.GetID("Club Ring")] = 30 * 60,
+        [Item.GetID("Axe Ring")] = 30 * 60,
+        [Item.GetID("Energy Ring")] = 10 * 60,
+        [Item.GetID("Stealth Ring")] = 10 * 60,
+        [Item.GetID("Life Ring")] = 20 * 60,
+        [Item.GetID("Ring of Healing")] = 7.5 * 60,
+        [Item.GetID("Prismatic Ring")] = 60 * 60,
+        [Item.GetID("Time Ring")] = 10 * 60,
+    }
+
+    -- Translation map for getting the passive id from an active id
+    local passiveIDs = {[activeSoftID] = passiveSoftID, [wornSoftID] = passiveSoftID}
+    for passive, _ in pairs(durations) do
+        passiveIDs[Item.GetRingActiveID(passive)] = passive
+    end
+
+    -- Add the soft boots duration after doing the ring translations
+    durations[passiveSoftID] = 4 * 60 * 60
+
+
+    -- If we loot one of these items something fishy is going on, so invalidate the whole count.
+    local invalidationIDs = 
+    {
+        Item.GetID("shovel"),
+        Item.GetID("light shovel"),
+        Item.GetID("rope"),
+        Item.GetID("elvenhair rope"),
+        Item.GetID("fishing rod"),
+        SoftID,
+        WornSoftID,
+        PassiveSoftID
+    }
+
+    -- These are items whose count may decrease, and should then be counted as waste
+    local supplies = 
+    {
+        -- Arrows
+        [Item.GetID("arrow")] = true,
+        [Item.GetID("burst arrow")] = true,
+        [Item.GetID("crystalline arrow")] = true,
+        [Item.GetID("earth arrow")] = true,
+        [Item.GetID("envenomed arrow")] = true,
+        [Item.GetID("flaming arrow")] = true,
+        [Item.GetID("flash arrow")] = true,
+        [Item.GetID("onyx arrow")] = true,
+        [Item.GetID("poison arrow")] = true,
+        [Item.GetID("shiver arrow")] = true,
+        [Item.GetID("simple arrow")] = true,
+        [Item.GetID("sniper arrow")] = true,
+        [Item.GetID("tarsal arrow")] = true,
+
+        -- Bolts
+        [Item.GetID("bolt")] = true,
+        [Item.GetID("drill bolt")] = true,
+        [Item.GetID("infernal bolt")] = true,
+        [Item.GetID("piercing bolt")] = true,
+        [Item.GetID("power bolt")] = true,
+        [Item.GetID("prismatic bolt")] = true,
+        [Item.GetID("vortex bolt")] = true,
+
+        -- Throwing weapons
+        [Item.GetID("enchanted spear")] = true,
+        [Item.GetID("glooth spear")] = true,
+        [Item.GetID("hunting spear")] = true,
+        [Item.GetID("mean paladin spear")] = true,
+        [Item.GetID("royal spear")] = true,
+        [Item.GetID("spear")] = true,
+        [Item.GetID("assassin star")] = true,
+        [Item.GetID("snowball")] = true,
+        [Item.GetID("small stone")] = true,
+        [Item.GetID("throwing knife")] = true,
+        [Item.GetID("throwing star")] = true,
+        [Item.GetID("viper star")] = true,
+
+        -- Amulets
+        [Item.GetID("gill necklace")] = true,
+        [Item.GetID("prismatic necklace")] = true,
+        [Item.GetID("protection amulet")] = true,
+
+        -- Misc
+        [Item.GetID("scarab coin")] = true,
+    }
+
+    local supplyPatterns = 
+    {
+        "rune",
+        "mana",
+        "health",
+        "spirit potion",
+    }
+
+    local function isSupply(item)
+        local name = Item.GetName(item):lower()
+        local matchesSupplyPattern = false
+        for _, pattern in ipairs(supplyPatterns) do
+            matchesSupplyPattern = matchesSupplyPattern or name:match(pattern)
+        end
+
+        local id = Item.GetItemIDFromDualInput(item)
+        return matchesSupplyPattern or supplies[id]
+    end
+
+
+    function getCost(id)
+        local shopCost = Item.GetCost(id)
+        return id == passiveSoftID and 10000 or (shopCost == 0 and Config.getMarketPrice(id) or shopCost)
+    end
+
+    function getValue(id)
+        return Config.getMarketPrice(id) or (isSupply(id) and getCost(id)) or Item.GetValue(id)
+    end
+
+
+    return 
+    {
+        wornSoftID = wornSoftID,
+        activeSoftID = activeSoftID,
+        passiveSoftID = passiveSoftID,
+
+        durations = durations,
+        passiveIDs = passiveIDs,
+        invalidationIDs = invalidationIDs,
+
+        isSupply = isSupply,
+        getCost = getCost,
+        getValue = getValue,
+    }
+end)()
+
+HUDData = (function()
+    -- Initial data
+    local startTime = os.time()
+    local startExp = Self.Experience()
+    local startStamina = Self.Stamina()
+
+    -- The data that will be visible to the rest of the HUD
+    local data = { countsAreValid = true, general = { lastTick = os.time() } }
+    -- The functions that update the data, in the order they will be called.
+    local updateFunctions = {}
+
+    -- Helper functions and their accumulative data
+    data.general.balance = 0
+    NpcMessageProxy.OnReceive("Gets Bank Balance", function(proxy, npcName, message)
+        local balance = string.match(message, "Your account balance is (.+) gold.")
+        if balance and tonumber(balance) then
+            data.general.balance = tonumber(balance)
+        end
+    end)
+
+    local function isEmptyFlask(id)
+        return table.find({283, 284, 285}, id)
+    end
+
+    local function ignoreItem(id)
+        return id == 0 or isEmptyFlask(id) or Item.isContainer(id)
+    end
+    
+    local corpseNames = {"the", "demonic", "dead", "slain", "dissolved", "remains", "elemental", "split"}
+    local function isCorpse(cont)
+        if Item.isCorpse(cont:ID()) then return true end
+        local name = cont:Name():lower()
+        for _, CPartName in ipairs(corpseNames) do
+            if name:find(CPartName) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function countItems()
+        newCounts = {}
+        
+        veryUnsafeFunctionEnterCriticalMode()
+        
+        -- Count equipped
+        local slots = {Self.Head, Self.Armor, Self.Legs, Self.Amulet, Self.Feet, Self.Ring, Self.Weapon, Self.Shield, Self.Ammo}
+        for i = 1, #slots do
+            local slot = slots[i]()
+            
+            if not ignoreItem(slot.id) then
+                newCounts[slot.id] = (newCounts[slot.id] or 0) +  math.max(slot.count, 1)
+            end
+        end
+        
+        -- Count in backpacks
+        for i = 0, 16 do
+            local cont = Container(i)
+            if cont:isOpen() and not isCorpse(cont) and cont:Name() ~= "Browse Field" then
+                for spot = 0, cont:ItemCount() - 1 do
+                    local item = cont:GetItemData(spot)
+                    if not ignoreItem(item.id) then
+                        newCounts[item.id] = (newCounts[item.id] or 0) + item.count
+                    end
+                end
+            end
+        end
+
+        veryUnsafeFunctionExitCriticalMode()
+        
+        -- Handle changing ring and feet ids
+        for activeID, passiveID in pairs(Data.passiveIDs) do
+            newCounts[passiveID] = (newCounts[passiveID] or 0) + (newCounts[activeID] or 0)
+            newCounts[activeID] = nil
+        end
+
+        -- Handle worn soft boots
+        newCounts[Data.passiveSoftID] = (newCounts[Data.passiveSoftID] or 0) + (newCounts[Data.wornSoftID] or 0)
+
+        return newCounts
+    end
+
+    local function changeIsWithinLimits(id, change)
+        if id == Item.GetID("gold coin") then
+            return change < HiddenConfig.goldChangeLimit
+        elseif Item.isStackable(id) then
+            return change < HiddenConfig.stackableChangeLimit
+        else
+            return change < HiddenConfig.nonStackableChangeLimit
+        end
+    end
+    
+    -- We only want to update the diff if it contains reasonable values
+    local totalNewItemLimit = (Self.Level() < 100 and 5 or (Self.Level() < 200 and 7 or 9))
+    local lastBpCount = 0
+    local function validateDiff(diff, new)
+        local totalNewCount = 0
+        -- If we discovered too many of any one item we invalidate the diff
+        for id, count in pairs(diff) do
+            if (count > 0 and not changeIsWithinLimits(id, count)) or 
+               (count < 0 and Data.isSupply(id) and not changeIsWithinLimits(id, -1*count)) or 
+               (count < 0 and not Data.isSupply(id) and new[id] and not changeIsWithinLimits(id, new[id])) then
+                return false
+            end
+            if count > 0 then
+                totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or count)
+            elseif count < 0 and not Data.isSupply(id) then
+                totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or new[id] or 0)
+            end
+        end
+        -- If we discovered too many new items in total we invalidate the diff
+        if totalNewCount > totalNewItemLimit then
+            return false
+        end
+        -- If we discovered a new tool we invalidate the diff
+        for _, id in ipairs(Data.invalidationIDs) do
+            local change = diff[id]
+            if change and change ~= 0 then
+                return false
+            end
+        end
+
+        local goldID = Item.GetID("gold coin")
+        local platID = Item.GetID("platinum coin")
+        -- If we're on an OT and lost gold or plats we invalidate the diff, because of gold changing
+        if not XenoBot.IsInRealTibia() and 
+           ((diff[goldID] and diff[goldID] < 0) or
+            (diff[platID] and diff[platID] < 0)) then
+            return false
+        end
+
+        -- If the number of open backpacks have changed we invalidate
+        local bpCount = 0
+        for i = 0, 16 do
+            local cont = Container(i)
+            if cont:isOpen() and not isCorpse(cont) and cont:Name() ~= "Browse Field" then
+                bpCount = bpCount + 1
+            end
+        end
+        if bpCount ~= lastBpCount then
+            lastBpCount = bpCount
+            return false
+        end
+
+        -- Otherwise we're valid
+        return true
+    end
+
+    local function idOnScreen(ids)
+        local myPos = Self.Position()
+        for dx = -7, 7 do
+            for dy = -5, 5 do
+                local pos = {x = myPos.x + dx, y = myPos.y + dy, z = myPos.z}
+                if table.find(ids, Map.GetTopUseItem(pos.x, pos.y, pos.z).id) then
+                    return true
+                end
+            end
+        end
+        return false
+    end 
+    
+    local function trainerOnScreen()
+        return idOnScreen({16201, 16198, 16202, 16199, 16200})
+    end
+    
+    local function depotOnScreen()
+        return idOnScreen({3497, 3498, 3499, 3500})
+    end
+    
+    local function hasCloseNPC()
+        for _, c in Creature.iNpcs() do
+            if c:isOnScreen() then
+                return true
+            end
+        end
+        return false
+    end
+    
+    local lastTalkedToNPC = 0
+    NpcMessageProxy:OnReceive("Spoke With NPC Detector", function(_)
+        lastTalkedToNPC = os.time()
+    end)
+    
+    -- We don't want to update the diff while doing certain things
+    -- that are normally done when refilling
+    local function isRefilling()
+        return (XenoBot.IsInRealTibia() and hasCloseNPC()) or 
+               os.difftime(os.time(), lastTalkedToNPC) < 10 or 
+               depotOnScreen() or 
+               trainerOnScreen()
+    end 
+
+    data.itemCounts = countItems()
+    local function updateDiffs()
+        local newCounts = countItems()
+
+        -- Calculate the diff
+        local diff = {}    
+        for id, count in pairs(newCounts) do
+            diff[id] = count
+        end
+        
+        for id, count in pairs(data.itemCounts) do
+            diff[id] = (diff[id] or 0) - count
+        end
+        
+        for id, count in pairs(diff) do
+            if diff[id] == 0 then 
+                diff[id] = nil 
+            end
+        end
+
+        -- Store the new counts
+        data.itemCounts = newCounts
+
+        -- Validate the diff
+        data.countsAreValid = validateDiff(diff, data.itemCounts) and (not isRefilling())
+
+        -- Filter the diff into loot and waste
+        local newLoot = {}
+        local newWaste = {}
+        for id, count in pairs(diff) do
+            if count > 0 then 
+                newLoot[id] = count
+            -- Do not accept count based waste of active items
+            elseif Data.isSupply(id) then
+                newWaste[id] = 0-count
+            end
+        end
+
+        -- Check for active items
+        local slots = {Self.Head, Self.Armor, Self.Legs, Self.Feet, Self.Amulet, Self.Weapon, Self.Ring, Self.Shield, Self.Ammo}
+        for i = 1, #slots do
+            local slot = slots[i]()
+            local passiveID = Data.passiveIDs[slot.id]
+            if (passiveID and Data.durations[passiveID]) then
+                -- The count for an active item is the time it was active for
+                newWaste[passiveID] = os.time() - data.general.lastTick
+            end
+        end
+        data.general.lastTick = os.time()
+
+        -- Store the filtered diffs
+        data.newLoot = newLoot
+        data.newWaste = newWaste
+    end
+    table.insert(updateFunctions, updateDiffs)
+
+    data.general.totalLoot = 0
+    data.general.totalWaste = 0
+    data.general.totalProfit = 0
+    local function updateProfits()
+        if data.countsAreValid then
+            for id, num in pairs(data.newLoot) do
+                data.general.totalLoot = data.general.totalLoot + Data.getValue(id) * num
+            end
+            for id, num in pairs(data.newWaste) do
+                if Data.durations[id] then
+                    data.general.totalWaste = data.general.totalWaste + Data.getCost(id) * num / Data.durations[id]
+                else
+                    data.general.totalWaste = data.general.totalWaste + Data.getCost(id) * num
+                end
+            end
+            data.general.totalProfit = data.general.totalLoot - data.general.totalWaste
+        end
+    end
+    table.insert(updateFunctions, updateProfits)
+
+    local function updateLevel()
+        data.general.level = Self.Level()
+    end
+    table.insert(updateFunctions, updateLevel)
+
+    local function updateExp()
+        data.general.gainedExp = Self.Experience() - startExp
+    end
+    table.insert(updateFunctions, updateExp)
+
+    local previously = os.time()
+    data.general.usedSeconds = 1
+    data.general.usedHours = 0
+    local function updateTime()
+        local now = os.time()
+        local diff = now - previously
+        -- If the time since the last tick was too long we've very likely been offline
+        if diff < 30 then
+            data.general.usedSeconds = data.general.usedSeconds + diff
+            data.general.usedHours = data.general.usedSeconds / 3600
+        end
+        previously = now
+    end
+    table.insert(updateFunctions, updateTime)
+
+    local previousStamina = Self.Stamina()
+    data.general.usedStaminaMinutes = 0
+    data.general.usedStaminaHours = 0
+    local function updateStamina()
+        local current = Self.Stamina()
+        data.general.stamina = current
+        local diff = previousStamina - current
+        -- Stamina cannot increase while we are online, and
+        -- we dont want being offlane to corrupt the stats
+        if diff >= 0 then
+            data.general.usedStaminaMinutes = data.general.usedStaminaMinutes + diff
+            data.general.usedStaminaHours = data.general.usedStaminaMinutes / 60
+        end
+        previousStamina = current
+    end
+    table.insert(updateFunctions, updateStamina)
+
+    local function updateRates()
+        data.general.expS = data.general.gainedExp / data.general.usedSeconds
+        data.general.expH = data.general.gainedExp / data.general.usedHours
+        data.general.expSH = data.general.usedStaminaHours < 0.017 and data.general.expH or data.general.gainedExp / data.general.usedStaminaHours
+        data.general.profitsH = data.general.totalProfit / data.general.usedHours
+        data.general.profitsSH = data.general.usedStaminaHours < 0.017 and data.general.profitsH or data.general.totalProfit / data.general.usedStaminaHours
+    end
+    table.insert(updateFunctions, updateRates)
+
+    local function expForLevel(x)
+        return 50/3*(x*x*x - 6*x*x + 17*x - 12)
+    end
+
+    local function updateTimeToLevel()
+        local nextLevelExp = expForLevel(Self.Level() + 1)
+        local missingExp = nextLevelExp - Self.Experience()
+        data.general.timeToLevel = data.general.expS == 0 and -1 or math.floor(missingExp / data.general.expS)
+    end
+    table.insert(updateFunctions, updateTimeToLevel)
+
+    data.general.ping = 0
+    local function updatePing()
+        data.general.ping = Self.Ping()
+    end
+    table.insert(updateFunctions, updatePing)    
+
+    local function getStats()
+        for _, f in ipairs(updateFunctions) do
+            f()
+        end
+        return data
+    end
+
+    return 
+    {
+        getStats = getStats,
+    }
+end)()
+
+Events = (function()
+
+    local topics = {}
+
+    local function subscribe(topic, callback)
+        local subs = topics[topic] or {}
+        table.insert(subs, callback)
+        topics[topic] = subs
+    end
+
+    local function publish(topic, data)
+        local subs = topics[topic] or {}
+        for _, callback in ipairs(subs) do
+            callback(data)
+        end
+    end
+
+    local function keyset(tab)
+        local set = {}
+        for key, _ in pairs(tab) do
+            table.insert(set, key)
+        end
+        return set
+    end
+
+    Module("Update HUD", function(module)
+        local stats = HUDData.getStats()
+
+        -- Notify general subscribers
+        publish("general", stats.general)
+
+        -- Only notify count based subscribers when the counts are valid
+        if stats.countsAreValid then
+            -- Notify about new possible new ids
+            local newLootIDs = keyset(stats.newLoot)
+            publish("newLootIDs", newLootIDs)
+            local newWasteIDs = keyset(stats.newWaste)
+            publish("newWasteIDs", newWasteIDs)
+
+            -- Notify about new counts
+            for id, count in pairs(stats.newLoot) do
+                publish(id, count)
+            end
+
+            for id, count in pairs(stats.newWaste) do
+                publish(id + HiddenConfig.WasteMod, count)
+            end
+        end
+
+        module:Delay(1000)
+    end)
+
+    -- Let main scripts stop the HUD when they logout.
+    Signal.OnReceive("Stop HUD", function(_, Msg)
+        if Msg == "Stop" then
+            Module.Stop("Update HUD")
+        end
+    end)
+
+    return 
+    {
+        publish = publish,
+        subscribe = subscribe,
+    }
+end)()
+
+
+-- HUDContainer is an abstract super class
+HUDContainer = {}
+HUDContainer_mt = {__index = HUDContainer}
+
+function HUDContainer:move(newx, newy)
+    self.y = newy
+    self.x = newx
+    for inset, hud in pairs(self.huds) do
+        hud:SetPosition(self.x + inset, self.y)
+    end
+end
+
+function HUDContainer:moveRelative(diffx, diffy)
+    self:move(self.x + diffx, self.y + diffy)
+end
+
+HeaderHUDContainer = {}
+HeaderHUDContainer_mt = {__index = HeaderHUDContainer}
+
+function HeaderHUDContainer.new(title, parent, inset, signalkey)
+    local c = {}
+    setmetatable(c, HeaderHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = HiddenConfig.yStandardHeight
+
+    c.huds = {}
+
+    local inset = inset or HiddenConfig.xHeaderInset
+
+    c.headerHUD = HUD.New(c.x + inset, c.y, title, HiddenConfig.headerColor.r, HiddenConfig.headerColor.g, HiddenConfig.headerColor.b)
+    c.huds[inset] = c.headerHUD
+
+    parent:addChild(c)
+    if signalkey then
+        Signal.OnReceive(signalkey, function(_, name)
+            c.headerHUD:SetText(name)
+        end)
+    end
+
+    return c
+end
+
+setmetatable(HeaderHUDContainer, { __index = HUDContainer, __call = function(_, ...) return HeaderHUDContainer.new(...) end })
+
+ScriptNameHUDContainer = {}
+ScriptNameHUDContainer_mt = {__index = ScriptNameHUDContainer}
+
+function ScriptNameHUDContainer.new(title, parent, inset, signalkey, transformer)
+    local c = {}
+    setmetatable(c, ScriptNameHUDContainer_mt)
+
+    c.id = -1 -- To be set by the parent
+    c.x = 0
+    c.y = 0 
+    c.height = 0
+    c.parent = parent
+
+    c.huds = {}
+
+    local inset = inset or HiddenConfig.xHeaderInset
+
+    c.headerHUD = HUD.New(c.x + inset, c.y, title, HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.huds[inset] = c.headerHUD
+
+    parent:addChild(c)
+    Signal.OnReceive(signalkey, function(self, name)
+        local name = transformer and transformer(name) or name
+        c.headerHUD:SetText(name)
+        local size = 3 * (name:len() - 3) + 13
+        local inset = 95-size
+        c.headerHUD:SetPosition(c.x + inset, c.y)
+        c:grow(HiddenConfig.yStandardHeight)
+        self:Close()
+    end)
+
+    return c
+end
+
+function ScriptNameHUDContainer:grow(diffy)
+    self.height = self.height + diffy
+    if self.parent then
+        for id = self.id + 1, self.parent.nextChildID - 1 do
+            self.parent.children[id]:moveRelative(0, diffy)
+        end
+        self.parent:grow(diffy)
+    end
+end
+
+
+setmetatable(ScriptNameHUDContainer, { __index = HUDContainer, __call = function(_, ...) return ScriptNameHUDContainer.new(...) end })
+
+EmptyHUDContainer = {}
+EmptyHUDContainer_mt = {__index = EmptyHUDContainer}
+
+function EmptyHUDContainer.new(parent, height)
+    local c = {}
+    setmetatable(c, EmptyHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = height or HiddenConfig.yStandardHeight
+
+    c.huds = {}
+
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(EmptyHUDContainer, { __index = HUDContainer, __call = function(_, ...) return EmptyHUDContainer.new(...) end })
+
+KeyValHUDContainer = {}
+KeyValHUDContainer_mt = {__index = KeyValHUDContainer}
+
+function KeyValHUDContainer.new(desc, parent)
+    local c = {}
+    setmetatable(c, KeyValHUDContainer_mt)
+
+    c.x = 0
+    c.y = 0 
+    c.height = HiddenConfig.yStandardHeight
+    c.accum = 0
+
+    c.huds = {}
+
+    c.keyHUD = HUD.New(c.x , c.y, desc, HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.huds[0] = c.keyHUD
+    c.valHUD = HUD.New(c.x + HiddenConfig.xDescWidth, c.y, "", HiddenConfig.valColor.r, HiddenConfig.valColor.g, HiddenConfig.valColor.b)
+    c.huds[HiddenConfig.xDescWidth] = c.valHUD
+
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(KeyValHUDContainer, {__index = HUDContainer, __call = function(_, ...) return KeyValHUDContainer.new(...) end})
+
+function KeyValHUDContainer:setValText(newText)
+    self.valHUD:SetText(newText)
+end
+
+function KeyValHUDContainer:incAccum(val)
+    self.accum = self.accum + val
+end
+
+function KeyValHUDContainer:getAccum(newText)
+    return self.accum
+end
+
+ContainerContainer = {}
+ContainerContainer_mt = {__index = ContainerContainer}
+
+function ContainerContainer.new(x, y, parent)
+    local c = {}
+    setmetatable(c, ContainerContainer_mt)
+
+    c.id = -1 -- To be set by the parent
+    c.x = x
+    c.y = y
+    c.height = 0
+    c.parent = parent
+    -- Only used by those containers that contain item huds
+    c.containedItemIDs = {}
+
+    c.children = {}
+    c.nextChildID = 1
+
+    if parent then
+        parent:addChild(c)
+    end
+
+    return c
+end
+setmetatable(ContainerContainer, {__call = function(_, ...) return ContainerContainer.new(...) end})
+
+function ContainerContainer:addChild(child)
+    child.id = self.nextChildID
+    self.nextChildID = self.nextChildID + 1
+    table.insert(self.children, child)
+    child:move(self.x, self.y + self.height)
+    self:grow(child.height)
+end
+
+function ContainerContainer:grow(diffy)
+    self.height = self.height + diffy
+    if self.parent then
+        for id = self.id + 1, self.parent.nextChildID - 1 do
+            self.parent.children[id]:moveRelative(0, diffy)
+        end
+        self.parent:grow(diffy)
+    end
+end
+
+function ContainerContainer:moveRelative(x, y)
+    for _, child in ipairs(self.children) do
+        child:moveRelative(x, y)
+    end
+    self.x = self.x + x
+    self.y = self.y + y
+end
+
+function ContainerContainer:move(x, y)
+    local diffx = x - self.x
+    local diffy = y - self.y
+    self:moveRelative(diffx, diffy)
+end
+
+ItemHUDContainer = {}
+ItemHUDContainer_mt = {__index = ItemHUDContainer}
+
+function ItemHUDContainer.new(id, parent, formatFunc)
+    local c = {}
+    setmetatable(c, ItemHUDContainer_mt)
+
+    c.formatFunc = formatFunc
+    c.x = 0
+    c.y = 0
+    c.itemID = id
+    c.height = HiddenConfig.yStandardHeight
+    c.accum = 0
+
+    c.imageHUD = HUD.New(c.x - HiddenConfig.xImageOffset, c.y + HiddenConfig.yImageOffset, id, 0, 0, 0)
+    c.imageHUD:SetItemSize(HiddenConfig.imageSize)
+    c.keyHUD = HUD.New(c.x , c.y, Item.GetName(id), HiddenConfig.keyColor.r, HiddenConfig.keyColor.g, HiddenConfig.keyColor.b)
+    c.valHUD = HUD.New(c.x + HiddenConfig.xDescWidth, c.y, "", HiddenConfig.valColor.r, HiddenConfig.valColor.g, HiddenConfig.valColor.b)
+    c:addCount(0)
+    parent:addChild(c)
+
+    return c
+end
+
+setmetatable(ItemHUDContainer, {__index = HUDContainer, __call = function(_, ...) return ItemHUDContainer.new(...) end})
+
+function ItemHUDContainer:addCount(num)
+    self.accum = self.accum + num
+    self.valHUD:SetText(self.formatFunc(self.itemID, self.accum))
+end
+
+function ItemHUDContainer:move(newx, newy)
+    self.y = newy
+    self.x = newx
+    self.imageHUD:SetPosition(self.x + HiddenConfig.xImageOffset, self.y + HiddenConfig.yImageOffset)
+    self.keyHUD:SetPosition(self.x, self.y)
+    self.valHUD:SetPosition(self.x + HiddenConfig.xDescWidth, self.y)
+end
+
+function ItemHUDContainer:moveRelative(diffx, diffy)
+    self:move(self.x + diffx, self.y + diffy)
+end
+
+local function lootFormatFunc(id, count)
+    return string.format("%d (%d gp)", count, count * Data.getValue(id))
+end
+
+local function wasteFormatFunc(id, count)
+    return string.format("%d (%d gp)", count, count * Data.getCost(id))
+end
+
+local function activeWasteFormatFunc(id, count)
+    local hour = math.floor(count / 3600)
+    local min = math.floor((count / 60) % 60)
+    local sec = math.floor(count % 60)
+    return string.format("%02.f:%02.f:%02.f (%d gp)", hour, min, sec, count * Data.getCost(id) / Data.durations[id])
+end
+
+function LootItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, lootFormatFunc)
+    Events.subscribe(id, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+function WasteItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, wasteFormatFunc)
+    Events.subscribe(id + HiddenConfig.WasteMod, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+function ActiveWasteItemHUDContainer(id, parent)
+    local c = ItemHUDContainer(id, parent, activeWasteFormatFunc)
+    Events.subscribe(id + HiddenConfig.WasteMod, function(diff)
+        c:addCount(diff)
+    end)
+    return c
+end
+
+Config.loadConfig()
+
+local function formatGain(total)
+    if total > 1e+6 then
+        return string.format("%.01fkk", total/1e+6)
+    elseif total > 1e+3 then
+        return string.format("%.01fk", total/1e+3)
+    else
+        return tostring(math.floor(total))
+    end
+end
+
+local function leftX(screen)
+    return math.max(math.floor((screen.gamewindowx - HiddenConfig.panelWidth) / 2), 10)
+end
+
+local function rightX(screen)
+    local xRightBase = screen.gamewindowx + screen.gamewindoww
+    return math.floor((screen.eqwindowx - HiddenConfig.panelWidth - xRightBase) / 2) + xRightBase
+end
+
+local screen = HUD.GetMainWindowDimensions()
+local leftx = leftX(screen)
+local rightx = rightX(screen)
+
+-- Create the left column of the HUD
+local leftColumn = ContainerContainer(leftx, HiddenConfig.yInset)
+local title = HeaderHUDContainer("HUD Statistics", leftColumn, HiddenConfig.xTitleInset)
+local script = ScriptNameHUDContainer("", leftColumn, 0, "script name")
+local script = ScriptNameHUDContainer("", leftColumn, 0, "script author", function(author)
+    return "by " .. author
+end)
+
+-- General statistics
+local ping = KeyValHUDContainer("Ping:", leftColumn)
+Events.subscribe("general", function(general)
+    ping:setValText(general.ping .. " ms")
+end)
+
+local level = KeyValHUDContainer("Level:", leftColumn)
+Events.subscribe("general", function(general)
+    level:setValText(tostring(general.level))
+end)
+
+local stamina = KeyValHUDContainer("Stamina:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalStamina = general.stamina
+    local staminaH = math.floor(totalStamina/60)
+    local staminaM = totalStamina % 60
+    stamina:setValText(string.format("%02.f:%02.f", staminaH, staminaM))
+end)
+
+local session = KeyValHUDContainer("Session Length:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalSeconds = general.usedSeconds
+    local seconds = math.floor(totalSeconds % 60)
+    local minutes = math.floor(totalSeconds/60 % 60)
+    local hours = math.floor(totalSeconds/3600)
+    local formatted = string.format("%02.f:%02.f:%02.f", hours, minutes, seconds)
+    session:setValText(formatted)
+end)
+
+local bankBalance = KeyValHUDContainer("Balance:", leftColumn)
+Events.subscribe("general", function(general)
+    bankBalance:setValText(string.format("%s gp", formatGain(general.balance)))
+end)
+
+local timeToLevel = KeyValHUDContainer("Time to level:", leftColumn)
+Events.subscribe("general", function(general)
+    local totalSeconds = general.timeToLevel
+    local minutes = math.floor(totalSeconds/60 % 60)
+    local hours = math.floor(totalSeconds/3600)
+    local formatted = string.format("%02.f:%02.f", hours, minutes)
+    timeToLevel:setValText(totalSeconds == -1 and "--" or formatted)
+end)
+
+-- Exp gain
+EmptyHUDContainer(leftColumn)
+local expPerH = KeyValHUDContainer("Exp:", leftColumn)
+Events.subscribe("general", function(general)
+    local expHK = general.expH / 1000
+    expPerH:setValText(string.format("%.01f k/h", expHK))
+end)
+local expPerSH = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    local expSHK = general.expSH / 1000
+    expPerSH:setValText(string.format("%.01f k/sh", expSHK))
+end)
+
+-- Profit gain
+EmptyHUDContainer(leftColumn)
+local profitsPerH = KeyValHUDContainer("Profits:", leftColumn)
+Events.subscribe("general", function(general)
+    local profitsHK = general.profitsH / 1000
+    profitsPerH:setValText(string.format("%.01f k/h", profitsHK))
+end)
+local profitsPerSH = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    local profitsSHK = general.profitsSH / 1000
+    profitsPerSH:setValText(string.format("%.01f k/sh", profitsSHK))
+end)
+
+-- Totals
+EmptyHUDContainer(leftColumn)
+local expTotal = KeyValHUDContainer("Totals:", leftColumn)
+Events.subscribe("general", function(general) 
+    expTotal:setValText(string.format("%s exp", formatGain(general.gainedExp)))
+end)
+local profitsTotal = KeyValHUDContainer("", leftColumn)
+Events.subscribe("general", function(general)
+    profitsTotal:setValText(string.format("%s gp", formatGain(general.totalProfit)))
+end)
+
+-- Right Column
+local rightColumn = ContainerContainer(rightx, HiddenConfig.yInset)
+local loot = ContainerContainer(0, 0, rightColumn)
+local waste = ContainerContainer(0, 0, rightColumn)
+
+-- Waste
+EmptyHUDContainer(waste)
+local wasteHeader = HeaderHUDContainer("WASTE", waste)
+EmptyHUDContainer(waste, 10)
+
+local wasteParts = ContainerContainer(0, 0, waste)
+Events.subscribe("newWasteIDs", function(newids)
+    for _, id in ipairs(newids) do
+        if not wasteParts.containedItemIDs[id] then
+            if Data.durations[id] then
+                ActiveWasteItemHUDContainer(id, wasteParts)
+            else
+                WasteItemHUDContainer(id, wasteParts)
+            end
+            wasteParts.containedItemIDs[id] = true
+        end
+    end
+end)
+
+local wasteSum = ContainerContainer(0, 0, waste)
+EmptyHUDContainer(wasteSum)
+local totalWaste = KeyValHUDContainer("Wasted:", wasteSum)
+Events.subscribe("general", function(general)
+    totalWaste:setValText(string.format("%d gp", general.totalWaste))
+end)
+
+-- Loot
+local lootHeader = HeaderHUDContainer("LOOT", loot)
+EmptyHUDContainer(waste, 10)
+
+local lootParts = ContainerContainer(0, 0, loot)
+Events.subscribe("newLootIDs", function(newids)
+    for _, id in ipairs(newids) do
+        if not lootParts.containedItemIDs[id] then
+            LootItemHUDContainer(id, lootParts)
+            lootParts.containedItemIDs[id] = true
+        end
+    end
+end)
+
+local lootSum = ContainerContainer(0, 0, loot)
+EmptyHUDContainer(lootSum)
+local totalLoot = KeyValHUDContainer("Looted:", lootSum)
+Events.subscribe("general", function(general)
+    totalLoot:setValText(string.format("%d gp", general.totalLoot))
+end)
+
+
+Module("Resizer", function(module)
+    local newScreen = HUD.GetMainWindowDimensions()
+
+    local newLeftx = leftX(newScreen)
+    if newLeftx ~= leftx then
+        leftx = newLeftx
+        leftColumn:move(leftx, HiddenConfig.yInset)
+    end
+
+    local newRightx = rightX(newScreen)
+    if newRightx ~= rightx then
+        rightx = newRightx
+        rightColumn:move(rightx, HiddenConfig.yInset)
+    end
+
+    module:Delay(1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\10- CaveBot Functionality.lua
+SIZE: 3226
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown_33.Button}   {Registered.Hotkey}
+Automated_Casting = true                                             --~ Automatic Operation and Execution
+
+
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'CaveBot'")
+            Automated_Casting = false
+            Targeting.Stop()
+            Walker.Stop()
+            Looter.Stop()
+        else
+            print ("ON  ..  'CaveBot'")
+            Automated_Casting = true
+            Targeting.Start()
+            Walker.Start()
+            Looter.Start()
+        end
+    end
+end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------| 
+
+--[[
+______________________________________________________________|
+Modification Date :
+__________________|
+
+XenoBot DataBase Scripting..
+
+Editied on:
+-----------
+Sunday, April 4, 2021 6:30 PM
+
+Version_Code: 10.5 Parallel_ADVANCED Modulation.
+
+
+______________________________________________________________|
+Personal Contacts :
+__________________|
+
+Facebook : /Hassan.El3tar
+Twitter  : /HassanEl3tar
+Instagram: /Hassan.El3tar
+Google+  : +HassanEl3tar
+Linkedin : /in/HassanEl3tar
+
+WhatsApp : +2001092072254
+
+Yahoo    : Hassan.El3tar@yahoo.com
+Gmail    : Hassan.Al3tar@Gmail.com
+OutLook  : Hassan.El3tar@OutLook.com
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+_____________________:\>
+
+© 2016-2018 Hassan El3tar (Samoxx), ALL RIGHTS RESERVED,
+            FOR PERSONAL USE ONLY, NO OTHER PERMISSIONS GRANTED.
+
+--]]
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\11- Modulation.lua
+SIZE: 3609
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|            Exeta Loot          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Exeta_Loot = true                                                    --~ Auto cast Exeta Loot Spell for Looting..
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Anti White Skull      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Anti_White_Skull = true                                              --~ Auto cast Exeta Loot Spell for Looting..
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| Exeta Loot  |------------------------------------------------------------|
+Module.New ('Looting', function(Module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i) 
+
+        if (creature:isValid() and creature:ID() ~= Self.ID())
+            and Exeta_Loot
+            then
+            if (creature:isOnScreen() and creature:isVisible() and not creature:isAlive() and not creature:isPlayer())
+                then 
+                    local name = creature:Name()
+                    if (creature:DistanceFromSelf() <= 1) then
+                        Self.Cast ("Exeta Loot", 20)
+                        end
+                    end
+                end
+            end
+        end, false)
+-----------------------------------------------| Exeta Loot  |------------------------------------------------------------|
+Module.New ('Anti White Skull', function(Module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i) 
+
+        if (creature:isValid() and creature:ID() == Self.ID())
+            and Anti_White_Skull
+            then
+
+                if (creature:isOnScreen() and creature:isVisible() and creature:isAlive() and creature:isWhiteSkull())
+                    then 
+                        local name = creature:Name()
+                        os.exit()
+                    end
+                end
+            end
+        end)
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Leaving_X |------------------------------|
+    if Label == "Leaving_1"
+    	then
+    	Module.Stop ('Looting')
+------------> F ~--------------| Start_Hunt |-----------------------------|
+        elseif Label == "Start_Hunt"
+            or Label == "Start_Reverse"
+        	then
+        	Module.Start ('Looting')
+        end
+    end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\12- Levers.lua
+SIZE: 4809
+<<<CONTENT>>>
+--[[
+
+Lever Modules:
+____________________||
+______________________________________________[ Variables ]____________________________________________________________________________|
+Illustration:
+____________|
+-~ { Self_# (X, Y, Z) Axis }   -> Self Position
+--~ { Lever_# (X, Y, Z) Axis } -> Lever Position                                                      --~ { Levers Index By Numbers } ]]
+
+--============================================[ Lever 1 ]===========================|==================================================|
+Self_1_X_Axis, Self_1_Y_Axis, Self_1_Z_Axis    = 00000, 00000, 4                    --~ { Self_1 (X, Y, Z) Axis }
+Lever_1_X_Axis, Lever_1_Y_Axis, Lever_1_Z_Axis = 00000, 00000, 4                    --~ { Lever_1 (X, Y, Z) Axis }
+
+--============================================[ Lever 2 ]===========================|==================================================|
+Self_2_X_Axis, Self_2_Y_Axis, Self_2_Z_Axis    = 00000, 00000, 0                    --~ { Self_1 (X, Y, Z) Axis }
+Lever_2_X_Axis, Lever_2_Y_Axis, Lever_2_Z_Axis = 00000, 00000, 0                    --~ { Lever_1 (X, Y, Z) Axis }
+
+--============================================[ Lever 3 ]===========================|==================================================|
+Self_3_X_Axis, Self_3_Y_Axis, Self_3_Z_Axis    = 00000, 00000, 0                    --~ { Self_1 (X, Y, Z) Axis }
+Lever_3_X_Axis, Lever_3_Y_Axis, Lever_3_Z_Axis = 00000, 00000, 0                    --~ { Lever_1 (X, Y, Z) Axis }
+
+--============================================[ Lever 4 ]===========================|==================================================|
+Self_4_X_Axis, Self_4_Y_Axis, Self_4_Z_Axis    = 00000, 00000, 0                    --~ { Self_1 (X, Y, Z) Axis }
+Lever_4_X_Axis, Lever_4_Y_Axis, Lever_4_Z_Axis = 00000, 00000, 0                    --~ { Lever_1 (X, Y, Z) Axis }
+
+--============================================[ Lever 5 ]===========================|==================================================|
+Self_5_X_Axis, Self_5_Y_Axis, Self_5_Z_Axis    = 00000, 00000, 0                    --~ { Self_1 (X, Y, Z) Axis }
+Lever_5_X_Axis, Lever_5_Y_Axis, Lever_5_Z_Axis = 00000, 00000, 0                    --~ { Lever_1 (X, Y, Z) Axis }
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--_____________________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Lever 1                      |--------------------------------------------------|
+Module.New ('Lever 1', function(Module)
+    if (Self.Position().x == Self_1_X_Axis and Self.Position().y == Self_1_Y_Axis and Self.Position().z == Self_1_Z_Axis)
+            then
+            Self.UseItemFromGround(Lever_1_X_Axis, Lever_1_Y_Axis, Lever_1_Z_Axis)
+        end
+    end)
+-----------------------------------------------------| Lever 2                      |--------------------------------------------------|
+Module.New ('Lever 2', function(Module)
+    if (Self.Position().x == Self_2_X_Axis and Self.Position().y == Self_2_Y_Axis and Self.Position().z == Self_2_Z_Axis)
+            then
+            Self.UseItemFromGround(Lever_2_X_Axis, Lever_2_Y_Axis, Lever_2_Z_Axis)
+        end
+    end)
+-----------------------------------------------------| Lever 3                      |--------------------------------------------------|
+Module.New ('Lever 3', function(Module)
+    if (Self.Position().x == Self_3_X_Axis and Self.Position().y == Self_3_Y_Axis and Self.Position().z == Self_3_Z_Axis)
+            then
+            Self.UseItemFromGround(Lever_3_X_Axis, Lever_3_Y_Axis, Lever_3_Z_Axis)
+        end
+    end)
+-----------------------------------------------------| Lever 4                      |--------------------------------------------------|
+Module.New ('Lever 4', function(Module)
+    if (Self.Position().x == Self_4_X_Axis and Self.Position().y == Self_4_Y_Axis and Self.Position().z == Self_4_Z_Axis)
+            then
+            Self.UseItemFromGround(Lever_4_X_Axis, Lever_4_Y_Axis, Lever_4_Z_Axis)
+        end
+    end)
+-----------------------------------------------------| Lever 5                      |--------------------------------------------------|
+Module.New ('Lever 5', function(Module)
+    if (Self.Position().x == Self_5_X_Axis and Self.Position().y == Self_5_Y_Axis and Self.Position().z == Self_5_Z_Axis)
+            then
+            Self.UseItemFromGround(Lever_5_X_Axis, Lever_5_Y_Axis, Lever_5_Z_Axis)
+        end
+    end)
+--_____________________________________________________________________________________________________________________________________|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\13- Grounding.lua
+SIZE: 3816
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Auto Bucket          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Tool_ID = 9596                   --~| Squeezing Gear of Girlpower --~| The Tool_ID, That you want to use on a spot.
+-- - - - - - - - - -- ~--------------------: Settings :--------------|-~__________________________________________________|
+Main_Backpack = "Crystal Backpack"                                   --~ The Main_Backpack name that you are wearing it.
+P_X_Axis, P_Y_Axis, P_Z_Axis = 33345, 31116, 7                       --~ The Position_(X,Y,Z) of the hole ground spot.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~--------------------: Registration :----------|-~__________________________________________________|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------| Grounding         |----------------------|
+if Label == "Grounding"
+    then
+        print ("Grounding Position\nUsing tool for opening, Please wait..")
+
+        Walker.Stop()
+
+        if (Self.ItemCount(Tool_ID) == 1)
+            then
+                local BP_1 = Container(Main_Backpack)
+                BP_1:UseItemWithGround(0, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(1, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(2, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(3, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(4, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(5, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(6, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(7, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(8, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(9, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(10, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(11, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(12, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(13, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(14, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(15, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(16, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(17, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(18, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(19, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(20, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(21, P_X_Axis, P_Y_Axis, P_Z_Axis)
+                BP_1:UseItemWithGround(22, P_X_Axis, P_Y_Axis, P_Z_Axis)
+
+            end
+
+            Walker.Start()
+        end
+    end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\14- Dynamics Movements.lua
+SIZE: 5838
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Steps Definition        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+N = "NORTH"                                                          --~ Automatic Dynamic Movement While Hunting.
+S = "SOUTH"                                                          --~ Automatic Dynamic Movement While Hunting.
+E = "EAST"                                                           --~ Automatic Dynamic Movement While Hunting.
+w = "WEST"                                                           --~ Automatic Dynamic Movement While Hunting.
+-- - - - - - - - - -- ~--------------------: Delay :-----------------|-~__________________________________________________|
+Time_Delay = 500                                                     --~ Time_Delay for Every Step Movement.
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Fixed.Registration.Input ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")     --~ Walker Labels Execution and Scripter Association.
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--_________________________________________________~ Labels ~_____________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_________________________________________________________________________--
+------------> F ~--------------| Leaving_X & Func & Leave_Hunt |----------|
+    if     Label == "Leaving_1"
+        or Label == "Leaving_2"
+        or Label == "Leaving_3"
+        or Label == "Leaving_4"
+        or Label == "Leaving_5"
+        ----------------------------
+        or Label == "Leaving_1_Func"
+        or Label == "Leaving_2_Func"
+        or Label == "Leaving_3_Func"
+        or Label == "Leaving_4_Func"
+        or Label == "Leaving_5_Func"
+        ----------------------------
+        or Label == "Leave_Hunt"
+        ----------------------------
+        then
+        Module.Stop ('Dynamics Movements_1')
+        Module.Stop ('Dynamics Movements_2')
+        Module.Stop ('Dynamics Movements_3')
+        Module.Stop ('Dynamics Movements_4')
+------------> F ~--------------| Start_Hunt & Reverse |-------------------|
+        elseif Label == "Start_Hunt"
+            or Label == "Start_Reverse"
+            then
+            Module.Start ('Dynamics Movements_1')
+            Module.Start ('Dynamics Movements_2')
+            Module.Start ('Dynamics Movements_3')
+            Module.Start ('Dynamics Movements_4')
+        end
+    end
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|  Modules  |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Dynamics Movements_1', function(Module)
+    if Self.TargetID() ~= 0
+        then
+            if Map.IsTileWalkable(Self.Position().x+1, Self.Position().y, Self.Position().z)
+                then
+                Self.Step (E) --~ East
+            end
+        end
+        Module:Delay (Time_Delay)
+    end, false)
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Dynamics Movements_2', function(Module)
+    if Self.TargetID() ~= 0
+        then
+            if Map.IsTileWalkable(Self.Position().x-1, Self.Position().y, Self.Position().z)
+                then
+                Self.Step (W) --~ West
+            end
+        end
+        Module:Delay (Time_Delay)
+    end, false)
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Dynamics Movements_3', function(Module)
+    if Self.TargetID() ~= 0
+        then
+            if Map.IsTileWalkable(Self.Position().x,   Self.Position().y-1, Self.Position().z)
+                then
+                Self.Step (N) --~ North
+            end
+        end
+        Module:Delay (Time_Delay)
+    end, false)
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Dynamics Movements_4', function(Module)
+    if Self.TargetID() ~= 0
+        then
+            if Map.IsTileWalkable(Self.Position().x,   Self.Position().y+1, Self.Position().z)
+                then
+                Self.Step (S) --~ South
+            end
+        end
+        Module:Delay (Time_Delay)
+    end, false)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 400, "ON: Dynamics Movements", 0,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Dynamics Movements")
+end)
+--________________________________________________________________________________________________________________________|
+local HUDText = HUD.CreateTextDisplay(1, 410, "-----------------------------", 128,128,128)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\15- Looting Corpses.lua
+SIZE: 5669
+<<<CONTENT>>>
+-- Increase these if the script misses loot. Decrease them to increase speed.
+MinWait = 1
+MaxWait = 1
+OpenCorpses = true
+--________________________________________________________________________________________________________________________|
+-- POSITION HASHING
+local function ToNumber(pos)
+    return 10000000000*pos.x+100000*pos.y+pos.z
+end
+--________________________________________________________________________________________________________________________|
+local function ToPos(num)
+    local x = math.floor(num/10000000000)
+    local y = math.floor(num/100000)%100000
+    local z = num%100000
+    return {x=x, y=y, z=z}
+end
+--________________________________________________________________________________________________________________________|
+-- WAITING
+local MinWait = MinWait
+local MaxWait = MaxWait
+local function Wait()
+    local ping = 0 --Self.Ping()
+    wait(MinWait + ping, MaxWait + ping)
+end
+--________________________________________________________________________________________________________________________|
+-- LOOTER
+local Corpses = {}
+local Monsters = {}
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+Module("Find Corpses", function(find)
+    for _, monster in pairs(Monsters) do
+        if not monster:isAlive() and monster:DistanceFromSelf() <= 1 and Self.Position().z == monster:Position().z then
+            local posHash = ToNumber(monster:Position())
+            Corpses[posHash] = (Corpses[posHash] or 0) + 1
+        end
+    end
+     
+    Monsters = {}
+    for _, monster in Creature.iMonsters(7) do
+        Monsters[ToNumber(monster:Position())] = monster
+    end
+end)
+--________________________________________________________________________________________________________________________|
+local CorpseNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+local function IsCorpseByName(name)
+    for _, CPartName in ipairs(CorpseNames) do
+        if name:find(CPartName) then
+            return true
+        end
+    end
+    return false
+end
+--________________________________________________________________________________________________________________________|
+local function CotainerIsCorpse(c)
+    return Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())
+end
+--________________________________________________________________________________________________________________________|
+local function OpenCorpse(pos, count)
+    if Item.isCorpse(Map.GetTopUseItem(pos.x, pos.y, pos.z).id) and count == 1 then
+        -- We need slightly longer waits when opening corpses, or the script falls apart. However, I'd still like the user to be able to slow down the looter. Thus we use both a static wait and a user configured wait.
+        local success = Self.UseItemFromGround(pos.x, pos.y, pos.z)
+        return 0
+    else
+        -- Open the browse field container
+        local Browse = Container.GetByName("Browse Field")
+        Self.BrowseField(pos.x, pos.y, pos.z)
+        Wait()
+        if not Browse:isOpen() then return count end
+
+        -- For each corpse in the browse, loot it
+        for Spot = Browse:ItemCount() - 1, 0, -1 do
+            if Item.isCorpse(Browse:GetItemData(Spot).id) then
+                if not Browse:UseItem(Spot) then 
+                    Browse:Close() 
+                    return count 
+                end
+                wait(40, 50)
+                Wait()
+                count = count - 1
+            end
+            if count == 0 then break end
+        end
+
+        Browse:Close()
+        return 0
+    end
+end
+--________________________________________________________________________________________________________________________|
+if OpenCorpses then
+    Module("Open Corpses", function(open)
+        local UpdatedCorpses = {}
+        for numPos, count in pairs(Corpses) do
+            local pos = ToPos(numPos)
+            if Self.DistanceFromPosition(pos.x, pos.y, pos.z) <= 1 and Self.Position().z == pos.z then
+                local remaining = OpenCorpse(pos, count)
+                if remaining > 0 then
+                    UpdatedCorpses[numPos] = remaining
+                end
+            else
+                UpdatedCorpses[numPos] = count
+            end
+        end
+        Corpses = UpdatedCorpses
+    end)
+end
+--________________________________________________________________________________________________________________________|
+Module("Loot Corpses", function(loot)
+    for _, c in Container.iContainers() do
+        if (Item.isCorpse(c:ID()) or IsCorpseByName(c:Name())) and c:isOpen() then
+            Wait() 
+            c:Close()
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 420, "ON: Looting Corpses", 255,0,127)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Looting Corpses")
+end)
+--________________________________________________________________________________________________________________________|
+local HUDText = HUD.CreateTextDisplay(1, 430, "-----------------------------", 128,128,128)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\Loot\Loot - Djinns.lua
+SIZE: 2359
+<<<CONTENT>>>
+--[[
+
+Loot Withdrowing:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Configuration         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+items = { 0000, 0000, 0000 }     --~ Items_IDs to be picked up
+Next_Backpack_Opner = true       --~ Auto Open Next Inside Backpacks
+Backpack_Checker    = true       --~ Check if Backpack has Empty Slots
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+	Container.New("0")
+
+	local To_Next_Backpack = Container.New(0)
+
+	if Next_Backpack_Opner
+		and To_Next_Backpack:EmptySlots() == 0
+		and Item.isContainer(To_Next_Backpack:GetItemData(To_Next_Backpack:ItemCapacity()-1).id)
+		then
+		To_Next_Backpack:UseItem(To_Next_Backpack:ItemCapacity()-1, true)
+	end
+end)
+-----------------------------------------------------| Depot Withdrawing    |---------------------------------------------|
+Module.New("Depot Withdrawing",     function()
+	Container.New("0")
+	Container.New("1")
+
+	local bpto = Container.New(0)
+	local depo = Container.New(1)
+
+	if depo:isOpen()
+		then
+		for spot, item in depo:iItems()
+			do
+
+			if table.contains(items, item.id)
+				then
+				depo:MoveItemToContainer(spot, bpto, Spot_Checker)
+				break
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Backpack Checker     |---------------------------------------------|
+Module.New("Backpack Checker",      function()
+	Container.New("0")
+
+	local Backpack_To_Check = Container.New(0)
+
+	if Backpack_Checker
+		then
+
+		if Backpack_To_Check:isOpen()
+			then
+
+			if Backpack_To_Check:EmptySlots() > 15
+				then
+				Check_Backpack = true
+			else
+				Check_Backpack = false
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Spot Checker         |---------------------------------------------|
+Module.New("Spot Checker",          function()
+	if Check_Backpack
+		then
+		Spot_Checker = 17
+		else
+			Spot_Checker = 0
+		end
+		end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\Loot\Loot - Jewellery.lua
+SIZE: 2361
+<<<CONTENT>>>
+--[[
+
+Loot Withdrowing:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Configuration         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+items = { 0000, 0000, 0000 }     --~ Items_IDs to be picked up
+Next_Backpack_Opner = true       --~ Auto Open Next Inside Backpacks
+Backpack_Checker    = true       --~ Check if Backpack has Empty Slots
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+	Container.New("0")
+
+	local To_Next_Backpack = Container.New(0)
+
+	if Next_Backpack_Opner
+		and To_Next_Backpack:EmptySlots() == 0
+		and Item.isContainer(To_Next_Backpack:GetItemData(To_Next_Backpack:ItemCapacity()-1).id)
+		then
+		To_Next_Backpack:UseItem(To_Next_Backpack:ItemCapacity()-1, true)
+	end
+end)
+-----------------------------------------------------| Depot Withdrawing    |---------------------------------------------|
+Module.New("Depot Withdrawing",     function()
+	Container.New("0")
+	Container.New("1")
+
+	local bpto = Container.New(0)
+	local depo = Container.New(1)
+
+	if depo:isOpen()
+		then
+		for spot, item in depo:iItems()
+			do
+
+			if table.contains(items, item.id)
+				then
+				depo:MoveItemToContainer(spot, bpto, Spot_Checker)
+				break
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Backpack Checker     |---------------------------------------------|
+Module.New("Backpack Checker",      function()
+	Container.New("0")
+
+	local Backpack_To_Check = Container.New(0)
+
+	if Backpack_Checker
+		then
+
+		if Backpack_To_Check:isOpen()
+			then
+
+			if Backpack_To_Check:EmptySlots() > 15
+				then
+				Check_Backpack = true
+			else
+				Check_Backpack = false
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Spot Checker         |---------------------------------------------|
+Module.New("Spot Checker",          function()
+	if Check_Backpack
+		then
+		Spot_Checker = 17
+		else
+			Spot_Checker = 0
+		end
+		end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\Loot\Loot - Rashid.lua
+SIZE: 2361
+<<<CONTENT>>>
+--[[
+
+Loot Withdrowing:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Configuration         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+items = { 0000, 0000, 0000 }     --~ Items_IDs to be picked up
+Next_Backpack_Opner = true       --~ Auto Open Next Inside Backpacks
+Backpack_Checker    = true       --~ Check if Backpack has Empty Slots
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+	Container.New("0")
+
+	local To_Next_Backpack = Container.New(0)
+
+	if Next_Backpack_Opner
+		and To_Next_Backpack:EmptySlots() == 0
+		and Item.isContainer(To_Next_Backpack:GetItemData(To_Next_Backpack:ItemCapacity()-1).id)
+		then
+		To_Next_Backpack:UseItem(To_Next_Backpack:ItemCapacity()-1, true)
+	end
+end)
+-----------------------------------------------------| Depot Withdrawing    |---------------------------------------------|
+Module.New("Depot Withdrawing",     function()
+	Container.New("0")
+	Container.New("1")
+
+	local bpto = Container.New(0)
+	local depo = Container.New(1)
+
+	if depo:isOpen()
+		then
+		for spot, item in depo:iItems()
+			do
+
+			if table.contains(items, item.id)
+				then
+				depo:MoveItemToContainer(spot, bpto, Spot_Checker)
+				break
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Backpack Checker     |---------------------------------------------|
+Module.New("Backpack Checker",      function()
+	Container.New("0")
+
+	local Backpack_To_Check = Container.New(0)
+
+	if Backpack_Checker
+		then
+
+		if Backpack_To_Check:isOpen()
+			then
+
+			if Backpack_To_Check:EmptySlots() > 15
+				then
+				Check_Backpack = true
+			else
+				Check_Backpack = false
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Spot Checker         |---------------------------------------------|
+Module.New("Spot Checker",          function()
+	if Check_Backpack
+		then
+		Spot_Checker = 17
+		else
+			Spot_Checker = 0
+		end
+		end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\Loot\Loot - Special.lua
+SIZE: 2361
+<<<CONTENT>>>
+--[[
+
+Loot Withdrowing:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Configuration         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+items = { 0000, 0000, 0000 }     --~ Items_IDs to be picked up
+Next_Backpack_Opner = true       --~ Auto Open Next Inside Backpacks
+Backpack_Checker    = true       --~ Check if Backpack has Empty Slots
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+	Container.New("0")
+
+	local To_Next_Backpack = Container.New(0)
+
+	if Next_Backpack_Opner
+		and To_Next_Backpack:EmptySlots() == 0
+		and Item.isContainer(To_Next_Backpack:GetItemData(To_Next_Backpack:ItemCapacity()-1).id)
+		then
+		To_Next_Backpack:UseItem(To_Next_Backpack:ItemCapacity()-1, true)
+	end
+end)
+-----------------------------------------------------| Depot Withdrawing    |---------------------------------------------|
+Module.New("Depot Withdrawing",     function()
+	Container.New("0")
+	Container.New("1")
+
+	local bpto = Container.New(0)
+	local depo = Container.New(1)
+
+	if depo:isOpen()
+		then
+		for spot, item in depo:iItems()
+			do
+
+			if table.contains(items, item.id)
+				then
+				depo:MoveItemToContainer(spot, bpto, Spot_Checker)
+				break
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Backpack Checker     |---------------------------------------------|
+Module.New("Backpack Checker",      function()
+	Container.New("0")
+
+	local Backpack_To_Check = Container.New(0)
+
+	if Backpack_Checker
+		then
+
+		if Backpack_To_Check:isOpen()
+			then
+
+			if Backpack_To_Check:EmptySlots() > 15
+				then
+				Check_Backpack = true
+			else
+				Check_Backpack = false
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Spot Checker         |---------------------------------------------|
+Module.New("Spot Checker",          function()
+	if Check_Backpack
+		then
+		Spot_Checker = 17
+		else
+			Spot_Checker = 0
+		end
+		end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\Loot\Loot - Stackable.lua
+SIZE: 2361
+<<<CONTENT>>>
+--[[
+
+Loot Withdrowing:
+__________________]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Configuration         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+items = { 0000, 0000, 0000 }     --~ Items_IDs to be picked up
+Next_Backpack_Opner = true       --~ Auto Open Next Inside Backpacks
+Backpack_Checker    = true       --~ Check if Backpack has Empty Slots
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+-----------------------------------------------------| Next Backpack Opener |---------------------------------------------|
+Module.New ('Next Backpack Opener', function(Module)
+	Container.New("0")
+
+	local To_Next_Backpack = Container.New(0)
+
+	if Next_Backpack_Opner
+		and To_Next_Backpack:EmptySlots() == 0
+		and Item.isContainer(To_Next_Backpack:GetItemData(To_Next_Backpack:ItemCapacity()-1).id)
+		then
+		To_Next_Backpack:UseItem(To_Next_Backpack:ItemCapacity()-1, true)
+	end
+end)
+-----------------------------------------------------| Depot Withdrawing    |---------------------------------------------|
+Module.New("Depot Withdrawing",     function()
+	Container.New("0")
+	Container.New("1")
+
+	local bpto = Container.New(0)
+	local depo = Container.New(1)
+
+	if depo:isOpen()
+		then
+		for spot, item in depo:iItems()
+			do
+
+			if table.contains(items, item.id)
+				then
+				depo:MoveItemToContainer(spot, bpto, Spot_Checker)
+				break
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Backpack Checker     |---------------------------------------------|
+Module.New("Backpack Checker",      function()
+	Container.New("0")
+
+	local Backpack_To_Check = Container.New(0)
+
+	if Backpack_Checker
+		then
+
+		if Backpack_To_Check:isOpen()
+			then
+
+			if Backpack_To_Check:EmptySlots() > 15
+				then
+				Check_Backpack = true
+			else
+				Check_Backpack = false
+			end
+		end
+	end
+	end)
+-----------------------------------------------------| Spot Checker         |---------------------------------------------|
+Module.New("Spot Checker",          function()
+	if Check_Backpack
+		then
+		Spot_Checker = 17
+		else
+			Spot_Checker = 0
+		end
+		end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Druid.lua
+SIZE: 13732
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Vita" mana="160" vcomp="0" vsign="1" vrandom="0" vvalue="70" enabled="1"/>
+		<item spell="Exura Gran" mana="70" vcomp="0" vsign="1" vrandom="0" vvalue="97" enabled="1"/>
+	</control>
+	<control name="ItemList">
+		<item id="23373" vcomp="0" vsign="3" vrandom="0" vvalue="65" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="1"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="0"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="160"/>
+	<control name="ParaCureSpell" value="Exura Vita"/>
+	<control name="HasteCastMana" value="100"/>
+	<control name="HasteCastSpell" value="Utani Gran Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="1"/>
+	<control name="RecoveryCastEnable" value="0"/>
+	<control name="RecoveryCastType" value="0"/>
+	<control name="RecoveryCastMana" value="50"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="1"/>
+	<control name="walkOnMaroonGround" value="0"/>
+	<control name="pathThroughRangedCreatures" value="0"/>
+	<control name="walkWithMapclicks" value="0"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="0"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+		<script name="Party Heal (ED).lua"><![CDATA[Q09ORklHID0gew0KDQogIEJVRkZfU1BFTEwgPSAiVXR1cmEgTWFzIFNpbyIsDQoNCiAgUkFESVVTID0gMw0KDQp9DQoNCg0KDQpmdW5jdGlvbiBnZXRNYW5hQ29zdChjb3VudCkNCg0KICByZXR1cm4gKCgwLjkgXiAoY291bnQgLSAxKSkgKiAxMjApICogY291bnQNCg0KZW5kDQoNCg0KDQpmdW5jdGlvbiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShSQURJVVMpDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICByZXR1cm4gdHJ1ZQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZA0KDQoNCg0KZnVuY3Rpb24gZ2V0UGxheWVyQ291bnRJblBhcnR5KFJBRElVUykNCg0KbG9jYWwgY291bnQgPSAxDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICBjb3VudCA9IGNvdW50ICsgMQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCiAgcmV0dXJuIGNvdW50DQoNCmVuZA0KDQoNCg0KTW9kdWxlLk5ldygiQlVGRjpTRVQoKSIsIGZ1bmN0aW9uKG1vZHVsZU9iamVjdCkNCg0KICBpZiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShDT05GSUcuUkFESVVTKSB0aGVuDQoNCiAgICBpZiBTZWxmLmlzSW5GaWdodCgpIGFuZCBub3QgU2VsZi5pc0J1ZmZlZCgpIHRoZW4NCg0KICAgICAgU2VsZi5DYXN0KENPTkZJRy5CVUZGX1NQRUxMLCBnZXRNYW5hQ29zdChnZXRQbGF5ZXJDb3VudEluUGFydHkoQ09ORklHLlJBRElVUykpKQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZCkNCg==]]></script>
+		<script name="Sio Healer.lua"><![CDATA[LS1BZHZlbmNlZCBzY3JpcHQgZm9yIGVsZGVyIGRydWlkIHdobyB1c2luZyBzaW8gc3BlbGwgZm9yIGhlYWxpbmcgZnJpZW5kcy0tDQoNCmxvY2FsIFBlcmNlbnRIUHRvSGVhbCA9IDgwICAgICAgICAgICAgICAtLSBQRVJDRU5UQUdFIG9mIGhlYWx0aCBhbmQgYmVsb3cgdG8gc2lvIHBhcnR5IG1lbWJlcnMvd2FyIGFsbGllcw0KbG9jYWwgUmFuZEhQID0gMyAgICAgICAgICAgICAgICAgICAgICAgIC0tIEhlYWx0aCByYW5kb21pemF0aW9uIHBlcmNlbnRhZ2UgKG92ZXIgNSUgaXMgdW5uZWNlc3NhcnkgYW5kIGNhbiBjYXVzZSBzbG93IGhlYWwgdGltZXMpDQpsb2NhbCBTZWxmTVAgPSA1MDAgICAgICAgICAgICAgICAgICAgICAgLS0gTWluaW11bSBhbW91bnQgb2YgbWFuYSB0byBoYXZlIHdoZW4gdXNpbmcgc2lvIChhY3R1YWwgbWFuYSwgbm90IGEgcGVyY2VudGFnZSkNCmxvY2FsIFJhbmRNUCA9IDMgICAgICAgICAgICAgICAgICAgICAgICAtLSBNYW5hIHJhbmRvbWl6YXRpb24gcGVyY2VudGFnZSAob3ZlciA1JSBpcyB1bm5lY2Vzc2FyeSBhbmQgY2FuIGNhdXNlIHNsb3cgaGVhbCB0aW1lcykNCmxvY2FsIFNlbGZIUCA9IDcwMCAgICAgICAgICAgICAgICAgICAgICAtLSBNaW5pbXVtIGhlYWx0aCB0byBoYXZlIGJlZm9yZSB1c2luZyBzaW8gKGFjdHVhbCBoZWFsdGgsIG5vdCBhIHBlcmNlbnRhZ2UpDQpsb2NhbCBSYW5kSFAyID0gMyAgICAgICAgICAgICAgICAgICAgICAgLS0gU2VsZiBoZWFsdGggcmFuZG9taXphdGlvbiBwZXJjZW50YWdlIChvdmVyIDUlIGlzIHVubmVjZXNzYXJ5IGFuZCBjYW4gY2F1c2Ugc2xvdyBoZWFsIHRpbWVzKQ0KbG9jYWwgSGVhbFBhcnR5ID0gdHJ1ZSAgICAgICAgICAgICAgICAgIC0tIEhlYWwgUGFydHksIHRydWUvZmFsc2UNCmxvY2FsIEhlYWxXYXJBbGxpZXMgPSB0cnVlICAgICAgICAgICAgICAtLSBIZWFsV2FyQWxsaWVzLCB0cnVlL2ZhbHNlDQpsb2NhbCBIZWFsV2hpdGVMaXN0ID0gdHJ1ZSAgICAgICAgICAgICAgLS0gSGVhbCBXaGl0ZSBsaXN0IHBsYXllcnMsIHRydWUvZmFsc2UNCiANCmxvY2FsIFdoaXRlTGlzdCA9IHsiU2Ftb3h4IEJhY2siLCAiU2Ftb3h4IFZpdGEiLCAiU2Ftb3h4IEFscGhhIiwgIlNhbW94eCBCZXRhIiwgIlNhbW94eCBHYW1tYSIsICJYc2NhcGUiLCAiVmVya2V0dGEifSAtLSBuYW1lcyBvZiBwbGF5ZXJzIHRvIGhlYWwgYXMgbG9uZyBhcyAiSGVhbFdoaXRlTGlzdCIgaXMgdHJ1ZQ0KIA0KLS0gICAgISAhICEgISAhICEgISAhICEgICAgIERPIE5PVCBUT1VDSCBCRUxPVyBIRVJFICAgICAhICEgISAhICEgISAhICEgISAgICAtLQ0KZnVuY3Rpb24gQXV0b1NpbygpDQpsb2NhbCBQZXJjZW50SFB0b0hlYWwgPSAoUGVyY2VudEhQdG9IZWFsICsgKG1hdGgucmFuZG9tKChSYW5kSFAqLTEpLFJhbmRIUCkpKQ0KbG9jYWwgTVBwZXJjZW50ID0gKChTZWxmLk1hbmEoKSAvIFNlbGYuTWF4TWFuYSgpKSoxMDApDQpsb2NhbCBIUHBlcmNlbnQgPSAoKFNlbGYuSGVhbHRoKCkgLyBTZWxmLk1heEhlYWx0aCgpKSoxMDApDQpsb2NhbCBTZWxmTVAgPSAoKChTZWxmTVAgLyBTZWxmLk1heE1hbmEoKSkqMTAwKSArIChtYXRoLnJhbmRvbSgoUmFuZE1QKi0xKSxSYW5kTVApKSkNCmxvY2FsIFNlbGZIUCA9ICgoKFNlbGZIUCAvIFNlbGYuTWF4SGVhbHRoKCkpKjEwMCkgKyAobWF0aC5yYW5kb20oKFJhbmRIUDIqLTEpLFJhbmRIUDIpKSkNCmxvY2FsIG1vYiA9IFNlbGYuR2V0U3BlY3RhdG9ycyhmYWxzZSkNCiAgICBmb3IgaSA9IDEsICNtb2IgZG8NCiAgICAgICAgaWYgbW9iW2ldOmlzUGxheWVyKCkgdGhlbg0KICAgICAgICAgICAgcGxheWVybmFtZSA9IG1vYltpXTpOYW1lKCkNCiAgICAgICAgICAgIEFmcmllbmRQb3MgPSBtb2JbaV06UG9zaXRpb24oKQ0KICAgICAgICAgICAgaWYgKEhlYWxXYXJBbGxpZXMgYW5kIG1vYltpXTppc1dhckFsbHkoKSkgb3IgKEhlYWxQYXJ0eSBhbmQgbW9iW2ldOmlzUGFydHlNZW1iZXIoKSkgb3IgKEhlYWxXaGl0ZUxpc3QgYW5kIHRhYmxlLmZpbmQoV2hpdGVMaXN0LCBwbGF5ZXJuYW1lLCBmYWxzZSkpIHRoZW4NCiAgICAgICAgICAgICAgICBpZiAobW9iW2ldOkhlYWx0aFBlcmNlbnQoKSA8PSBQZXJjZW50SFB0b0hlYWwpIGFuZCAoTVBwZXJjZW50ID49IFNlbGZNUCkgYW5kIChIUHBlcmNlbnQgPj0gU2VsZkhQKSBhbmQgKFNlbGYuRGlzdGFuY2VGcm9tUG9zaXRpb24oQWZyaWVuZFBvcy54LCBBZnJpZW5kUG9zLnksIEFmcmllbmRQb3MueikgPD0gNykgYW5kIChTZWxmLlBvc2l0aW9uKCkueiA9PSBBZnJpZW5kUG9zLnopIHRoZW4NCiAgICAgICAgICAgICAgICAgICAgU2VsZi5DYXN0KCJleHVyYSBzaW8gXCIiLi5wbGF5ZXJuYW1lLCAxNDApDQogICAgICAgICAgICAgICAgICAgIHdhaXQoODAwLDkwMCkNCiAgICAgICAgICAgICAgICAgICAgYnJlYWsNCiAgICAgICAgICAgICAgICBlbmQNCiAgICAgICAgICAgIGVuZA0KICAgICAgICBlbmQNCiAgICBlbmQNCmVuZA0Kd2hpbGUgdHJ1ZSBkbw0KICAgIEF1dG9TaW8oKQ0KICAgIHdhaXQoMTAwLDEyNSkNCmVuZA==]]></script>
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Druid.xbst
+SIZE: 13732
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Vita" mana="160" vcomp="0" vsign="1" vrandom="0" vvalue="70" enabled="1"/>
+		<item spell="Exura Gran" mana="70" vcomp="0" vsign="1" vrandom="0" vvalue="97" enabled="1"/>
+	</control>
+	<control name="ItemList">
+		<item id="23373" vcomp="0" vsign="3" vrandom="0" vvalue="65" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="1"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="0"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="160"/>
+	<control name="ParaCureSpell" value="Exura Vita"/>
+	<control name="HasteCastMana" value="100"/>
+	<control name="HasteCastSpell" value="Utani Gran Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="1"/>
+	<control name="RecoveryCastEnable" value="0"/>
+	<control name="RecoveryCastType" value="0"/>
+	<control name="RecoveryCastMana" value="50"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="1"/>
+	<control name="walkOnMaroonGround" value="0"/>
+	<control name="pathThroughRangedCreatures" value="0"/>
+	<control name="walkWithMapclicks" value="0"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="0"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+		<script name="Party Heal (ED).lua"><![CDATA[Q09ORklHID0gew0KDQogIEJVRkZfU1BFTEwgPSAiVXR1cmEgTWFzIFNpbyIsDQoNCiAgUkFESVVTID0gMw0KDQp9DQoNCg0KDQpmdW5jdGlvbiBnZXRNYW5hQ29zdChjb3VudCkNCg0KICByZXR1cm4gKCgwLjkgXiAoY291bnQgLSAxKSkgKiAxMjApICogY291bnQNCg0KZW5kDQoNCg0KDQpmdW5jdGlvbiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShSQURJVVMpDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICByZXR1cm4gdHJ1ZQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZA0KDQoNCg0KZnVuY3Rpb24gZ2V0UGxheWVyQ291bnRJblBhcnR5KFJBRElVUykNCg0KbG9jYWwgY291bnQgPSAxDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICBjb3VudCA9IGNvdW50ICsgMQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCiAgcmV0dXJuIGNvdW50DQoNCmVuZA0KDQoNCg0KTW9kdWxlLk5ldygiQlVGRjpTRVQoKSIsIGZ1bmN0aW9uKG1vZHVsZU9iamVjdCkNCg0KICBpZiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShDT05GSUcuUkFESVVTKSB0aGVuDQoNCiAgICBpZiBTZWxmLmlzSW5GaWdodCgpIGFuZCBub3QgU2VsZi5pc0J1ZmZlZCgpIHRoZW4NCg0KICAgICAgU2VsZi5DYXN0KENPTkZJRy5CVUZGX1NQRUxMLCBnZXRNYW5hQ29zdChnZXRQbGF5ZXJDb3VudEluUGFydHkoQ09ORklHLlJBRElVUykpKQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZCkNCg==]]></script>
+		<script name="Sio Healer.lua"><![CDATA[LS1BZHZlbmNlZCBzY3JpcHQgZm9yIGVsZGVyIGRydWlkIHdobyB1c2luZyBzaW8gc3BlbGwgZm9yIGhlYWxpbmcgZnJpZW5kcy0tDQoNCmxvY2FsIFBlcmNlbnRIUHRvSGVhbCA9IDgwICAgICAgICAgICAgICAtLSBQRVJDRU5UQUdFIG9mIGhlYWx0aCBhbmQgYmVsb3cgdG8gc2lvIHBhcnR5IG1lbWJlcnMvd2FyIGFsbGllcw0KbG9jYWwgUmFuZEhQID0gMyAgICAgICAgICAgICAgICAgICAgICAgIC0tIEhlYWx0aCByYW5kb21pemF0aW9uIHBlcmNlbnRhZ2UgKG92ZXIgNSUgaXMgdW5uZWNlc3NhcnkgYW5kIGNhbiBjYXVzZSBzbG93IGhlYWwgdGltZXMpDQpsb2NhbCBTZWxmTVAgPSA1MDAgICAgICAgICAgICAgICAgICAgICAgLS0gTWluaW11bSBhbW91bnQgb2YgbWFuYSB0byBoYXZlIHdoZW4gdXNpbmcgc2lvIChhY3R1YWwgbWFuYSwgbm90IGEgcGVyY2VudGFnZSkNCmxvY2FsIFJhbmRNUCA9IDMgICAgICAgICAgICAgICAgICAgICAgICAtLSBNYW5hIHJhbmRvbWl6YXRpb24gcGVyY2VudGFnZSAob3ZlciA1JSBpcyB1bm5lY2Vzc2FyeSBhbmQgY2FuIGNhdXNlIHNsb3cgaGVhbCB0aW1lcykNCmxvY2FsIFNlbGZIUCA9IDcwMCAgICAgICAgICAgICAgICAgICAgICAtLSBNaW5pbXVtIGhlYWx0aCB0byBoYXZlIGJlZm9yZSB1c2luZyBzaW8gKGFjdHVhbCBoZWFsdGgsIG5vdCBhIHBlcmNlbnRhZ2UpDQpsb2NhbCBSYW5kSFAyID0gMyAgICAgICAgICAgICAgICAgICAgICAgLS0gU2VsZiBoZWFsdGggcmFuZG9taXphdGlvbiBwZXJjZW50YWdlIChvdmVyIDUlIGlzIHVubmVjZXNzYXJ5IGFuZCBjYW4gY2F1c2Ugc2xvdyBoZWFsIHRpbWVzKQ0KbG9jYWwgSGVhbFBhcnR5ID0gdHJ1ZSAgICAgICAgICAgICAgICAgIC0tIEhlYWwgUGFydHksIHRydWUvZmFsc2UNCmxvY2FsIEhlYWxXYXJBbGxpZXMgPSB0cnVlICAgICAgICAgICAgICAtLSBIZWFsV2FyQWxsaWVzLCB0cnVlL2ZhbHNlDQpsb2NhbCBIZWFsV2hpdGVMaXN0ID0gdHJ1ZSAgICAgICAgICAgICAgLS0gSGVhbCBXaGl0ZSBsaXN0IHBsYXllcnMsIHRydWUvZmFsc2UNCiANCmxvY2FsIFdoaXRlTGlzdCA9IHsiU2Ftb3h4IEJhY2siLCAiU2Ftb3h4IFZpdGEiLCAiU2Ftb3h4IEFscGhhIiwgIlNhbW94eCBCZXRhIiwgIlNhbW94eCBHYW1tYSIsICJYc2NhcGUiLCAiVmVya2V0dGEifSAtLSBuYW1lcyBvZiBwbGF5ZXJzIHRvIGhlYWwgYXMgbG9uZyBhcyAiSGVhbFdoaXRlTGlzdCIgaXMgdHJ1ZQ0KIA0KLS0gICAgISAhICEgISAhICEgISAhICEgICAgIERPIE5PVCBUT1VDSCBCRUxPVyBIRVJFICAgICAhICEgISAhICEgISAhICEgISAgICAtLQ0KZnVuY3Rpb24gQXV0b1NpbygpDQpsb2NhbCBQZXJjZW50SFB0b0hlYWwgPSAoUGVyY2VudEhQdG9IZWFsICsgKG1hdGgucmFuZG9tKChSYW5kSFAqLTEpLFJhbmRIUCkpKQ0KbG9jYWwgTVBwZXJjZW50ID0gKChTZWxmLk1hbmEoKSAvIFNlbGYuTWF4TWFuYSgpKSoxMDApDQpsb2NhbCBIUHBlcmNlbnQgPSAoKFNlbGYuSGVhbHRoKCkgLyBTZWxmLk1heEhlYWx0aCgpKSoxMDApDQpsb2NhbCBTZWxmTVAgPSAoKChTZWxmTVAgLyBTZWxmLk1heE1hbmEoKSkqMTAwKSArIChtYXRoLnJhbmRvbSgoUmFuZE1QKi0xKSxSYW5kTVApKSkNCmxvY2FsIFNlbGZIUCA9ICgoKFNlbGZIUCAvIFNlbGYuTWF4SGVhbHRoKCkpKjEwMCkgKyAobWF0aC5yYW5kb20oKFJhbmRIUDIqLTEpLFJhbmRIUDIpKSkNCmxvY2FsIG1vYiA9IFNlbGYuR2V0U3BlY3RhdG9ycyhmYWxzZSkNCiAgICBmb3IgaSA9IDEsICNtb2IgZG8NCiAgICAgICAgaWYgbW9iW2ldOmlzUGxheWVyKCkgdGhlbg0KICAgICAgICAgICAgcGxheWVybmFtZSA9IG1vYltpXTpOYW1lKCkNCiAgICAgICAgICAgIEFmcmllbmRQb3MgPSBtb2JbaV06UG9zaXRpb24oKQ0KICAgICAgICAgICAgaWYgKEhlYWxXYXJBbGxpZXMgYW5kIG1vYltpXTppc1dhckFsbHkoKSkgb3IgKEhlYWxQYXJ0eSBhbmQgbW9iW2ldOmlzUGFydHlNZW1iZXIoKSkgb3IgKEhlYWxXaGl0ZUxpc3QgYW5kIHRhYmxlLmZpbmQoV2hpdGVMaXN0LCBwbGF5ZXJuYW1lLCBmYWxzZSkpIHRoZW4NCiAgICAgICAgICAgICAgICBpZiAobW9iW2ldOkhlYWx0aFBlcmNlbnQoKSA8PSBQZXJjZW50SFB0b0hlYWwpIGFuZCAoTVBwZXJjZW50ID49IFNlbGZNUCkgYW5kIChIUHBlcmNlbnQgPj0gU2VsZkhQKSBhbmQgKFNlbGYuRGlzdGFuY2VGcm9tUG9zaXRpb24oQWZyaWVuZFBvcy54LCBBZnJpZW5kUG9zLnksIEFmcmllbmRQb3MueikgPD0gNykgYW5kIChTZWxmLlBvc2l0aW9uKCkueiA9PSBBZnJpZW5kUG9zLnopIHRoZW4NCiAgICAgICAgICAgICAgICAgICAgU2VsZi5DYXN0KCJleHVyYSBzaW8gXCIiLi5wbGF5ZXJuYW1lLCAxNDApDQogICAgICAgICAgICAgICAgICAgIHdhaXQoODAwLDkwMCkNCiAgICAgICAgICAgICAgICAgICAgYnJlYWsNCiAgICAgICAgICAgICAgICBlbmQNCiAgICAgICAgICAgIGVuZA0KICAgICAgICBlbmQNCiAgICBlbmQNCmVuZA0Kd2hpbGUgdHJ1ZSBkbw0KICAgIEF1dG9TaW8oKQ0KICAgIHdhaXQoMTAwLDEyNSkNCmVuZA==]]></script>
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Knight.lua
+SIZE: 10479
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Gran Ico" mana="200" vcomp="0" vsign="1" vrandom="0" vvalue="35" enabled="1"/>
+		<item spell="Exura Ico" mana="40" vcomp="0" vsign="1" vrandom="0" vvalue="66" enabled="1"/>
+		<item spell="Utito Tempo" mana="290" vcomp="1" vsign="3" vrandom="0" vvalue="99" enabled="0"/>
+	</control>
+	<control name="ItemList">
+		<item id="23375" vcomp="0" vsign="1" vrandom="0" vvalue="65" enabled="1"/>
+		<item id="268" vcomp="0" vsign="3" vrandom="0" vvalue="60" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="0"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="1"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="40"/>
+	<control name="ParaCureSpell" value="Exura Ico"/>
+	<control name="HasteCastMana" value="100"/>
+	<control name="HasteCastSpell" value="Utani Tempo Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="0"/>
+	<control name="RecoveryCastEnable" value="1"/>
+	<control name="RecoveryCastType" value="1"/>
+	<control name="RecoveryCastMana" value="165"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="0"/>
+	<control name="walkOnMaroonGround" value="1"/>
+	<control name="pathThroughRangedCreatures" value="1"/>
+	<control name="walkWithMapclicks" value="1"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="1"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+		<script name="Party Train (EK).lua"><![CDATA[Q09ORklHID0gew0KDQogIEJVRkZfU1BFTEwgPSAiVXRpdG8gTWFzIFNpbyIsDQoNCiAgUkFESVVTID0gMw0KDQp9DQoNCg0KDQpmdW5jdGlvbiBnZXRNYW5hQ29zdChjb3VudCkNCg0KICByZXR1cm4gKCgwLjkgXiAoY291bnQgLSAxKSkgKiAxMjApICogY291bnQNCg0KZW5kDQoNCg0KDQpmdW5jdGlvbiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShSQURJVVMpDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICByZXR1cm4gdHJ1ZQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZA0KDQoNCg0KZnVuY3Rpb24gZ2V0UGxheWVyQ291bnRJblBhcnR5KFJBRElVUykNCg0KbG9jYWwgY291bnQgPSAxDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICBjb3VudCA9IGNvdW50ICsgMQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCiAgcmV0dXJuIGNvdW50DQoNCmVuZA0KDQoNCg0KTW9kdWxlLk5ldygiQlVGRjpTRVQoKSIsIGZ1bmN0aW9uKG1vZHVsZU9iamVjdCkNCg0KICBpZiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShDT05GSUcuUkFESVVTKSB0aGVuDQoNCiAgICBpZiBTZWxmLmlzSW5GaWdodCgpIGFuZCBub3QgU2VsZi5pc0J1ZmZlZCgpIHRoZW4NCg0KICAgICAgU2VsZi5DYXN0KENPTkZJRy5CVUZGX1NQRUxMLCBnZXRNYW5hQ29zdChnZXRQbGF5ZXJDb3VudEluUGFydHkoQ09ORklHLlJBRElVUykpKQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZCkNCg==]]></script>
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Knight.xbst
+SIZE: 10479
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Gran Ico" mana="200" vcomp="0" vsign="1" vrandom="0" vvalue="35" enabled="1"/>
+		<item spell="Exura Ico" mana="40" vcomp="0" vsign="1" vrandom="0" vvalue="66" enabled="1"/>
+		<item spell="Utito Tempo" mana="290" vcomp="1" vsign="3" vrandom="0" vvalue="99" enabled="0"/>
+	</control>
+	<control name="ItemList">
+		<item id="23375" vcomp="0" vsign="1" vrandom="0" vvalue="65" enabled="1"/>
+		<item id="268" vcomp="0" vsign="3" vrandom="0" vvalue="60" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="0"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="1"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="40"/>
+	<control name="ParaCureSpell" value="Exura Ico"/>
+	<control name="HasteCastMana" value="100"/>
+	<control name="HasteCastSpell" value="Utani Tempo Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="0"/>
+	<control name="RecoveryCastEnable" value="1"/>
+	<control name="RecoveryCastType" value="1"/>
+	<control name="RecoveryCastMana" value="165"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="0"/>
+	<control name="walkOnMaroonGround" value="1"/>
+	<control name="pathThroughRangedCreatures" value="1"/>
+	<control name="walkWithMapclicks" value="1"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="1"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+		<script name="Party Train (EK).lua"><![CDATA[Q09ORklHID0gew0KDQogIEJVRkZfU1BFTEwgPSAiVXRpdG8gTWFzIFNpbyIsDQoNCiAgUkFESVVTID0gMw0KDQp9DQoNCg0KDQpmdW5jdGlvbiBnZXRNYW5hQ29zdChjb3VudCkNCg0KICByZXR1cm4gKCgwLjkgXiAoY291bnQgLSAxKSkgKiAxMjApICogY291bnQNCg0KZW5kDQoNCg0KDQpmdW5jdGlvbiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShSQURJVVMpDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICByZXR1cm4gdHJ1ZQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZA0KDQoNCg0KZnVuY3Rpb24gZ2V0UGxheWVyQ291bnRJblBhcnR5KFJBRElVUykNCg0KbG9jYWwgY291bnQgPSAxDQoNCiAgZm9yIG4sIGMgaW4gQ3JlYXR1cmUuaVBsYXllcnMoUkFESVVTKSBkbw0KDQogICAgaWYgYzppc1BhcnR5TWVtYmVyKCkgdGhlbg0KDQogICAgICBjb3VudCA9IGNvdW50ICsgMQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCiAgcmV0dXJuIGNvdW50DQoNCmVuZA0KDQoNCg0KTW9kdWxlLk5ldygiQlVGRjpTRVQoKSIsIGZ1bmN0aW9uKG1vZHVsZU9iamVjdCkNCg0KICBpZiBnZXRQbGF5ZXJEaXN0YW5jZVdpdGhQYXJ0eShDT05GSUcuUkFESVVTKSB0aGVuDQoNCiAgICBpZiBTZWxmLmlzSW5GaWdodCgpIGFuZCBub3QgU2VsZi5pc0J1ZmZlZCgpIHRoZW4NCg0KICAgICAgU2VsZi5DYXN0KENPTkZJRy5CVUZGX1NQRUxMLCBnZXRNYW5hQ29zdChnZXRQbGF5ZXJDb3VudEluUGFydHkoQ09ORklHLlJBRElVUykpKQ0KDQogICAgZW5kDQoNCiAgZW5kDQoNCmVuZCkNCg==]]></script>
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Paladin.lua
+SIZE: 9373
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Gran San" mana="210" vcomp="0" vsign="1" vrandom="0" vvalue="65" enabled="1"/>
+		<item spell="Exura San" mana="160" vcomp="0" vsign="1" vrandom="0" vvalue="80" enabled="1"/>
+		<item spell="Exura Gran" mana="70" vcomp="0" vsign="1" vrandom="0" vvalue="90" enabled="1"/>
+	</control>
+	<control name="ItemList">
+		<item id="23374" vcomp="0" vsign="1" vrandom="1" vvalue="68" enabled="1"/>
+		<item id="237" vcomp="0" vsign="3" vrandom="0" vvalue="50" enabled="1"/>
+		<item id="23374" vcomp="0" vsign="3" vrandom="0" vvalue="40" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="0"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="1"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="0"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="160"/>
+	<control name="ParaCureSpell" value="Exura San"/>
+	<control name="HasteCastMana" value="60"/>
+	<control name="HasteCastSpell" value="Utani Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="0"/>
+	<control name="RecoveryCastEnable" value="1"/>
+	<control name="RecoveryCastType" value="1"/>
+	<control name="RecoveryCastMana" value="165"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="1"/>
+	<control name="walkOnMaroonGround" value="0"/>
+	<control name="pathThroughRangedCreatures" value="0"/>
+	<control name="walkWithMapclicks" value="0"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="0"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\Advanced\DataBase Scripting V_10.8 Date (20-10-2023)\XBST\XBST - Paladin.xbst
+SIZE: 9373
+<<<CONTENT>>>
+<panel name="Spell Shooter">
+	<control name="shooterList">
+	</control>
+</panel>
+<panel name="Dynamic Lure">
+	<control name="LureList">
+	</control>
+	<control name="AttackWhileLuring" value="1"/>
+</panel>
+<panel name="Self Healer">
+	<control name="SpellList">
+		<item spell="Exura Gran San" mana="210" vcomp="0" vsign="1" vrandom="0" vvalue="65" enabled="1"/>
+		<item spell="Exura San" mana="160" vcomp="0" vsign="1" vrandom="0" vvalue="80" enabled="1"/>
+		<item spell="Exura Gran" mana="70" vcomp="0" vsign="1" vrandom="0" vvalue="90" enabled="1"/>
+	</control>
+	<control name="ItemList">
+		<item id="23374" vcomp="0" vsign="1" vrandom="1" vvalue="68" enabled="1"/>
+		<item id="237" vcomp="0" vsign="3" vrandom="0" vvalue="50" enabled="1"/>
+		<item id="23374" vcomp="0" vsign="3" vrandom="0" vvalue="40" enabled="1"/>
+	</control>
+</panel>
+<panel name="Support">
+	<control name="HiHealSpell" value="Exura"/>
+	<control name="HiHealHealth" value="90"/>
+	<control name="HiHealRange" value="5"/>
+	<control name="HiHealMana" value="20"/>
+	<control name="HiHealEnable" value="0"/>
+	<control name="LoHealSpell" value="Exura Gran"/>
+	<control name="LoHealHealth" value="55"/>
+	<control name="LoHealPerc" value="5"/>
+	<control name="LoHealMana" value="70"/>
+	<control name="LoHealEnable" value="0"/>
+	<control name="PotHealID" value="266"/>
+	<control name="PotHealHealth" value="50"/>
+	<control name="PotHealRange" value="5"/>
+	<control name="PotHealEnable" value="0"/>
+	<control name="ManaRestoreID" value="268"/>
+	<control name="ManaRestoreMana" value="50"/>
+	<control name="ManaRestoreEnable" value="0"/>
+</panel>
+<panel name="Frag Helper">
+	<control name="HoldTarg" value="1"/>
+	<control name="ComboEnable" value="0"/>
+</panel>
+<panel name="Tools">
+	<control name="EnableAntiIdle" value="0"/>
+	<control name="EnableEatFood" value="1"/>
+	<control name="EnableReconnect" value="0"/>
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="0"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="0"/>
+	<control name="EnableAdvancedInfo" value="0"/>
+</panel>
+<panel name="Visuals">
+	<control name="LightEnable" value="0"/>
+	<control name="XRayEnable" value="0"/>
+	<control name="ShowLookIDs" value="1"/>
+	<control name="ShowManaBar" value="0"/>
+	<control name="ShowBPInfo" value="1"/>
+	<control name="EnableSmallBPs" value="1"/>
+	<control name="EnableAdvancedInfo" value="1"/>
+	<control name="ShowCleanWalls" value="1"/>
+	<control name="ShowDiagnostics" value="0"/>
+</panel>
+<panel name="Get Scripts">
+</panel>
+<panel name="Combo Options">
+	<control name="ComboSayLeader" value=""/>
+	<control name="ComboSayPhrase" value=""/>
+	<control name="ComboSayEnable" value="0"/>
+	<control name="ComboShotLeader" value=""/>
+	<control name="ComboShotType" value="0"/>
+	<control name="ComboShotEnable" value="0"/>
+	<control name="ComboExivaLeader" value=""/>
+	<control name="ComboExivaEnable" value="0"/>
+	<control name="ComboParaWatch" value="0"/>
+	<control name="ComboParaEnable" value="0"/>
+	<control name="ComboPartyWatch" value="0"/>
+	<control name="ComboPartyEnable" value="0"/>
+	<control name="ComboAttackSpell" value="Exevo Gran Mas Frigo"/>
+	<control name="ComboAttackSpellEnable" value="0"/>
+	<control name="ComboAttackRuneID" value="3155"/>
+	<control name="ComboAttackRuneEnable" value="0"/>
+	<control name="ComboFocusType" value="0"/>
+</panel>
+<panel name="HUD">
+	<control name="HUDItemList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="0"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+		<item textColor="0" x="0" y="0" pos="0" checked="1"/>
+	</control>
+	<control name="HPPercOnClick" value="0"/>
+	<control name="MPPercOnClick" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+	<control name="MPPercClickEnable" value="0"/>
+</panel>
+<panel name="Recent Loot">
+	<control name="LootMonsterList">
+	</control>
+	<control name="DisplaySelectLoot" value="0"/>
+	<control name="HideNothingLoot" value="0"/>
+</panel>
+<panel name="Spell Timers">
+	<control name="HUDSpellTimersList">
+		<item textColor="9" x="5" y="20" pos="10" checked="1"/>
+		<item textColor="15" x="5" y="16" pos="6" checked="1"/>
+		<item textColor="7" x="5" y="16" pos="0" checked="1"/>
+		<item textColor="8" x="5" y="5" pos="8" checked="1"/>
+		<item textColor="21" x="5" y="90" pos="10" checked="1"/>
+		<item textColor="13" x="5" y="5" pos="0" checked="1"/>
+		<item textColor="13" x="75" y="5" pos="11" checked="1"/>
+	</control>
+</panel>
+<panel name="Kill Counters">
+	<control name="KillCounterBox">
+	</control>
+	<control name="DisplaySelectCounters" value="0"/>
+	<control name="DisplayCountRatios" value="0"/>
+</panel>
+<panel name="Battle Information">
+	<control name="ShowTakenDamage" value="1"/>
+	<control name="ShowTakenAvgDamage" value="1"/>
+	<control name="ShowTakenBurstDamage" value="1"/>
+	<control name="ShowDealtDamage" value="1"/>
+	<control name="ShowTarget" value="1"/>
+	<control name="ShowFollow" value="1"/>
+	<control name="ShowExiva" value="1"/>
+</panel>
+<panel name="Experience Information">
+	<control name="ShowHourlyExp" value="1"/>
+	<control name="ShowExpTogo" value="1"/>
+	<control name="ShowTimeLeft" value="1"/>
+</panel>
+<panel name="Condition Manager">
+	<control name="PoisonCureLimit" value="6"/>
+	<control name="PoisonCureMana" value="30"/>
+	<control name="PoisonCureEnable" value="1"/>
+	<control name="DeathCureLimit" value="10"/>
+	<control name="DeathCureMana" value="40"/>
+	<control name="DeathCureEnable" value="0"/>
+	<control name="PhysicalCureLimit" value="5"/>
+	<control name="PhysicalCureMana" value="30"/>
+	<control name="PhysicalCureEnable" value="0"/>
+	<control name="FireCureLimit" value="20"/>
+	<control name="FireCureMana" value="30"/>
+	<control name="FireCureEnable" value="0"/>
+	<control name="EnergyCureLimit" value="15"/>
+	<control name="EnergyCureMana" value="30"/>
+	<control name="EnergyCureEnable" value="0"/>
+	<control name="ParaCureEnable" value="1"/>
+	<control name="ParaCureMana" value="160"/>
+	<control name="ParaCureSpell" value="Exura San"/>
+	<control name="HasteCastMana" value="60"/>
+	<control name="HasteCastSpell" value="Utani Hur"/>
+	<control name="HasteCastEnable" value="1"/>
+	<control name="InvisibleCastMana" value="50"/>
+	<control name="InvisibleCastEnable" value="0"/>
+	<control name="ShieldCastMana" value="50"/>
+	<control name="ShieldCastEnable" value="0"/>
+	<control name="RecoveryCastEnable" value="1"/>
+	<control name="RecoveryCastType" value="1"/>
+	<control name="RecoveryCastMana" value="165"/>
+	<control name="RecoveryCheckPzEnable" value="1"/>
+</panel>
+<panel name="Equipment Manager">
+	<control name="AmmoRefillID" value="6528"/>
+	<control name="AmmoRefillEnable" value="0"/>
+	<control name="WeaponRefillID" value="7368"/>
+	<control name="WeaponRefillEnable" value="0"/>
+</panel>
+<panel name="Targeting">
+	<control name="TargetingList" antiks="0">
+		<item type="All Creatures" chs="5" max="100" min="0" prio="6" prox="7" count="1" elastic="0"/>
+	</control>
+</panel>
+<panel name="Walker">
+	<control name="WaypointList">
+	</control>
+</panel>
+<panel name="Walker Options">
+	<control name="ropeOption" value="0"/>
+	<control name="shovelOption" value="0"/>
+</panel>
+<panel name="Looter">
+	<control name="LootList" mode="1" minimum="0" maximum="0" skinner="0" unlisted="0">
+	</control>
+</panel>
+<panel name="Pathfinder">
+	<control name="walkOnFireEnable" value="0"/>
+	<control name="walkOnFurnitureEnable" value="1"/>
+	<control name="walkOnMaroonGround" value="0"/>
+	<control name="pathThroughRangedCreatures" value="0"/>
+	<control name="walkWithMapclicks" value="0"/>
+</panel>
+<panel name="Mount">
+</panel>
+<panel name="Special Areas">
+	<control name="AreaList">
+	</control>
+</panel>
+<panel name="Alarms">
+	<control name="disAlarm" value="0"/>
+	<control name="damAlarm" value="0"/>
+	<control name="lhpAlarm" value="1"/>
+	<control name="lhpAlarmPercent" value="50"/>
+	<control name="pmAlarm" value="1"/>
+	<control name="creatureAlarm" value="0"/>
+	<control name="attackAlarm" value="0"/>
+	<control name="attackAlarmYellow" value="1"/>
+	<control name="playerAlarm" value="0"/>
+	<control name="playerAlarmLog" value="0"/>
+	<control name="stuckAlarm" value="0"/>
+	<control name="burstAlarm" value="0"/>
+	<control name="burstAlarmPercent" value="500"/>
+	<control name="averageAlarm" value="0"/>
+	<control name="averageAlarmPercent" value="200"/>
+	<control name="alarmPartyIgnore" value="0"/>
+</panel>
+<panel name="Scripter">
+	<control name="RunningScriptList">
+	</control>
+</panel>
+<panel name="Advertising">
+	<control name="watchSellingWords" value="item, item2"/>
+	<control name="watchSellingEnable" value="0"/>
+	<control name="watchBuyingWords" value="item, item2"/>
+	<control name="watchBuyingEnable" value="0"/>
+	<control name="blockLinksEnable" value="0"/>
+	<control name="reduceSpamEnable" value="0"/>
+</panel>
+<<<FILE_END>>>

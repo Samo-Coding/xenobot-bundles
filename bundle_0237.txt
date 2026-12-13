@@ -1,0 +1,1638 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Cropse Looter v.1.0.lua
+SIZE: 12665
+<<<CONTENT>>>
+local Items = {
+    {Container = "Backpack",        List = {3031, 3035, 3043}},
+    {Container = "Blue Backpack",   List = {823,  8050, 9666, 3029}},
+    {Container = "Red Backpack",    List = {3098}},
+	{Container = "Golden Backpack", List = {3583}},
+	{Container = "Golden Backpack", List = {3583}},
+	{Container = "Golden Backpack", List = {3583}}
+}
+
+local Ping = 0
+local IgnoreUnlisted = true -- will ignore monsters don't looted item from Items.List;
+local OpenRange = 8 -- selfDistance to open cropse;
+local OpenTries = 5 -- [optional]: if OpenRange > 1 and there is no way to open cropse, func change cropse dist to 1sqm after Tries*(300+Ping)ms;
+local CropseTime = 13 -- how long after kill monster can open cropse in minutes;
+
+local Indexs = {}
+local Cropses = {}
+local Tt = os.time()
+
+luaGetArgumentInTable = function (argument, table, value)
+    for i, v in ipairs(table) do
+        if v[argument] == value then
+            return true
+        end
+    end
+    return false
+end
+
+luaGetCropsePosition = function (x, y, z)
+    for i, v in ipairs(Cropses) do
+        if (v[1]==x and v[2]==y and v[3]==z) then
+            return true
+        end
+    end
+end
+
+luaInsertAliveMonsters = function ()
+    local c = Self.GetSpectators()
+    for i = 1, #c do
+        if c[i]:isMonster() and c[i]:isOnScreen() and not c[i]:isSummon() then
+            if not luaGetArgumentInTable(1, Indexs, c[i]:Index()) then
+                table.insert(Indexs, {c[i]:Index(), os.time()+750})
+            end
+        end
+    end
+end
+
+luaCropseIsOpen = function ()
+    local cont = nil
+    for i = 1, 15 do
+        if (Container.New(i):isOpen() and table.isStrIn({"The", "Dead", "Slain", "Dissolved", "Remains", "Elemental"}, string.match(Container.New(i):Name(), "%a+"))) then
+            cont = Container.New(i)
+        end
+    end
+    return cont
+end
+
+luaGetLastContainerSlot = function ()
+    local last = 0
+    local browse = Container.New('Browse Field')
+    if browse:isOpen() then
+        for spot = 0, browse:ItemCount() do
+            browse = Container.New('Browse Field')
+            local slot = browse:GetItemData(spot)
+            if slot.id == 0 then
+                last = spot-1
+                break
+            end
+        end
+    end
+    return last
+end
+
+luaSelfCloseContainer = function(container)
+    if container:isOpen() then
+        container:Close()
+        wait(100+Ping)
+    end
+end
+
+luaInsertDeadMonsters = function ()
+    for i, j in ipairs(Indexs) do
+        local c = Creature.GetFromIndex(j[1])
+        if c:HealthPercent() == 0 and c:isOnScreen() and not c:isVisible() then
+            if not luaGetCropsePosition(c:Position().x, c:Position().y, c:Position().z) then
+                table.insert(Cropses, {c:Position().x, c:Position().y, c:Position().z, j[1], 0, OpenRange, nil, os.time()+(CropseTime*60)})
+                table.remove(Indexs, i)
+            end
+            if luaGetCropsePosition(c:Position().x, c:Position().y, c:Position().z) then
+                for k, v in ipairs(Cropses) do
+                    if not luaGetArgumentInTable(4, Cropses, c:Index()) then
+                        if (v[1] == c:Position().x and  v[2] == c:Position().y and v[3] == c:Position().z) then
+                            setPos, setIndex, setGround = {v[1], v[2], v[3]}, v[4], v[5]
+                            table.remove(Indexs, i)
+                            table.remove(Cropses, k)
+                            table.insert(Cropses, {setPos[1], setPos[2], setPos[3], c:Index(), setGround + 1, OpenRange, nil, os.time()+(CropseTime*60)})
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+luaRemoveSpecificIndex = function (index)
+    for v, k in ipairs(Cropses) do
+        if k ~= (0 and nil) then
+            if k[4] == index  then
+                table.remove(Cropses, v)
+            end
+        end
+    end
+end
+
+luaRemoveDeadMonsters = function ()
+    for v, k in ipairs(Indexs) do
+        local c = Creature.GetFromIndex(k[1])
+        if c:HealthPercent() == 0 and c:isOnScreen() and not c:isVisible() then
+            table.remove(Indexs, v)
+            break
+        end
+    end
+end
+
+luaGetItemData = function (id, container)
+    local slot = 0
+    if container:isOpen() then
+        for i = 0, 19 do
+            if container:GetItemData(slot).id ~= id then
+                slot = slot + 1
+            else
+                return slot
+            end
+        end
+    end
+end
+
+luaGetItemsInContainer = function (container)
+    local count = 0
+    if container:isOpen() then
+        for k = 1, #Items do
+            for SPOT, item in container:iItems() do
+                if table.find(Items[k].List, item.id) then
+                    setSlot, setID, setBP, setCap = SPOT, item.id, Items[k].Container, Item.GetWeight(item.id)
+                    count = count + 1
+                end
+            end
+        end
+    end
+    return count
+end
+
+luaSelfCollectItems = function ()
+    if luaCropseIsOpen() ~= nil then
+        local cropse = luaCropseIsOpen() 
+        if luaGetItemsInContainer(cropse) > 0 then
+            local destination = Container.New(setBP)
+            if destination:isOpen() then
+                if not destination:isFull() and (Self.Cap()-1) >= setCap then
+                    cropse:MoveItemToContainer(setSlot, destination:Index(), 19)
+                    wait(300+Ping)
+                else
+                    local newContainer = luaGetItemData(Item.GetID(setBP), destination)
+                    destination:UseItem(newContainer, true)
+                    wait(300+Ping)
+                end
+            else
+                print("lua:signal (" ..setBP:lower().. " is closed)")
+            end
+        end
+    end
+end
+
+luaGetBestCropse = function ()
+    local setDistance = 7
+    local tableIndex = 1
+    for v, k in ipairs(Cropses) do
+        if k ~= (0 and nil) then
+            local dist = getDistanceBetween(getSelfPosition(), {x = k[1], y = k[2], z = k[3]})
+            if dist < setDistance then
+                setDistance, tableIndex = dist, v
+            end
+        end
+    end
+    return tableIndex
+end
+
+luaRemoveCouseOfGround = function ()
+    for k,v in ipairs(Cropses) do
+        if v[5] == -1 then
+            table.remove(Cropses, k)
+        end
+    end
+end
+
+luaEndTimeCropseAndIndex = function ()
+    for v, k in ipairs(Indexs) do
+        if v ~= nil and v > 0  then
+            if k[2] - os.time() <= 0 then
+                table.remove(Indexs, v)
+            end
+        end
+    end
+    for i, j in ipairs(Cropses) do
+        if i ~= nil and i > 0 then
+            if j[8] - os.time() <= 0 then
+                table.remove(Cropses, i)
+            end
+        end
+    end
+end
+
+luaGetCapCondition = function ()
+    if luaCropseIsOpen() ~= nil then
+        if luaGetItemsInContainer(luaCropseIsOpen()) > 0 then
+            if (Self.Cap()-1) < setCap then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+luaOpenCropse = function (distance)
+    for v, k in ipairs(Cropses) do
+        if k ~= (nil or 0) then
+            if v == luaGetBestCropse() then
+                if getDistanceBetween(getSelfPosition(), {x = k[1], y = k[2], z = k[3]}) <= k[6] then
+                    local luaOpen = 0
+                    while not Container.New("Browse Field"):isOpen() do
+                        if getDistanceBetween(getSelfPosition(), {x = k[1], y = k[2], z = k[3]}) <= distance then
+                            selfBrowseField(k[1], k[2], k[3])
+                            wait(300+Ping)
+                            luaOpen = luaOpen + 1
+                        end
+                        if Container.New("Browse Field"):isOpen() then
+                            minimizeContainer(Container.New("Browse Field"):Index())
+                            break
+                        end
+                        if luaOpen >= OpenTries then
+                            reInsert = {k[1], k[2], k[3], k[4], k[5], 1, 1, os.time() +(k[8]-os.time())}
+                            luaRemoveSpecificIndex(k[4])
+                            table.insert(Cropses, reInsert)
+                            break
+                        end
+                    end
+                    if luaCropseIsOpen() == nil and Container.New("Browse Field"):isOpen() then
+                        luaUse = 0
+                        if k[7] == nil then
+                            slotToUse = luaGetLastContainerSlot()
+                        else
+                            slotToUse = k[7]
+                        end
+                    end
+                    while luaCropseIsOpen() == nil and Container.New("Browse Field"):isOpen() do
+                        if slotToUse < 0 then
+                            reInsert1 = {k[1], k[2], k[3], k[4], -1, 1, 7, os.time() +(k[8]-os.time())}
+                            luaRemoveSpecificIndex(k[4])
+                            table.insert(Cropses, reInsert1)
+                            luaSelfCloseContainer(Container.New("Browse Field"))
+                            break
+                        end
+                        Container.New("Browse Field"):UseItem(slotToUse, false)
+                        wait(300+Ping)
+                        luaUse = luaUse + 1
+                        if luaUse >= 2 then
+                            slotToUse = slotToUse -1
+                        end
+                        if luaCropseIsOpen() ~= nil then
+                            luaUse = 0
+                            if slotToUse > 0 then
+                                last = {k[1], k[2], k[3], k[4], k[5]-1, 7, slotToUse-1, os.time() +(k[8]-os.time())}
+                            else
+                                last = {k[1], k[2], k[3], k[4], -1, 7, nil, os.time() +(k[8]-os.time())}
+                            end
+                            luaRemoveSpecificIndex(k[4])
+                            table.insert(Cropses, last)
+                            break
+                        end
+                    end
+                    while luaCropseIsOpen() ~= nil do
+                        cropse = luaCropseIsOpen()
+                        if luaGetItemsInContainer(cropse) > 0 then
+                            if not luaGetCapCondition() then
+                                luaSelfCollectItems()
+                            else
+                                print("lua:signal (this object is too heavy)")
+                                break
+                            end
+                        else 
+                            break
+                        end
+                    end
+                    while luaCropseIsOpen() ~= nil do
+                        if last[5] < 0 then
+                            luaRemoveCouseOfGround()
+                            luaSelfCloseContainer(Container.New("Browse Field"))
+                            luaSelfCloseContainer(luaCropseIsOpen())
+                            break
+                        else
+                            luaSelfCloseContainer(luaCropseIsOpen())
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+Module.New("..", function()
+    luaOpenCropse(OpenRange)
+end)
+
+Module.New(".", function()
+    luaInsertAliveMonsters()
+    luaRemoveCouseOfGround()
+    luaEndTimeCropseAndIndex()
+end)
+
+function luaGetProxyLoot(proxy, message)
+    local message = message:lower()
+    if message:find("loot") then
+        if not message:find("nothing") then
+            if IgnoreUnlisted then
+                local signal = 0
+                for v, k in ipairs(Items) do
+                    for i = 1, #k.List do
+                        local item = Item.GetName(k.List[i]):lower()
+                        if message:find(item) then
+                            signal = signal + 1
+                            Tt = os.time()
+                            luaInsertDeadMonsters()
+                            break
+                        end
+                    end
+                end
+                if signal == 0 then
+                    luaRemoveDeadMonsters()
+                end
+            else
+                luaInsertDeadMonsters()
+            end
+        else
+            luaRemoveDeadMonsters()
+        end
+    end
+end
+LootMessageProxy.OnReceive("-", luaGetProxyLoot)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Drop Flask 2.lua
+SIZE: 603
+<<<CONTENT>>>
+function dropItem(id) 
+
+local cont = Container.GetFirst()
+
+
+
+while (cont:isOpen()) do 
+
+	for spot = 0, cont:ItemCount() do 
+
+			local item = cont:GetItemData(spot) 
+
+	if (item.id == id) then 
+
+			cont:MoveItemToGround(spot, Self.Position().x, Self.Position().y, Self.Position().z) 
+
+		return true 
+
+	end 
+
+end 
+
+
+
+cont = cont:GetNext() 
+
+end 
+
+
+
+return false 
+
+end 
+
+
+
+
+
+while(true) do
+
+	local c = Container.GetByName("Blue Backpack")
+
+	local vials = 1
+
+	
+
+   if(c:CountItemsOfID(283) >= vials) then
+
+      dropItem(283)
+
+end
+
+   wait(700,1200)
+
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Drop Flask.lua
+SIZE: 609
+<<<CONTENT>>>
+function dropItem(id) 
+
+local cont = Container.GetFirst()
+
+
+
+while (cont:isOpen()) do 
+
+	for spot = 0, cont:ItemCount() do 
+
+			local item = cont:GetItemData(spot) 
+
+	if (item.id == id) then 
+
+			cont:MoveItemToGround(spot, Self.Position().x, Self.Position().y, Self.Position().z) 
+
+		return true 
+
+	end 
+
+end 
+
+
+
+cont = cont:GetNext() 
+
+end 
+
+
+
+return false 
+
+end 
+
+
+
+
+
+while(true) do
+
+	local c = Container.GetByName("Backpack of Holding")
+
+	local vials = 1
+
+	
+
+   if(c:CountItemsOfID(284) >= vials) then
+
+      dropItem(284)
+
+end
+
+   wait(700,1200)
+
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\HUD.lua
+SIZE: 6522
+<<<CONTENT>>>
+_CONFIG =
+{
+	items = {},
+	ready = false,
+	topic = -1,
+	lastItemHUDIndex = 0
+}
+
+_CHANNEL_NAMES =
+{
+	NORMAL = '[Loot HUD]',
+	CONFIG = '[Loot HUD-Config]',
+	ERROR = '[!Loot HUD-Error]'
+}
+
+_HUDS =
+{
+	items = {}
+}
+
+_TEXTCOLORS =
+	{
+        BLACK = {R = 1, G = 1, B = 1},
+        ORANGE = {R = 255, G = 165, B = 0},
+        BLUE = {R = 30, G = 144, B = 255},
+        CORNSILK = {R = 205, G = 200, B = 177},
+        WHITE = {R = 255, G = 255, B = 255},
+        GREEN = {R = 107, G = 142, B = 35},
+        RED = {R = 178, G = 34, B = 34},
+    }
+
+function string:split(DELIMITER) -- Working
+	assert(type(DELIMITER) == [[string]], sprintf([[bad argument #1 to 'string:split' (string expected, got %s)]], type(DELIMITER)))
+
+	local RETURN_VALUE, FROM = {}, 1
+	local DELIMITER_FROM, DELIMITER_TO = string.find(self, DELIMITER, FROM)
+
+	while (DELIMITER_FROM) do
+		table.insert(RETURN_VALUE, string.sub(self, FROM, DELIMITER_FROM - 1))
+		
+		FROM = DELIMITER_TO + 1
+		DELIMITER_FROM, DELIMITER_TO = string.find(self, DELIMITER, FROM )
+	end
+
+	table.insert(RETURN_VALUE, string.sub(self, FROM))
+
+	return RETURN_VALUE
+end
+
+function sprintf(FORMAT_STRING, ...) -- Working
+	return #{...} > 0 and tostring(FORMAT_STRING):format(...) or tostring(FORMAT_STRING)
+end
+
+
+function onSay(channel, msg)
+
+	msg = msg:lower()
+	channel:SendYellowMessage(Self.Name(), msg)
+	if msg == '/config' then
+		if _CONFIG.ready then 
+			channel:SendOrangeMessage(_CHANNEL_NAMES.NORMAL, 'El script ya se encuentra configurado.')
+		else
+			
+			channel:SendOrangeMessage(_CHANNEL_NAMES.CONFIG, 'Ingresa los nombres/ids de los items que deseas organizar. Ejemplo: gold coin, boots of haste, 2195')
+			_CONFIG.topic = 1
+		end
+	elseif msg ~= '' and _CONFIG.topic == 1 then
+		--items 
+		--parse items
+		local added = 0
+		local str = msg:split(',')
+		if #str > 0 then --hay items
+			for _, it in ipairs(str) do
+				local ws = string.sub(it, 1, 1)
+				if ws == ' ' then
+					it = string.sub(it, 2, string.len(it))
+				end
+				if type(it) == 'string' then
+					if Item.GetID(it) ~= '<invalid>' then
+						table.insert(_CONFIG.items, {id = Item.GetID(it), looted = 0})
+						added = added + 1
+					else
+						channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Item con el nombre \'' .. it .. '\' no existe. Verifica que el nombre es correcto y no estas colocando el nombre en plural.')
+					end
+				elseif type(it) == 'number' then
+					if Item.GetName(it) ~= '<invalid>' then
+						table.insert(_CONFIG.items, {id = it, looted = 0})
+						added = added + 1
+					else
+						channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Item con el id \'' .. it .. '\' no existe. Verifica que el id es correcto.')
+					end
+				else
+					channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Elemento \'' .. it .. '\' no reconocido.')
+				end
+			end
+		else
+			channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Por favor ingresa una combinacion de nombre/ids de items validos.')
+		end
+		
+		if added > 0 then
+			channel:SendOrangeMessage(_CHANNEL_NAMES.CONFIG, 'Se han agregado ' .. added .. ' items a la lista.')
+			_CONFIG.ready = true
+			--show items hud
+			local index = 0
+			local idh = 0
+			for _, item in ipairs(_CONFIG.items) do
+				local hud = HUD.New(0,0,'',0,0,0)
+				hud:SetPosition(10, 5 + index*16)
+				hud:SetText(Item.GetName(item.id) .. ': ' .. item.looted)
+				hud:SetTextColor(_TEXTCOLORS.ORANGE.R, _TEXTCOLORS.ORANGE.G, _TEXTCOLORS.ORANGE.B)
+				table.insert(_HUDS.items, {id = idh, hud = hud, thing = Item.GetName(item.id), count = item.looted})
+				_CONFIG.lastItemHUDIndex = index
+				index = index + 1
+				idh = idh + 1
+			end
+		else
+			channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'No se ha agregado ningun item a la lista. Por favor ingresa correctamente el nombre/id de los items, separados por comas si es mas de uno.')
+			_CONFIG.topic = 1
+		end
+	end
+end
+
+function tablefind(t, value, field)
+    for n = 1, #t do
+		if(t[n].field == value)then
+			return true
+		end
+    end
+    return false
+end
+
+function ParseLootMessage(MESSAGE_POINTER, WITH_QUANTITY) -- Working
+	
+	local LOOT_INFO, LOOT_INFO_TEMP = {NAME = [[]], ITEMS = {}}
+	
+	LOOT_INFO.NAME, LOOT_INFO_TEMP = MESSAGE_POINTER:match([[Loot of (.+): (.+)]])
+	if (LOOT_INFO.NAME) then
+		LOOT_INFO.NAME = LOOT_INFO.NAME:gsub([[^a ]], [[]]):gsub([[^an ]], [[]]):gsub([[^the ]], [[]]):lower()
+		if (LOOT_INFO_TEMP ~= [[nothing]]) then
+			for _, ITEM_NAME in ipairs(LOOT_INFO_TEMP:split([[, ]])) do
+				local ITEM_QUANTITY, ITEM_NAME_TEMP = tonumber(ITEM_NAME:split([[ ]])[1]) or 1, ITEM_NAME:gsub([[%d]], [[]]):gsub([[^a ]], [[]]):gsub([[^an ]], [[]]):trim():lower()
+				--:gsub([[s$]], [[]]) -- Plural form for items
+				if (ITEM_QUANTITY > 1) then
+					ITEM_NAME_TEMP = ITEM_NAME_TEMP:gsub([[s$]], [[]])
+				end
+				--local ITEM_ID = LOOT_ITEMS_EXCEPTIONS[ITEM_NAME_TEMP] and LOOT_ITEMS_EXCEPTIONS[ITEM_NAME_TEMP](LOOT_INFO.NAME) or Item.GetID(ITEM_NAME_TEMP)
+				local ITEM_ID = Item.GetID(ITEM_NAME_TEMP)
+				local ITEM_NAME = Item.GetName(ITEM_ID)
+				if (#ITEM_NAME > 0) then
+					if (WITH_QUANTITY) then
+						local ITEM_FOUND = tablefind(LOOT_INFO.ITEMS, ITEM_ID, [[ID]])
+						if (ITEM_FOUND) then
+							LOOT_INFO.ITEMS[ITEM_FOUND].QUANTITY = LOOT_INFO.ITEMS[ITEM_FOUND].QUANTITY + ITEM_QUANTITY
+						else
+							table.insert(LOOT_INFO.ITEMS, {ID = ITEM_ID, NAME = ITEM_NAME, QUANTITY = ITEM_QUANTITY})
+						end
+					elseif (not table.find(LOOT_INFO.ITEMS, ITEM_NAME)) then
+						table.insert(LOOT_INFO.ITEMS, ITEM_NAME)
+					end
+				end
+			end
+		end
+		return LOOT_INFO
+	end
+	
+	return {NAME = [[]], ITEMS = {}}
+end
+
+function LootMessageProxyCallback(proxy, message)
+	local LOOT_INFO = ParseLootMessage(message, true)
+
+	if #LOOT_INFO.NAME > 0 then
+		for _, LOOT_ITEM in ipairs(LOOT_INFO.ITEMS) do
+			for _, data in ipairs(_CONFIG.items) do
+				if data.id == LOOT_ITEM.ID then
+					data.looted = data.looted + LOOT_ITEM.QUANTITY
+				end
+			end
+			for _, hud in ipairs(_HUDS.items) do
+				if Item.GetName(LOOT_ITEM.ID) == hud.thing then
+					hud.count = hud.count + LOOT_ITEM.QUANTITY
+					hud.hud:SetText(hud.thing .. ': ' .. hud.count)
+				end
+			end
+		end
+	end
+
+
+end
+
+channel = Channel.New("Loot HUD", onSay)
+channel:SendOrangeMessage(_CHANNEL_NAMES.NORMAL, 'Bienvenido al arreglador de loot y estadisticas. Escribe \'/config\' para configurar.')
+
+LootMessageProxy.OnReceive("LootMessageProxy", LootMessageProxyCallback)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Might Ring Above Damage.lua
+SIZE: 775
+<<<CONTENT>>>
+local equipRingAboveDmg = 500
+local ringToEquipAboveDmg = "Might ring"
+
+--[[ DO NOT EDIT ANYTHING BELOW THIS LINE ]]--
+
+local ringToEquipAboveDmgId = Item.GetItemIDFromDualInput(ringToEquipAboveDmg)
+
+function battleMessageProxyCallback(proxy, text)
+local first = string.match(text, "You lose ")
+local dmg = tonumber(string.match(text, "%d+") or string.match(text, "%d"))
+local second = string.match(text, " hitpoints due to an attack by ")
+
+if (first and dmg and second) then
+if (equipRingAboveDmg < dmg) then
+while (Self.Ring().id ~= Item.GetRingActiveID(ringToEquipAboveDmgId) and Self.ItemCount(ringToEquipAboveDmgId) > 0) do
+Self.Equip(ringToEquipAboveDmgId, "ring")
+end
+end
+end
+end
+
+BattleMessageProxy.OnReceive('server', battleMessageProxyCallback)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Mining.lua
+SIZE: 48
+<<<CONTENT>>>
+Self.UseItemWithGround(24240, 31805, 32644, 8)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Obsidian Knife.lua
+SIZE: 1505
+<<<CONTENT>>>
+local corpses = {
+ [5908] = {4173, 4011, 4025, 4047, 4052, 4057, 4062, 4112, 4212, 4321, 4324, 4327, 10352, 10356, 10360, 10364, 10368}, -- Obsidian Knife
+ [5942] = {4097, 4137} -- obsidian knife
+}
+ 
+Module.New('skinner or duster', function(module)
+    if (Self.ItemCount(5942) >= 1) and (Self.TargetID() <= 0) then
+        for y = -5, 5 do
+            for x = -7, 7 do
+                if table.contains(corpses[5942], Map.GetTopUseItem(Self.Position().x + x, Self.Position().y + y, Self.Position().z).id) then
+                    Walker.Stop()
+                    Looter.Stop()
+                    Self.UseItemWithGround(5942, Self.Position().x + x, Self.Position().y + y, Self.Position().z)
+                    module:Delay(1400)
+                    Walker.Start()
+                    Looter.Start()
+                end
+            end
+        end
+    end
+    if (Self.ItemCount(5908) >= 1) and (Self.TargetID() <= 0) then
+        for y = -5, 5 do
+            for x = -7, 7 do
+                if table.contains(corpses[5908], Map.GetTopUseItem(Self.Position().x + x, Self.Position().y + y, Self.Position().z).id) then
+                    Walker.Stop()
+                    Looter.Stop()
+                    Self.UseItemWithGround(5908, Self.Position().x + x, Self.Position().y + y, Self.Position().z)
+                    module:Delay(1400)
+                    Walker.Start()
+                    Looter.Start()
+                end
+            end
+        end
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Pathfinder Exchanger.lua
+SIZE: 847
+<<<CONTENT>>>
+Stuck    = true
+Time     = os.clock()
+Position = Self.Positionition()
+-----------------------------------------------------------------------------------------------------------------------------------
+
+Module.New('Pathfinder Exchanger', function()
+	if Self.DistanceFromPositionition(Position.x, Position.y, Position.z) > 0
+		then
+
+		if os.diffTime(os.clock(), Time) > 10
+			and Stuck
+			then
+			loadsettings('PathfinderMapClick', 'Pathfinder')  --~ Settings.XBST File name
+			Stuck = true
+		end
+
+		Position = Self.Positionition()
+		Time = os.clock()
+
+		elseif os.diffTime(os.clock(), Time) > 10
+			and not (Stuck)
+			then
+			loadsettings('PathfinderStuck', 'Pathfinder')     --~ Settings.XBST File name
+			Time = os.clock()
+			Stuck = true
+	end
+end)
+
+--NOTE: You have to create two Settings.XBST files, as named above.<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Rusty Items.lua
+SIZE: 2425
+<<<CONTENT>>>
+
+local indexOfMainBackpack = 0 -- Name, index or id of container
+
+local indexOfLootBackpack = 1 -- Name, index or id of container
+
+local rustRemover = "flask of rust remover"
+
+local rustyItemList = {8894, 8895, 8896, 8897, 8898, 8899}
+
+local keepItemList = {"crown armor", "dragon scale mail", "magic plate armor", "golden armor", "paladin armor", "knight legs", "crown legs", "golden legs", "knight armor"}
+
+local trashItemList = {"chain armor", "scale armor", "brass armor", "plate armor", "studded legs", "chain legs", "brass legs", "plate legs"}
+
+
+
+
+
+--[[ DO NOT EDIT ANYTHING BELOW THIS LINE ]]--
+
+
+
+function isMonsterBody(name)
+
+	local monsterBodyNames = {"The", "Demonic", "Dead", "Slain", "Dissolved", "Remains", "Elemental", "Split"}
+
+	for _, element in ipairs(monsterBodyNames) do
+
+		if name:find(element) then
+
+			return true
+
+		end
+
+	end
+
+	return false
+
+end
+
+
+
+Module.New("unrusters", function()
+
+	local _rustRemoverSlot = nil
+
+	local _rustyItemListlot = nil
+
+
+
+	local mainBP = Container.New(indexOfMainBackpack)
+
+	local loopBP = Container.New(indexOfLootBackpack)
+
+
+
+	if (mainBP:Index() == loopBP:Index() and mainBP:Index() > 0 and loopBP:Index() > 0) then
+
+		print("MAIN AND LOOT BP MUST BE OTHER CONTAINERS")
+
+		return
+
+	end
+
+
+
+	if (not isMonsterBody(mainBP:Name())) then
+
+        for slot, item in mainBP:iItems() do
+
+            if (item.id == Item.GetItemIDFromDualInput(rustRemover) and _rustRemoverSlot == nil) then
+
+                _rustRemoverSlot = slot
+
+            end
+
+
+
+            if (table.contains(rustyItemList, item.id) and _rustyItemListlot == nil) then
+
+                _rustyItemListlot = slot
+
+            end
+
+
+
+            if (_rustRemoverSlot and _rustyItemListlot) then
+
+                mainBP:UseItemWithContainerItem(_rustRemoverSlot, mainBP, _rustyItemListlot)
+
+                break
+
+            end
+
+        end
+
+	end
+
+
+
+	for slot, item in mainBP:iItems() do
+
+    	if (table.find(keepItemList, Item.GetItemNameFromDualInput(item.id))) then
+
+    		mainBP:MoveItemToContainer(slot, loopBP:Index(), loopBP:ItemCapacity()-1)
+
+    		break
+
+    	end
+
+
+
+    	if (table.find(trashItemList, Item.GetItemNameFromDualInput(item.id))) then
+
+    		mainBP:MoveItemToGround(slot, Self.Position().x, Self.Position().y, Self.Position().z)
+
+    		break
+
+    	end
+
+    end
+
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Waypoints Maker.lua
+SIZE: 8141
+<<<CONTENT>>>
+------------------------------------------------------------------
+-------------------- CORE WAYPOINTS MANAGEMENT -------------------
+------------------------------------------------------------------
+
+local waypoints = {}
+
+local function addWaypoint(wp)
+    table.insert(waypoints, wp)
+end
+
+local function waypoint(text, tag)
+    return string.format('\t<item text="%s" tag="%d"/>\n', text, tag)
+end
+
+local function node(pos)
+    local pos = pos or Self.Position()
+    local text = string.format('Node (%d, %d, %d)', pos.x, pos.y, pos.z)
+    return waypoint(text, 0)
+end
+
+local function stand(pos, dir)
+    local pos = pos or Self.Position()
+    if dir then getPositionFromDirection(pos, dir) end
+    local text = string.format('Stand (%d, %d, %d)', pos.x, pos.y, pos.z)
+    return waypoint(text, 1)
+end
+
+local function hole(pos)
+    local pos = pos or Self.Position()
+    local text = string.format('Hole (%d, %d, %d)', pos.x, pos.y, pos.z)
+    return waypoint(text, 4)
+end
+
+local function rope(pos)
+    local pos = pos or Self.Position()
+    local text = string.format('Rope (%d, %d, %d)', pos.x, pos.y, pos.z)
+    return waypoint(text, 3)
+end
+
+local function ladder(pos)
+    local pos = pos or Self.Position()
+    local text = string.format('Ladder (%d, %d, %d)', pos.x, pos.y, pos.z)
+    return waypoint(text, 2)
+end
+
+local function teleport(dir)
+    local text = string.format('Enter Teleport(%s)', dir:titlecase())
+    return waypoint(text, 246)
+end
+
+local function label(text)
+    return waypoint(text..':', 255)
+end
+
+local reachDepot = waypoint('Reach Depot', 253)
+local depositItems = waypoint('Deposit Items', 252)
+local signore = waypoint('SIgnore', 10)
+local eignore = waypoint('EIgnore', 11)
+
+local function getWaypointPanel()
+    local wps = table.concat(waypoints, '')
+    return string.format('<panel name="Walker">\n\t<control name="WaypointList">\n%s\t</control>\n</panel>\n', wps)
+end
+
+------------------------------------------------------------------
+------------------- TMP FILES & LOADING SETINGS ------------------
+------------------------------------------------------------------
+
+local tmpFile = "../shAdOwTmp_"..Self.Name():gsub(" ", "_")
+local function loadDynamicSettings(contents, panel)
+    local fp = io.open(tmpFile..".xbst", "w+")
+    fp:write(contents)
+    fp:close()
+    loadSettings(tmpFile, panel)
+    wait(100)
+    os.remove(tmpFile..".xbst")
+end
+
+local function loadWaypoints()
+    loadDynamicSettings(getWaypointPanel(), "walker")
+end
+
+------------------------------------------------------------------
+--------------------- AUTOMATIC NODE RECORDING -------------------
+------------------------------------------------------------------
+
+local floorChangeRecorded = false
+local lastNodePosition = false
+
+local function needNewNode()
+    local floorCheck = not lastNodePosition or floorChangeRecorded or lastNodePosition.z == Self.Position().z
+    local distanceCheck = not lastNodePosition or Self.DistanceFromPosition(lastNodePosition.x, lastNodePosition.y, lastNodePosition.z) > 4
+    return floorCheck and distanceCheck
+end
+
+Module("Record Nodes", function(self)
+    if needNewNode() then
+        local pos = Self.Position()
+        addWaypoint(node(pos))
+        lastNodePosition = pos
+        floorChangeRecorded = false
+    end
+end, false)
+
+------------------------------------------------------------------
+-------------------------- USER INTERFACE ------------------------
+------------------------------------------------------------------
+local channel
+
+function print(msg)
+    channel:SendOrangeMessage("Control", msg)
+end
+
+local noArgumentCommands = {}
+
+noArgumentCommands["load"] = loadWaypoints
+noArgumentCommands["reset"] = function() waypoints = {} print("Cleared all recorded waypoints") end
+noArgumentCommands["start"] = function() Module.Start("Record Nodes") print("Recording nodes") end
+noArgumentCommands["stop"] = function() Module.Stop("Record Nodes") print("Stopped recording nodes") end
+
+local function handleChannelMessage(channel, text)
+    local ltext = text:lower()
+    if noArgumentCommands[ltext] then
+        noArgumentCommands[ltext]()
+    elseif text:match("^s") or text:match("^stand") then
+        local dir = text:match("^s (.+)") or text:match("^stand (.+)")
+        if dir then
+            local index = table.find(DIRECTIONS, dir:lower())
+            if index then
+                addWaypoint(stand(Self.Position(), index - 1))
+            end
+        else
+             addWaypoint(stand(Self.Position()))
+        end
+        floorChangeRecorded = true
+        channel:SendOrangeMessage("Control", "Recorded a stand.")
+    elseif text:match("^r") or text:match("^rope") then
+        addWaypoint(rope(Self.Position()))
+        floorChangeRecorded = true
+        channel:SendOrangeMessage("Control", "Recorded a rope spot.")
+    elseif text:match("^h") or text:match("^hole") then
+        addWaypoint(hole(Self.Position()))
+        floorChangeRecorded = true
+        channel:SendOrangeMessage("Control", "Recorded a hole.")
+    elseif text:match("^ladder") then
+        addWaypoint(ladder(Self.Position()))
+        channel:SendOrangeMessage("Control", "Recorded a ladder.")
+    elseif text:match("^n") or text:match("^node") then
+        addWaypoint(node(Self.Position()))
+        channel:SendOrangeMessage("Control", "Recorded a node.")
+    elseif text:match("^l") or text:match("^label") then
+        local name = text:match("^l (.+)") or text:match("^label (.+)")
+        if name then
+            addWaypoint(label(name))
+            channel:SendOrangeMessage("Control", "Recorded a label.")
+        end
+    elseif text:match("^d") or text:match("^deposit") then
+        addWaypoint(reachDepot)
+        addWaypoint(depositItems)
+        channel:SendOrangeMessage("Control", "Recorded a deposit items waypoint.")
+    elseif text:match("^t") or text:match("^tele") then
+        local dir = text:match("^t (.+)") or text:match("^tele (.+)")
+        if dir then
+            addWaypoint(stand(Self.Position()))
+            addWaypoint(teleport(dir))
+        end
+        floorChangeRecorded = true
+        channel:SendOrangeMessage("Control", "Recorded a teleport waypoint.")
+    elseif text:match("^ie") or text:match("^endignore") then
+        addWaypoint(eignore)
+        channel:SendOrangeMessage("Control", "Recorded an EIgnore waypoint.")
+    elseif text:match("^i") or text:match("^ignore") then
+        addWaypoint(signore)
+        channel:SendOrangeMessage("Control", "Recorded an SIgnore waypoint.")
+    end
+end
+
+local function createChannel() 
+    channel = Channel.New("Console", handleChannelMessage, createChannel)
+end
+createChannel()
+
+------------------------------------------------------------------
+---------------------------- PRINT HELP --------------------------
+------------------------------------------------------------------
+
+local function printHelp(cmd, desc, alias)
+    if alias then
+        print(string.format("%s - %s (alias: %s)", cmd, desc, alias))
+    else
+        print(string.format("%s - %s", cmd, desc))
+    end
+end
+
+print("Commands:")
+printHelp("stand DIR", 'if DIR is left out youll create a stand where you stand. Valid options for DIR are: "north", "east", "south", "west", "southwest", "southeast", "northwest", "northeast"', "s")
+printHelp("rope", "create a rope waypoint where you stand", "r")
+printHelp("hole", "create a hole waypoint where you stand", "h")
+printHelp("ladder", "create a ladder waypoint where you stand")
+printHelp("label NAME", "create label with the name NAME", "l")
+printHelp("deposit", "create a deposit items waypoint", "d")
+printHelp("ignore", "create an SIgnore waypoint", "i")
+printHelp("endignore", "create a EIgnore waypoint", "ie")
+printHelp("load", "loads your waypoints into the walker")
+printHelp("reset", "clears all recorded waypoints")
+printHelp("start", "start recording waypoints")
+printHelp("stop", "stop recording waypoints (you can resume where you left off with start)")<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\hudtest.lua
+SIZE: 9271
+<<<CONTENT>>>
+ -- Items that have no NPC value or should have their own value can be added here
+local customValues = {
+    --Template: [ID] = value
+ 
+    [19083] = 150000, -- silver raid token
+}
+ 
+-- Items that should not be displayed can be added here
+local disabledItems = {"amphora", "arrow", "axe", "banana skin", "banana", "battle axe", "battle shield", "beetroot", "blank rune", "blue rose", "blue tapestry", "blueberry", "bolt", "bone club", "bone shield", "bone sword", "bone", "bottle", "bowl of glooth soup", "bowl", "brass helmet", "brass legs", "brass shield", "bread", "broom", "brown bread", "brown flask", "brown mushroom", "bulb of garlic", "bunch of wheat", "burst arrow", "candlestick", "candy cane", "cape", "carrot", "chain armor", "chain helmet", "chain legs", "cheese", "cherry", "cleaver", "closed trap", "coat", "coconut", "coloured egg", "combat knife", "concentrated demonic blood", "cookie", "copper shield", "corncob", "crowbar", "crystalline arrow", "cucumber", "dagger", "deepling filet", "dirty fur", "doublet", "dragon ham", "drill bolt", "earth arrow", "egg", "envenomed arrow", "fish tail", "fish", "fishing rod", "flaming arrow", "flash arrow", "fur bag", "glooth sandwich", "glooth spear", "glooth steak", "gold coin", "grapes", "grave flower", "green tapestry", "green tunic", "ham", "hand axe", "hatchet", "haunch of boar", "hunting spear", "inkwell", "insectoid eggs", "jalape√±o pepper", "katana", "knife", "lamp", "leather armor", "leather boots", "leather helmet", "leather legs", "longsword", "lute", "lyre", "mace", "machete", "mango", "meat", "melon", "mirror", "mouldy cheese", "mushroom pie", "onyx arrow", "orange", "orichalcum pearl", "panpipes", "party hat", "party trumpet", "pear", "pick", "piece of iron", "piercing bolt", "pirate bag", "pitchfork", "plate shield", "plate", "plum", "poison arrow", "potato", "power bolt", "prismatic bolt", "pumpkin", "rapier", "raspberry", "rat cheese", "red apple", "red rose", "roll", "rolling pin", "rope", "royal spear", "rum flask", "sabre", "sandals", "saw", "scale armor", "scarf", "scroll", "scythe", "shiver arrow", "short sword", "shovel", "sickle", "simple arrow", "simple dress", "simple fanfare", "skull candle", "skull", "small axe", "small blue pillow", "small pitchfork", "small stone", "small white pillow", "sniper arrow", "soft cheese", "soldier helmet", "spear", "spellbook", "staff", "steel shield", "strawberry", "studded armor", "studded club", "studded helmet", "studded legs", "studded shield", "swampling club", "sword", "tarsal arrow", "tomato", "torch", "viking helmet", "viper star", "vortex bolt", "war drum", "watch", "waterskin", "white mushroom", "wooden flute", "wooden hammer", "wooden shield", "wooden spoon", "worm", "yellow pillow"}
+ 
+-- Do you want to show the amount of the looted item next to the icon?
+local showAmount = true
+ 
+-------------------------
+-------------------------
+--  DO NOT EDIT BELOW  --
+-------------------------
+-------------------------
+ 
+local itemExceptions = {
+    ["cookies"] = "cookie",
+    ["mushroom pies" ] = "mushroom pie",
+    ["gooey masses" ] = "gooey mass",
+}
+ 
+local pluralExceptions = {
+    {"knives", "knife"},
+    {"pieces of *", "piece of "},
+    {"*pieces of", "piece of "},
+    {"bunches of *", "bunch of "},
+    {"haunches of *", "haunch of "},
+    {"flasks of *", "flask of "},
+    {"veins of *", "vein of "},
+    {"bowls of *", "bowl of "},
+    {"sandwiches", "sandwich"}
+}
+ 
+local pluralEndings = {
+    {"che", "ch"},
+    {"she", "sh"},
+    {"ie", "y"},
+    {"ve", "fe"},
+    {"oe", "o"},
+    {"ze", "z"}
+}
+ 
+function string:explode(div)
+    if (div == '') then
+        return false
+    end
+    local pos, arr = 0, {}
+    for st, sp in function() return string.find(self, div, pos, true) end do
+        table.insert(arr, string.sub(self, pos, st - 1))
+        pos = sp + 1
+    end
+    table.insert(arr, string.sub(self, pos))
+    for i = 1, #arr do
+        arr = arr:trim()
+    end
+    return arr
+end
+ 
+function sortTableByKeys(t, f)
+    local a = {}
+    for n in pairs(t) do
+        table.insert(a, n)
+    end
+    table.sort(a, f)
+    local i = 0
+    local iter = function ()
+        i = i + 1
+        if type(a) == "nil" then
+            return nil
+        else
+            return a, t[a]
+        end
+    end
+    return iter
+end
+ 
+local creaturesKilled = {}
+function _LootMessageProxy(proxy, message)
+    if not message:find(": nothing") then
+        local dimensionsHUD = HUD.GetMainWindowDimensions()
+ 
+        for i = 1, #creaturesKilled do
+            local creatureLoot = creaturesKilled
+            creaturesKilled[3]:Destroy()
+            for j = #creatureLoot[2], 1, -1 do
+                local item = creatureLoot[2][j]
+                creaturesKilled[4][#creaturesKilled[2] - j]:Destroy()
+                if showAmount and item.amount > 1 then
+                    creaturesKilled[5][#creaturesKilled[2] - j]:Destroy()
+                end
+            end
+        end
+ 
+        if creaturesKilled[math.floor(dimensionsHUD.gamewindowh/50)] then
+            table.remove(creaturesKilled, 1)
+        end
+ 
+        local creature = message:match("Loot of .*:")
+        local message = message:gsub("Loot of .*:", "")
+        local message = message:lower()
+        local messageSplit = message:explode(", ")
+ 
+        local temp_itemsLooted = {}
+        for i = 1, #messageSplit do
+            local split = messageSplit
+ 
+            local amount = tonumber(split:match("^(%d+)"))
+            if amount then
+                split = split:gsub("^%d+ ", "")
+                if itemExceptions[split] then
+                    split = split:gsub(split, itemExceptions[split])
+                else
+                    for j = 1, #pluralExceptions do
+                        local pluralException = pluralExceptions[j]
+                        if split:find(pluralException[1]) then
+                            split = split:gsub(pluralException[1], pluralException[2])
+                            break
+                        end
+                    end
+                    if split:find("s$") then
+                        split = split:sub(1, -2)
+                        for j = 1, #pluralEndings do
+                            local pluralEnding = pluralEndings[j]
+                            if split:find(pluralEnding[1].."$") then
+                                split = split:gsub(pluralEnding[1].."$", pluralEnding[2])
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+ 
+            amount = amount and amount or 1
+            split = split:gsub("^a ", "")
+            split = split:gsub("^an ", "")
+ 
+            if not table.contains(disabledItems, split) then
+                local itemID = Item.GetID(split)
+                if itemID > 0 then
+                    if not temp_itemsLooted[itemID] then
+                        temp_itemsLooted[itemID] = amount
+                    else
+                        temp_itemsLooted[itemID] = temp_itemsLooted[itemID] + amount
+                    end
+                end
+            end
+        end
+ 
+        local temp2_itemsLooted = {}
+        for itemID, itemAmount in pairs(temp_itemsLooted) do
+            local value = customValues[itemID] and customValues[itemID] or Item.GetValue(itemID)
+            local totalValue = itemAmount * value
+            while temp2_itemsLooted[totalValue] do totalValue = totalValue + 1 end
+            temp2_itemsLooted[totalValue] = {id = itemID, value = value, amount = itemAmount}
+        end
+ 
+        local itemsLooted = {}
+        for totalValue, itemData in sortTableByKeys(temp2_itemsLooted) do
+            itemsLooted[#itemsLooted + 1] = itemData
+        end
+ 
+        if #itemsLooted > 0 then
+            creaturesKilled[#creaturesKilled+1] = {creature, itemsLooted}
+        end
+ 
+        for i = 1, #creaturesKilled do
+            local creatureLoot = creaturesKilled
+            creaturesKilled[3] = HUD.New(dimensionsHUD.gamewindowx + dimensionsHUD.gamewindoww + 10, ((i - 1) * 50) + 10, creaturesKilled[1], 102, 102, 255)
+            creaturesKilled[4], creaturesKilled[5] = {}, {}
+            for j = #creatureLoot[2], 1, -1 do
+                local item = creatureLoot[2][j]
+                creaturesKilled[4][#creaturesKilled[2] - j] = HUD.New(((#creaturesKilled[2] - j) * 40) + dimensionsHUD.gamewindowx + dimensionsHUD.gamewindoww + 12, ((i - 1) * 50) + 23, item.id, 255, 255, 255)
+                creaturesKilled[4][#creaturesKilled[2] - j]:SetItemSize(32)
+                creaturesKilled[4][#creaturesKilled[2] - j]:SetItemCount(item.amount)
+                if showAmount and item.amount > 1 then
+                    creaturesKilled[5][#creaturesKilled[2] - j] = HUD.New(((#creaturesKilled[2] - j) * 40) - 1 + dimensionsHUD.gamewindowx + dimensionsHUD.gamewindoww + 12, ((i - 1) * 50) + 44, ((item.amount and item.amount > 0) and tostring(item.amount) or "?"), 255, 255, 255)
+                end
+            end
+        end
+    end
+end
+ 
+LootMessageProxy.OnReceive("LootMessageProxy", _LootMessageProxy)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\recentPrivateMessagesHUD.lua
+SIZE: 2664
+<<<CONTENT>>>
+--[[
+	This is a XenoBot example script, intended to
+	teach new users about the scripting API and 
+	act as script that is usable in actual play.
+	
+	recentPrivateMessageHUD.lua - displays a HUD
+	showing your most recent private messages.
+
+	** DO NOT EDIT THIS FILE. INSTEAD, COPY IT TO
+	"Documents\XenoBot\Scripts" AND EDIT THE COPY. **
+]]--
+
+--set the title of the HUD
+local title = "Recent Private Messages:"
+local showTitle = true
+
+--set the number of messages to show
+local messageCount = 4
+
+--set the maximum message length (including sender name)
+local messageLength = 200
+
+--set the top left x and y coordinates of the HUD
+local location =
+{
+	x = 500,
+	y = 5
+}
+
+--set the colors for the HUD
+local colors = 
+{
+	message = {95, 247, 247},
+	title = {225, 225, 225},
+}
+
+-------------------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------------------
+
+--this creates the title HUD
+if (showTitle == true) then
+	local HUDTitle = HUD.CreateTextDisplay(location.x, location.y, title, unpack(colors.title))
+	location.y = location.y + 20 -- just offsets the y axis to below the header
+end
+
+--loop from 1 until messageCount, creating HUD objects for each
+local HUDData = {}
+for index = 1, messageCount do
+	local data = {}
+	
+	-- no message yet
+	data.message = ""
+	
+	--create the label HUD
+	data.label = HUD.CreateTextDisplay(
+							location.x,
+							-- +12 pixels to the y axis for every item
+							location.y + ((index - 1) * 12),
+							data.message,
+							-- text color
+							unpack(colors.message)
+						)
+						
+	--store the data to use later
+	HUDData[index] = data
+end
+
+--this is a proxy event which gets invoked when a private message is received
+PrivateMessageProxy.OnReceive("pmProxy", function (proxy, speaker, level, text)
+	--create the message from the data
+	local message = speaker .. " [" .. level .. "]: " .. text
+	
+	--if the message is too long, this will shorten it
+	if (string.len(message) > messageLength) then
+		message = string.sub(message, 0, messageLength - 3) .. "..."
+	end
+	
+	--this will move each message "up" (from index 4 to 3, 3 to 2, 2 to 1, etc)
+	for index = 1, messageCount-1 do
+		HUDData[index].message = HUDData[index+1].message
+		HUDData[index].label:SetText(HUDData[index].message)
+	end
+	
+	--this will put the new message in the last index
+	HUDData[messageCount].message = message
+	HUDData[messageCount].label:SetText(message)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\trash.lua
+SIZE: 2361
+<<<CONTENT>>>
+-- Configura√ß√£o do item pra usar como Trasher
+VARIAVEIS = {
+ 
+ITEM_WORM = 3492,
+ITEM_GOLD = 3031,
+MAIN_BP = "Backpack",
+TRASHER = false,
+CONFIGURADO = false,
+NORTE = false,
+ 
+}
+function onSpeak(CANAL, message)
+CANAL:SendYellowMessage("You", message)
+message = message:lower()
+  if (message == "/start" and VARIAVEIS.TRASHER == false) then
+  if (VARIAVEIS.CONFIGURADO == false) then
+  CANAL:SendYellowMessage("TRASHER", "Trasher n√£o configurado, digite /norte pra jogar no norte ou /sul pro sul.")
+  else
+  CONFIGURADO = true
+  VARIAVEIS.TRASHER = true
+  CANAL:SendYellowMessage("TRASHER", "INICIADO!")
+  if (VARIAVEIS.TRASHER == true) then
+  CANAL:SendYellowMessage("TRASHER", "Script acionado")
+  end
+  end
+   elseif (message == "/sul") then
+   VARIAVEIS.CONFIGURADO = true
+   VARIAVEIS.NORTE = false
+   CANAL:SendYellowMessage("TRASHER", "Configurado pro SUL")
+   elseif (message == "/norte") then
+   VARIAVEIS.CONFIGURADO = true
+   VARIAVEIS.NORTE = true
+   CANAL:SendYellowMessage("TRASHER", "Configurado pro NORTE")
+  elseif (message == "/stop") then
+  VARIAVEIS.TRASHER = false
+  CANAL:SendYellowMessage("TRASHER", "STOPPED!!")
+  if (VARIAVEIS.TRASHER == false) then
+  CANAL:SendYellowMessage("TRASHER", "Script parado")
+  end
+  end
+  end
+  CANAL = Channel.Open("TRASHER By Ch4rl3s", onSpeak, onClose)
+  CANAL:SendYellowMessage("TRASHER", "Escreva /start ou /stop pra iniciar/parar")
+Module.New("LIXO NOS CASINO", function(moduleObject)
+BP = Container.New(VARIAVEIS.MAIN_BP)
+if (VARIAVEIS.TRASHER == true) then
+ for FirstItem = BP:ItemCount() - 1,  0, - 1  do
+        if (VARIAVEIS.ITEM_WORM == BP:GetItemData(FirstItem).id) then
+                if (VARIAVEIS.NORTE == true) then
+BP:MoveItemToGround(FirstItem, Self.Position().x, Self.Position().y-3, Self.Position().z, 1)
+wait(200)
+else
+BP:MoveItemToGround(FirstItem, Self.Position().x, Self.Position().y+3, Self.Position().z, 1)
+wait(200)
+end
+end
+end
+ for SecondItem = BP:ItemCount() -1, 0, -1 do
+ if (VARIAVEIS.ITEM_GOLD == BP:GetItemData(SecondItem).id) then
+ if (VARIAVEIS.NORTE == true) then
+ BP:MoveItemToGround(SecondItem, Self.Position().x, Self.Position().y-3, Self.Position().z, 1)
+ wait(200)
+else
+BP:MoveItemToGround(SecondItem, Self.Position().x, Self.Position().y+3, Self.Position().z, 1)
+wait(200)
+end
+end
+end
+end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Cassino [ Draky ]\Casino Proxy.lua
+SIZE: 485
+<<<CONTENT>>>
+	EffectMessageProxy.OnReceive("Casino_Dice", function(proxy, message, x, y, z)
+		local ROLLED_NUMBER = string.match(message, Self.Name().." rolled a (.+).")
+		if(ROLLED_NUMBER) then
+			ROLLED_NUMBER = ROLLED_NUMBER + 0			
+		end
+		Signal.Send("DrakyCasinoListener", ROLLED_NUMBER)
+	end
+	)
+
+	
+	LocalSpeechProxy.OnReceive("Casino_LocalProxy", 
+	function(proxy, mtype, speaker, level, text)
+		Signal.Send("DrakyCasinoListener", { creature = speaker, message = text })
+	end
+	)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Selected\Cassino [ Draky ]\Casino.lua
+SIZE: 97472
+<<<CONTENT>>>
+--[[
+	Draky House Casino
+	Version: 3.0.0
+	Owner: Awok
+	
+	Features:
+	H/L - Number H - Number L - Payout - Withdraw X - > X - balance - credits
+	Accept items 
+	
+	Changes from old version:
+	Added accept items
+	Some messages fixed
+	Better encrypt for get names
+	
+	
+	Aos Antigos compradores:
+	em messages, foi adicionado itens, ent„o nao copie e cole todas as mensagens antigas! cola uma por uma do jeito que voces preferirem
+	nos containers (aqui em cima), foi adicionado o Itens_Container, essa bp dever· estar contida dentro da sua Depot_Main_Container!
+	
+	
+	Recomendo utilizarem esse script inteiro, apenas reconfigurem os decorations, o mainBpSlot, o playCasinoOn e as mensagens!
+	
+	Como funciona o Itens? a pessoa coloca no meio o item, e digita offer pra saber quanto voce paga. caso ela aceite, ela digita accept . os preÁos est„o todos em crystal coins na lista!
+	Anti trash permanece, se os itens nao estiverem em decorations e nem na lista de itens, vai pro anti trash!
+	
+	Bugs corrigidos:
+	quando falava L L L L L H H H H H muito rapido, o script rodava e nao ganhava e nem perdia
+	Mensagem You balance corrigida
+	Agora, quando pega muito dinheiro e est· pra enxer a bp de dinheiro, ele joga no chao, o que faz nao travar o script
+	o mesmo com os itens.
+	
+	Caso ocorra algum bug, me mandem mensagem pelo jogo!
+--]]
+	 Depot_Main_Container = 'expedition backpack'
+
+	 Check_Container = 'brocade backpack'
+	 Crystals_Container = 'buggy backpack'
+	 Itens_Container = 'dragon backpack'
+	
+	 decorations_Counter = {10347}
+	 decorations_Dice = {7441}
+	
+	 mainBpSlot = 1 -- 0 = on Ground, 1 , 1 item after ground, 2 = 2 itens after ground.... (use browse field for check)
+	 playCasinoOn = "south" --> "south" "east" "west" "north"
+	
+
+	-- Rates
+	 Payout_Percentage = 90
+	 Minimum_Cash = 3 --crystal coins
+	 Maximum_Cash = 25 -- crystal coins
+	 minPayout = 0
+
+
+
+	 Greet_Messages = true
+	 Greets = {
+		'Welcome, name ! Say "info" for get how to play my casino !',
+	}
+	
+	-- in messages, u can use: MINIMUM_CASH, MAXIMUM_CASH, PAYOUT, MINPAYOUT
+	 messages = {
+		games = 'I have a high/low game only. Payout PAYOUT%.',
+		rates = 'H/L - PAYOUT%.',
+		minMax = 'Min: MINIMUM_CASHk, Max: MAXIMUM_CASHk',
+		itens = 'Yes, I accept some itens, put item in middle and say "offer" for see the price. For accept offer, when iten was on middle, say "accept"',
+		say = 'FAST CASINO  MINBET 30K | MAXBET 250K | Payout PAYOUT%! ACCEPT ITEMS & CAST ON!',
+		yell = 'FAST CASINO MINBET 30K | MAXBET 250K | Payout PAYOUT%! ACCEPT ITEMS & CAST ON!',
+		info = {'Min. 30k, Max. 250K, Payout PAYOUT%, Accept Items.'},
+	}
+	
+	-- Setup
+	 Ping_Compensation = 10
+	 Broadcast_Messages = true
+	 Always_Broadcast = false
+	 Yell_Broadcast = true
+	 Say_Messages = true -- say on Self.Say
+	 Dustbin_Antitrash = true
+	 Debug_Messages = true
+	 Show_HUD = true
+	 Anti_Idle = true
+	 Use_Party_Hat = true
+	
+
+-- nao est· com todos os itens ainda, mas tem bastante ja!	
+	
+ itemList = {
+  {itemId = 3079, name = "boots of haste", price = 3},
+  
+--[[ GREEN DJINN ]]--
+  {itemId = 16118, name = "glacial rod", price = 5},
+  
+--[[ RASHitemId ]]--
+  {itemId = 3366, name = "magic plate armor", price = 10},
+  {itemId = 3549, name = "pair of soft boots", price = 80},
+  {itemId = 6529, name = "pair of soft boots", price = 80},
+  {itemId = 8026, name = "warsinger bow", price = 150},
+  {itemId = 8023, name = "royal crossbow", price = 70},
+  {itemId = 8090, name = "spellbook of dark mysteries", price = 30},
+  {itemId = 8096, name = "hellforged axe", price = 30},
+  {itemId = 8102, name = "emerald sword", price = 40},
+  {itemId = 8060, name = "master archer's armor", price = 60},
+  {itemId = 16109, name = "prismatic helmet", price = 20},
+  {itemId = 16110, name = "prismatic armor", price = 20},
+  {itemId = 16111, name = "prismatic legs", price = 20},
+  {itemId = 16112, name = "prismatic boots", price = 20},
+  {itemId = 11686, name = "royal draken mail", price = 60},
+  {itemId = 11689, name = "elite draken helmet", price = 70},
+  {itemId = 11688, name = "shield of corruption", price = 5},
+  {itemId = 11687, name = "royal scale robe", price = 60},
+  {itemId = 8864, name = "yalahari mask", price = 80},
+  {itemId = 8863, name = "yalahari leg piece", price = 80},
+  {itemId = 8862, name = "yalahari armor", price = 80},
+  {itemId = 6530, name = "worn soft boots", price = 80},
+
+--[[ ERSIK ]]--
+  {itemId = 11651, name = "elite draken mail", price = 5},
+
+--[[ WARZONE ]]--
+  {itemId = 9394, name = "claw of'the noxious spawn'", price = 35},
+  {itemId = 3398, name = "dwarven legs", price = 50},
+  {itemId = 8055, name = "windborn colossus armor", price = 30},
+  {itemId = 6432, name = "necromancer Shield", price = 25},
+  {itemId = 14000, name = "ornate Shield", price = 35},
+  {itemId = 9594, name = "sneaky stabber of eliteness", price = 30},
+  {itemId = 14769, name = "Spellbook Of Arcana", price = 25},
+  {itemId = 7532, name = "Koshei Amulet", price = 18},
+  {itemId = 8055, name = "windborn colossus armor", price = 20},
+  {itemId = 16175, name = "Shiny Blade", price = 80},  
+  {itemId = 8097, name = "solar axe", price = 75},
+
+--[[ PRODUCTS ]]--
+  {itemId = 5919, name = "dragon claw", price = 50},
+  {itemId = 5809, name = "soul stone", price = 150},		
+}
+	
+	-- Nao mecha nisso, a menos que saiba o que est· fazendo! (È para algumas houses em que tem 2 espaÁos para casino, apenas)
+	 table_positions = {
+	["north"] = {turnWithoutPlayer = SOUTH,counterx = 0,countery = -1,payoutx = 1,payouty = -1,dustbinx = 0,dustbiny = -2,playerx = 0,playery = -2},
+	["east"] = {turnWithoutPlayer = WEST,counterx = 1,countery = 0,payoutx = 1,payouty = 1,dustbinx = 2,dustbiny = 0,playerx = 2,playery = 0},
+	["south"] = {turnWithoutPlayer = NORTH,counterx = -1 ,countery = 1,payoutx = 0,payouty = 1,dustbinx = 0,dustbiny = 2,playerx = 0,playery = 2},
+	["west"] = {turnWithoutPlayer = SOUTH,counterx = -1,countery = 0,payoutx = -1,payouty = 1,dustbinx = -2,dustbiny = 0,playerx = -2,playery = 0},
+	}
+	
+	
+	-- NOT EDIT MORE -- 
+	------------------------------------------		
+
+loadstring("\27\76\117\97\81\0\1\4\4\4\8\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\2\41\62\2\0\0\2\0\0\0\65\0\0\0\129\64\0\0\193\0\0\0\5\129\0\0\6\193\64\2\28\129\128\0\69\129\0\0\70\193\192\2\92\129\128\0\133\129\0\0\134\193\64\3\156\129\128\0\197\129\0\0\198\193\192\3\220\129\128\0\5\130\0\0\6\194\64\4\28\130\128\0\65\2\1\0\138\2\0\0\202\2\0\0\10\3\0\11\65\67\1\0\129\131\1\0\193\195\1\0\1\4\2\0\65\68\2\0\129\132\2\0\193\196\2\0\1\5\3\0\65\69\3\0\129\133\3\0\193\197\3\0\1\6\4\0\65\70\4\0\129\134\4\0\193\198\4\0\1\7\5\0\65\71\5\0\129\135\5\0\193\199\5\0\1\8\6\0\65\72\6\0\129\136\6\0\193\200\6\0\1\9\7\0\65\73\7\0\129\137\7\0\193\201\7\0\1\10\8\0\34\67\0\14\74\131\1\0\73\131\200\144\73\131\200\145\73\131\72\146\73\131\200\146\73\131\72\147\73\131\200\147\138\67\1\0\202\195\0\0\201\3\64\148\201\3\192\148\201\3\64\149\137\195\131\145\202\195\0\0\201\3\64\148\201\3\192\148\201\3\64\149\137\195\131\149\202\195\0\0\201\3\64\148\201\3\192\148\201\3\64\149\137\195\131\144\202\195\0\0\201\3\64\148\201\3\192\148\201\3\64\149\137\195\3\150\202\195\0\0\201\3\64\148\201\3\192\148\201\3\64\149\137\195\131\150\193\3\1\0\5\132\0\0\6\196\64\8\28\132\128\0\69\132\0\0\70\196\192\8\92\132\128\0\133\132\0\0\134\196\64\9\156\132\128\0\197\132\0\0\198\196\192\9\220\132\128\0\5\133\0\0\6\197\64\10\28\133\128\0\66\5\0\0\133\133\11\0\154\5\0\0\22\128\72\128\138\197\2\0\137\69\76\152\197\197\12\0\198\5\205\11\1\70\13\0\65\134\13\0\129\198\13\0\193\6\14\0\1\71\14\0\65\135\14\0\220\133\128\3\137\197\5\153\197\197\12\0\198\5\205\11\1\70\13\0\65\6\15\0\129\70\15\0\193\134\14\0\1\135\14\0\65\7\0\0\220\133\128\3\137\197\133\157\202\69\0\0\10\134\0\0\69\198\12\0\70\6\205\12\129\70\13\0\193\70\16\0\1\135\16\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\6\160\69\198\12\0\70\6\205\12\129\6\17\0\193\70\16\0\1\71\17\0\65\7\0\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\134\161\201\5\134\159\137\197\5\159\202\197\0\0\10\6\1\0\69\198\12\0\70\6\205\12\129\70\13\0\193\6\18\0\1\71\18\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\6\160\69\198\12\0\70\6\205\12\129\6\17\0\193\6\18\0\1\135\18\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\134\161\9\6\192\165\9\6\64\159\201\5\134\163\10\6\1\0\69\198\12\0\70\6\205\12\129\70\13\0\193\70\19\0\1\135\19\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\6\160\69\198\12\0\70\6\205\12\129\6\17\0\193\70\19\0\1\135\18\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\134\161\9\6\192\165\9\6\64\159\201\5\6\166\10\6\1\0\69\198\12\0\70\6\205\12\129\70\13\0\193\6\20\0\1\199\19\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\6\160\69\198\12\0\70\6\205\12\129\6\17\0\193\6\20\0\1\135\18\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\134\161\9\6\192\165\9\6\64\159\201\5\134\167\137\197\5\163\197\197\12\0\198\5\205\11\1\70\13\0\65\134\20\0\129\198\20\0\193\134\14\0\1\135\14\0\65\7\0\0\220\133\128\3\137\197\133\168\202\133\0\0\5\198\12\0\6\6\77\12\65\70\13\0\129\70\21\0\193\134\21\0\1\135\14\0\65\135\14\0\129\135\14\0\28\134\128\3\201\5\6\160\5\198\12\0\6\6\77\12\65\6\17\0\129\70\21\0\197\6\22\0\1\71\22\0\213\6\135\13\1\135\14\0\65\135\14\0\129\135\14\0\28\134\128\3\201\5\134\171\137\197\5\170\202\133\0\0\5\198\12\0\6\6\77\12\65\70\13\0\129\198\22\0\193\6\23\0\1\135\14\0\65\135\14\0\129\135\14\0\28\134\128\3\201\5\6\160\5\198\12\0\6\6\77\12\65\6\17\0\129\198\22\0\197\70\23\0\206\70\205\13\1\135\23\0\69\199\23\0\78\71\205\14\129\7\24\0\213\134\135\13\1\135\14\0\65\135\14\0\129\135\14\0\28\134\128\3\201\5\134\171\137\197\5\173\202\133\0\0\5\198\12\0\6\6\77\12\65\70\13\0\129\134\24\0\193\198\24\0\1\135\14\0\65\135\14\0\129\135\14\0\28\134\128\3\201\5\6\160\5\198\12\0\6\6\77\12\65\6\17\0\129\134\24\0\197\6\25\0\5\71\25\0\220\134\0\1\1\135\14\0\65\135\14\0\129\135\14\0\28\134\128\3\201\5\134\171\137\197\133\176\197\197\12\0\198\5\205\11\1\70\13\0\65\198\25\0\129\6\26\0\193\134\14\0\1\135\14\0\65\7\0\0\220\133\128\3\137\197\5\179\202\133\0\0\10\134\0\0\69\198\12\0\70\6\205\12\129\70\13\0\193\198\26\0\1\7\27\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\6\160\69\198\12\0\70\6\205\12\129\6\17\0\193\198\26\0\14\71\205\1\65\7\24\0\21\71\7\14\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\134\171\201\5\6\181\10\134\0\0\69\198\12\0\70\6\205\12\129\70\13\0\193\134\27\0\1\199\27\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\6\160\69\198\12\0\70\6\205\12\129\6\17\0\193\134\27\0\1\71\17\0\65\135\14\0\129\135\14\0\193\135\14\0\92\134\128\3\9\70\134\171\201\5\134\182\137\197\133\180\135\197\11\0\133\197\11\0\134\133\76\11\139\5\92\11\5\198\11\0\6\6\76\12\156\69\128\1\133\69\25\0\154\5\0\0\22\0\2\128\133\197\11\0\134\69\88\11\134\197\85\11\139\69\92\11\1\134\28\0\65\198\28\0\129\6\29\0\156\69\128\2\22\192\1\128\133\197\11\0\134\69\88\11\134\197\85\11\139\69\92\11\1\70\29\0\65\134\29\0\129\134\29\0\156\69\128\2\164\5\0\0\135\197\29\0\164\69\0\0\0\0\0\7\135\5\30\0\164\133\0\0\0\0\0\7\0\0\128\6\135\69\30\0\164\197\0\0\0\0\128\2\0\0\0\4\135\133\30\0\129\69\0\0\197\197\30\0\198\5\205\11\1\6\31\0\100\6\1\0\0\0\0\11\0\0\128\10\0\0\128\7\0\0\128\3\220\69\128\1\197\197\30\0\198\69\223\11\1\6\31\0\220\69\0\1\197\197\30\0\198\5\205\11\1\134\31\0\100\70\1\0\0\0\128\10\0\0\0\4\220\69\128\1\197\197\30\0\198\5\205\11\1\198\31\0\100\134\1\0\0\0\128\10\0\0\128\6\220\69\128\1\197\197\30\0\198\5\205\11\1\6\32\0\100\198\1\0\0\0\128\10\0\0\0\7\220\69\128\1\202\5\0\0\1\70\0\0\69\70\32\0\84\6\128\12\129\70\0\0\32\134\1\128\5\135\32\0\6\199\96\14\64\7\128\11\133\71\32\0\134\199\6\15\134\7\97\15\28\71\128\1\31\198\253\127\36\6\2\0\0\0\128\6\0\0\128\1\7\70\33\0\5\198\30\0\6\6\77\12\65\134\33\0\164\70\2\0\0\0\128\10\0\0\128\6\0\0\128\11\0\0\0\7\28\70\128\1\2\6\0\0\69\198\30\0\70\6\205\12\129\198\33\0\228\134\2\0\0\0\128\10\0\0\0\12\0\0\128\6\0\0\128\1\92\70\128\1\69\198\30\0\70\6\205\12\129\6\34\0\228\198\2\0\0\0\128\10\0\0\128\8\0\0\128\9\92\70\128\1\69\198\30\0\70\6\205\12\129\70\34\0\228\6\3\0\0\0\128\10\0\0\0\9\0\0\128\9\92\70\128\1\100\70\3\0\71\134\34\0\100\134\3\0\0\0\0\10\0\0\128\1\0\0\128\6\0\0\0\7\71\198\34\0\100\198\3\0\0\0\128\1\0\0\128\0\71\6\35\0\100\6\4\0\0\0\128\10\0\0\0\7\0\0\0\0\0\0\128\3\0\0\0\10\0\0\128\7\0\0\128\4\0\0\128\0\0\0\128\1\0\0\128\6\0\0\0\11\0\0\0\2\71\70\35\0\100\70\4\0\0\0\0\6\0\0\128\1\0\0\128\10\71\134\35\0\100\134\4\0\71\198\35\0\69\6\36\0\70\70\228\12\129\134\36\0\197\134\35\0\5\199\35\0\92\134\0\2\139\198\228\12\1\7\37\0\65\71\37\0\156\70\0\2\139\198\228\12\1\7\37\0\65\135\37\0\156\70\0\2\133\198\30\0\134\6\77\13\193\198\37\0\36\199\4\0\0\0\128\10\0\0\128\6\0\0\128\12\156\70\128\1\133\198\30\0\134\6\77\13\193\6\38\0\36\7\5\0\0\0\128\10\0\0\0\8\0\0\0\10\0\0\128\6\156\70\128\1\133\70\38\0\134\134\102\13\193\198\38\0\36\71\5\0\0\0\128\10\0\0\0\0\0\0\128\4\0\0\0\10\0\0\128\7\0\0\128\1\0\0\128\0\156\70\128\1\30\0\128\0\156\0\0\0\3\0\0\0\0\0\0\0\0\3\0\0\0\0\0\0\240\63\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\3\0\0\0\0\0\0\240\191\4\30\0\0\0\51\50\57\55\57\55\57\57\49\48\48\49\48\55\49\48\56\49\49\52\49\49\53\49\49\55\49\50\49\0\4\35\0\0\0\51\50\57\55\49\48\48\49\48\51\49\48\52\49\48\53\49\48\55\49\48\55\49\49\48\49\49\52\49\49\54\49\50\49\0\4\39\0\0\0\51\50\57\55\57\55\57\55\49\48\48\49\48\50\49\48\53\49\48\55\49\48\56\49\48\57\49\49\48\49\49\53\49\49\54\49\50\49\0\4\46\0\0\0\51\50\57\55\57\55\57\55\57\55\57\56\49\48\50\49\48\53\49\48\53\49\48\53\49\48\53\49\48\56\49\48\57\49\49\48\49\49\49\49\49\52\49\49\54\0\4\44\0\0\0\51\50\57\55\57\55\57\56\57\57\49\48\49\49\48\51\49\48\53\49\48\53\49\48\56\49\48\56\49\49\48\49\49\49\49\49\49\49\49\53\49\49\53\0\4\47\0\0\0\51\50\51\50\57\55\57\55\57\57\49\48\49\49\48\52\49\48\53\49\48\56\49\48\57\49\49\48\49\49\49\49\49\50\49\49\53\49\49\53\49\49\53\49\49\54\0\4\16\0\0\0\49\48\49\49\48\52\49\48\53\49\48\56\49\49\50\0\4\40\0\0\0\51\50\57\55\57\57\49\48\49\49\48\52\49\48\53\49\48\53\49\49\48\49\49\49\49\49\49\49\49\53\49\49\53\49\49\53\49\49\55\0\4\41\0\0\0\51\50\51\50\57\55\57\55\57\57\49\48\48\49\48\49\49\48\49\49\48\51\49\48\53\49\48\56\49\49\52\49\49\53\49\49\53\49\49\56\0\4\34\0\0\0\51\50\57\55\57\56\49\48\49\49\48\52\49\48\53\49\48\57\49\49\48\49\49\49\49\49\53\49\50\50\49\50\50\0\4\32\0\0\0\51\50\57\55\49\48\48\49\48\48\49\48\48\49\48\53\49\48\55\49\49\52\49\49\52\49\49\55\49\50\49\0\4\40\0\0\0\51\50\57\55\57\57\49\48\48\49\48\53\49\48\56\49\48\57\49\49\48\49\49\49\49\49\49\49\49\49\49\49\53\49\49\53\49\50\49\0\4\16\0\0\0\49\48\49\49\48\49\49\48\54\49\49\54\49\50\50\0\4\46\0\0\0\51\50\51\50\57\55\57\55\57\55\57\57\49\48\50\49\48\52\49\48\53\49\48\53\49\49\48\49\49\49\49\49\53\49\49\53\49\49\53\49\49\54\49\49\54\0\4\30\0\0\0\49\48\48\49\49\52\57\55\49\48\55\49\50\49\51\50\49\48\56\49\49\55\57\57\57\55\49\49\53\0\4\35\0\0\0\49\48\48\49\49\52\57\55\49\48\55\49\50\49\51\50\49\48\55\49\49\48\49\48\53\49\48\51\49\48\52\49\49\54\0\4\39\0\0\0\49\48\50\57\55\49\49\54\49\48\53\49\48\57\57\55\51\50\49\49\53\49\48\55\49\50\49\49\48\56\57\55\49\49\48\49\48\48\0\4\46\0\0\0\49\48\50\57\55\49\49\54\49\48\53\49\48\57\57\55\51\50\57\56\49\48\53\49\48\56\49\48\53\49\49\49\49\49\48\57\55\49\49\52\49\48\53\57\55\0\4\44\0\0\0\57\56\49\48\49\49\48\56\49\48\56\57\55\49\48\51\49\48\53\49\49\49\51\50\57\57\57\55\49\49\53\49\49\53\49\48\53\49\49\48\49\49\49\0\4\47\0\0\0\49\49\54\49\48\52\49\48\49\51\50\49\49\50\57\55\49\48\56\49\48\57\49\49\53\51\50\57\57\57\55\49\49\53\49\49\53\49\48\53\49\49\48\49\49\49\0\4\16\0\0\0\49\48\56\49\48\53\49\49\50\49\48\49\49\48\52\0\4\40\0\0\0\57\57\57\55\49\49\53\49\49\53\49\48\53\49\48\53\49\49\48\49\49\49\51\50\49\48\52\49\49\49\49\49\55\49\49\53\49\48\49\0\4\41\0\0\0\49\48\56\57\55\49\49\53\51\50\49\49\56\49\48\49\49\48\51\57\55\49\49\53\51\50\49\48\48\49\48\53\57\57\49\48\49\49\49\52\0\4\34\0\0\0\49\49\53\49\48\52\57\55\49\49\48\49\50\50\51\50\49\50\50\49\49\49\49\48\57\57\56\49\48\53\49\48\49\0\4\32\0\0\0\49\48\48\49\49\52\57\55\49\48\55\49\50\49\51\50\49\48\48\49\49\52\49\49\55\49\48\53\49\48\48\0\4\40\0\0\0\57\57\57\55\49\49\53\49\49\53\49\48\53\49\49\48\49\49\49\51\50\49\48\57\49\48\56\49\49\49\49\49\49\49\48\48\49\50\49\0\4\16\0\0\0\49\48\54\49\48\49\49\48\49\49\49\54\49\50\50\0\4\46\0\0\0\49\48\50\57\55\49\49\53\49\49\54\51\50\57\57\57\55\49\49\53\49\48\53\49\49\48\49\49\49\51\50\49\49\54\49\48\52\57\55\49\48\53\49\49\53\0\4\8\0\0\0\67\111\117\110\116\101\114\0\0\4\7\0\0\0\76\111\99\107\101\114\0\4\6\0\0\0\68\101\112\111\116\0\4\6\0\0\0\67\104\101\99\107\0\4\8\0\0\0\67\114\121\115\116\97\108\0\4\6\0\0\0\73\116\101\110\115\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\4\7\0\0\0\80\108\97\121\101\114\0\4\10\0\0\0\80\97\121\111\117\116\112\111\115\0\4\8\0\0\0\68\117\115\116\98\105\110\0\4\9\0\0\0\83\104\111\119\95\72\85\68\0\4\8\0\0\0\68\73\83\80\76\65\89\0\4\12\0\0\0\83\67\82\73\80\84\95\78\65\77\69\0\4\28\0\0\0\68\114\97\107\121\32\76\117\99\97\115\39\115\32\67\97\115\105\110\111\32\83\99\114\105\112\116\0\4\14\0\0\0\83\67\82\73\80\84\95\72\69\65\68\69\82\0\4\4\0\0\0\72\85\68\0\4\4\0\0\0\78\101\119\0\3\0\0\0\0\0\0\36\64\3\0\0\0\0\0\0\54\64\4\1\0\0\0\0\3\0\0\0\0\0\0\62\64\3\0\0\0\0\0\0\98\64\3\0\0\0\0\0\224\111\64\4\13\0\0\0\83\84\65\84\83\95\72\69\65\68\69\82\0\3\0\0\0\0\0\0\69\64\4\11\0\0\0\83\84\65\84\73\83\84\73\67\83\0\4\12\0\0\0\65\77\79\85\78\84\95\67\65\83\72\0\4\16\0\0\0\68\73\83\80\76\65\89\95\67\82\89\83\84\65\76\0\4\5\0\0\0\84\69\88\84\0\3\0\0\0\0\0\0\78\64\4\14\0\0\0\67\114\121\115\116\97\108\32\67\111\105\110\115\0\4\7\0\0\0\65\77\79\85\78\84\0\3\0\0\0\0\0\128\97\64\4\3\0\0\0\48\107\0\4\5\0\0\0\66\69\84\83\0\4\4\0\0\0\87\79\78\0\3\0\0\0\0\0\0\83\64\4\9\0\0\0\66\101\116\115\32\87\111\110\0\4\7\0\0\0\48\32\40\48\107\41\0\4\11\0\0\0\65\77\79\85\78\84\95\82\65\87\0\4\5\0\0\0\76\79\83\84\0\3\0\0\0\0\0\0\87\64\4\10\0\0\0\66\101\116\115\32\76\111\115\116\0\4\8\0\0\0\79\85\84\67\79\77\69\0\3\0\0\0\0\0\0\91\64\4\16\0\0\0\83\69\84\84\73\78\71\83\95\72\69\65\68\69\82\0\3\0\0\0\0\0\0\101\64\4\9\0\0\0\83\69\84\84\73\78\71\83\0\4\7\0\0\0\80\65\89\79\85\84\0\3\0\0\0\0\0\0\105\64\4\18\0\0\0\80\97\121\111\117\116\32\112\101\114\99\101\110\116\97\103\101\0\4\6\0\0\0\86\65\76\85\69\0\4\18\0\0\0\80\97\121\111\117\116\95\80\101\114\99\101\110\116\97\103\101\0\4\2\0\0\0\37\0\4\12\0\0\0\77\73\78\95\77\65\88\95\66\69\84\0\3\0\0\0\0\0\0\107\64\4\14\0\0\0\65\99\99\101\112\116\101\100\32\99\97\115\104\0\4\13\0\0\0\77\105\110\105\109\117\109\95\67\97\115\104\0\4\5\0\0\0\107\32\45\32\0\4\13\0\0\0\77\97\120\105\109\117\109\95\67\97\115\104\0\4\2\0\0\0\107\0\4\14\0\0\0\85\83\69\95\80\65\82\84\89\95\72\65\84\0\3\0\0\0\0\0\0\109\64\4\10\0\0\0\80\97\114\116\121\32\72\97\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\4\14\0\0\0\85\115\101\95\80\97\114\116\121\95\72\97\116\0\4\20\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\95\84\73\84\76\69\0\3\0\0\0\0\0\128\112\64\4\12\0\0\0\80\108\97\121\101\114\32\73\110\102\111\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\8\0\0\0\66\65\76\65\78\67\69\0\3\0\0\0\0\0\128\113\64\4\8\0\0\0\66\97\108\97\110\99\101\0\4\9\0\0\0\76\65\83\84\95\66\73\68\0\3\0\0\0\0\0\128\114\64\4\9\0\0\0\76\97\115\116\32\66\105\100\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\13\0\0\0\83\101\116\84\101\120\116\67\111\108\111\114\0\3\0\0\0\0\0\192\90\64\3\0\0\0\0\0\192\97\64\3\0\0\0\0\0\128\65\64\3\0\0\0\0\0\64\102\64\3\0\0\0\0\0\0\65\64\4\16\0\0\0\67\111\117\110\116\73\116\101\109\115\79\102\73\68\115\0\4\24\0\0\0\85\112\100\97\116\101\83\121\115\116\101\109\67\111\111\114\100\105\110\97\116\101\115\0\4\16\0\0\0\79\112\101\110\95\67\111\110\116\97\105\110\101\114\115\0\4\6\0\0\0\71\114\101\101\116\0\4\7\0\0\0\77\111\100\117\108\101\0\4\12\0\0\0\65\110\115\119\101\114\95\73\110\102\111\0\4\5\0\0\0\83\116\111\112\0\4\10\0\0\0\65\110\116\105\45\73\100\108\101\0\4\17\0\0\0\112\117\116\77\111\110\101\121\79\110\71\114\111\117\110\100\0\4\12\0\0\0\67\97\115\105\110\111\95\84\117\114\110\0\4\9\0\0\0\105\116\101\109\76\105\115\116\0\4\6\0\0\0\116\97\98\108\101\0\4\7\0\0\0\105\110\115\101\114\116\0\4\7\0\0\0\105\116\101\109\73\100\0\4\12\0\0\0\97\99\99\101\112\116\73\116\101\109\115\0\4\13\0\0\0\67\97\115\105\110\111\95\84\114\97\115\104\0\4\9\0\0\0\103\101\116\77\111\110\101\121\0\4\16\0\0\0\67\97\115\105\110\111\95\65\110\117\110\99\105\97\114\0\4\17\0\0\0\67\97\115\105\110\111\95\66\114\111\97\100\99\97\115\116\0\4\8\0\0\0\85\115\101\73\116\101\109\0\4\7\0\0\0\112\97\121\79\117\116\0\4\11\0\0\0\80\108\97\121\101\114\76\111\115\101\0\4\12\0\0\0\67\97\115\105\110\111\95\71\97\109\101\0\4\8\0\0\0\111\110\83\112\101\97\107\0\4\8\0\0\0\111\110\67\108\111\115\101\0\4\8\0\0\0\67\104\97\110\110\101\108\0\4\5\0\0\0\79\112\101\110\0\4\12\0\0\0\67\97\115\105\110\111\32\67\104\97\116\0\4\18\0\0\0\83\101\110\100\79\114\97\110\103\101\77\101\115\115\97\103\101\0\4\7\0\0\0\67\97\115\105\110\111\0\4\70\0\0\0\67\114\101\100\105\116\115\32\102\111\114\32\115\99\114\105\112\116\58\32\68\114\97\107\121\32\76\117\99\97\115\32\60\45\45\62\32\78\101\118\101\114\32\98\117\121\32\105\116\32\102\114\111\109\32\111\116\104\101\114\32\112\101\111\112\108\101\115\33\0\4\54\0\0\0\87\101\108\99\111\109\101\32\116\111\32\68\114\97\107\121\39\115\32\67\97\115\105\110\111\46\32\83\97\121\32\47\104\101\108\112\32\116\111\32\103\101\116\32\99\111\109\109\97\110\100\115\46\0\4\15\0\0\0\67\97\115\105\110\111\95\82\101\115\116\97\99\107\0\4\11\0\0\0\67\97\115\105\110\111\95\72\97\116\0\4\7\0\0\0\83\105\103\110\97\108\0\4\10\0\0\0\79\110\82\101\99\101\105\118\101\0\4\20\0\0\0\68\114\97\107\121\67\97\115\105\110\111\76\105\115\116\101\110\101\114\0\22\0\0\0\0\0\0\0\148\0\0\0\157\0\0\0\0\2\0\11\17\0\0\0\23\0\64\0\22\64\0\128\129\64\0\0\158\0\0\1\129\64\0\0\197\128\0\0\0\1\128\0\220\0\1\1\22\192\0\128\11\194\64\0\128\2\128\3\28\130\128\1\140\0\2\1\225\128\0\0\22\64\254\127\158\0\0\1\30\0\128\0\4\0\0\0\0\3\0\0\0\0\0\0\0\0\4\7\0\0\0\105\112\97\105\114\115\0\4\15\0\0\0\67\111\117\110\116\73\116\101\109\115\79\102\73\68\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\158\0\0\0\190\0\0\0\1\0\0\19\133\0\0\0\5\0\0\0\6\64\64\0\28\128\128\0\6\128\64\0\69\0\0\0\70\64\192\0\92\128\128\0\70\192\192\0\133\0\0\0\134\64\64\1\156\128\128\0\134\0\65\1\196\0\0\0\198\64\193\1\201\128\0\130\193\128\1\0\1\193\1\0\65\193\1\0\224\192\8\128\193\129\1\0\1\194\1\0\65\194\1\0\224\129\7\128\197\2\2\0\198\66\194\5\10\3\0\3\65\131\2\0\129\195\2\0\193\3\3\0\1\68\3\0\65\132\3\0\129\196\3\0\34\67\0\3\69\3\4\0\70\67\196\6\140\131\1\0\204\131\130\0\5\4\0\0\6\68\64\8\28\132\128\0\6\4\65\8\92\131\0\2\70\131\196\6\220\130\128\1\218\2\0\0\22\192\1\128\196\2\0\0\198\66\193\5\12\131\1\0\201\2\3\129\196\2\0\0\198\66\193\5\12\131\130\0\201\2\131\129\223\193\247\127\223\128\246\127\196\0\0\0\198\192\196\1\201\128\0\130\196\0\0\0\198\192\196\1\5\1\5\0\69\65\5\0\6\65\1\2\6\129\69\2\12\1\1\0\201\0\1\129\196\0\0\0\198\192\196\1\5\1\5\0\69\65\5\0\6\65\1\2\6\193\69\2\12\1\129\0\201\0\129\129\196\0\0\0\198\0\198\1\201\128\0\130\196\0\0\0\198\0\198\1\5\1\5\0\69\65\5\0\6\65\1\2\6\65\70\2\12\1\1\0\201\0\1\129\196\0\0\0\198\0\198\1\5\1\5\0\69\65\5\0\6\65\1\2\6\129\70\2\12\1\129\0\201\0\129\129\196\0\0\0\198\192\198\1\201\128\0\142\196\0\0\0\198\192\198\1\5\1\5\0\69\65\5\0\6\65\1\2\6\129\71\2\12\1\1\0\201\0\129\142\196\0\0\0\198\192\198\1\5\1\5\0\69\65\5\0\6\65\1\2\6\1\72\2\12\1\129\0\201\0\129\143\196\0\0\0\198\64\200\1\201\128\0\130\196\0\0\0\198\64\200\1\5\1\5\0\69\65\5\0\6\65\1\2\6\129\72\2\12\1\1\0\201\0\1\129\196\0\0\0\198\64\200\1\5\1\5\0\69\65\5\0\6\65\1\2\6\193\72\2\12\1\129\0\201\0\129\129\30\0\128\0\36\0\0\0\4\5\0\0\0\83\101\108\102\0\4\9\0\0\0\80\111\115\105\116\105\111\110\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\4\7\0\0\0\76\111\99\107\101\114\0\3\0\0\0\0\0\0\240\191\3\0\0\0\0\0\0\240\63\4\6\0\0\0\116\97\98\108\101\0\4\9\0\0\0\99\111\110\116\97\105\110\115\0\3\0\0\0\0\0\160\182\64\3\0\0\0\0\0\161\182\64\3\0\0\0\0\0\162\182\64\3\0\0\0\0\0\163\182\64\3\0\0\0\0\0\164\182\64\3\0\0\0\0\0\165\182\64\4\4\0\0\0\77\97\112\0\4\14\0\0\0\71\101\116\84\111\112\85\115\101\73\116\101\109\0\4\3\0\0\0\105\100\0\4\8\0\0\0\67\111\117\110\116\101\114\0\4\16\0\0\0\116\97\98\108\101\95\112\111\115\105\116\105\111\110\115\0\4\13\0\0\0\112\108\97\121\67\97\115\105\110\111\79\110\0\4\9\0\0\0\99\111\117\110\116\101\114\120\0\4\9\0\0\0\99\111\117\110\116\101\114\121\0\4\10\0\0\0\80\97\121\111\117\116\112\111\115\0\4\8\0\0\0\112\97\121\111\117\116\120\0\4\8\0\0\0\112\97\121\111\117\116\121\0\4\8\0\0\0\68\117\115\116\98\105\110\0\4\2\0\0\0\90\0\4\2\0\0\0\88\0\4\9\0\0\0\100\117\115\116\98\105\110\120\0\4\2\0\0\0\89\0\4\9\0\0\0\100\117\115\116\98\105\110\121\0\4\7\0\0\0\80\108\97\121\101\114\0\4\8\0\0\0\112\108\97\121\101\114\120\0\4\8\0\0\0\112\108\97\121\101\114\121\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\191\0\0\0\249\0\0\0\2\0\0\10\232\0\0\0\1\0\0\0\65\64\0\0\129\128\0\0\32\128\0\128\5\193\0\0\64\1\128\1\28\65\0\1\31\192\254\127\5\0\1\0\6\64\65\0\28\128\128\0\20\0\0\0\87\128\65\0\22\0\54\128\5\192\1\0\28\64\128\0\1\0\0\0\65\64\0\0\129\128\0\0\32\128\0\128\5\193\0\0\64\1\128\1\28\65\0\1\31\192\254\127\5\0\2\0\6\64\66\0\28\64\128\0\5\128\2\0\6\192\66\0\68\0\0\0\70\0\195\0\70\64\195\0\132\0\0\0\134\0\67\1\134\128\67\1\196\0\0\0\198\0\195\1\198\192\195\1\28\128\0\2\23\128\64\0\22\64\1\128\5\0\4\0\69\64\4\0\76\64\0\137\133\64\4\0\140\128\128\137\28\64\128\1\5\128\2\0\6\192\66\0\68\0\0\0\70\0\197\0\70\64\195\0\132\0\0\0\134\0\69\1\134\128\67\1\196\0\0\0\198\0\197\1\198\192\195\1\28\128\0\2\23\128\64\0\22\64\1\128\5\0\4\0\69\64\4\0\76\64\0\137\133\64\4\0\140\128\128\137\28\64\128\1\1\128\0\0\69\0\1\0\70\64\193\0\92\128\128\0\84\0\128\0\129\128\0\0\32\64\8\128\5\1\1\0\69\1\1\0\70\65\193\2\92\129\128\0\70\193\128\2\28\129\0\1\11\65\69\2\133\129\5\0\28\129\128\1\69\193\5\0\70\1\198\2\138\1\0\0\197\65\6\0\198\129\198\3\5\194\6\0\220\1\0\1\162\65\0\0\198\1\71\2\92\129\128\1\90\1\0\0\22\0\3\128\68\1\128\0\133\1\1\0\197\1\1\0\198\65\193\3\220\129\128\0\198\193\128\3\156\129\0\1\139\129\71\3\6\2\71\2\66\2\128\0\156\129\0\2\73\129\129\142\22\0\0\128\31\0\247\127\5\0\4\0\69\64\4\0\76\64\128\143\28\64\0\1\4\0\128\0\69\0\1\0\129\0\0\0\92\128\0\1\9\64\128\142\4\0\128\0\6\64\71\0\11\128\71\0\138\0\0\1\197\64\6\0\198\128\198\1\5\1\8\0\220\128\0\1\2\1\128\0\162\64\0\1\202\0\0\1\5\65\6\0\6\129\70\2\69\65\8\0\28\129\0\1\66\1\128\0\226\64\0\1\10\1\0\1\69\65\6\0\70\129\198\2\133\129\8\0\92\129\0\1\130\1\128\0\34\65\0\1\28\64\128\2\4\0\128\0\69\0\1\0\129\0\9\0\92\128\0\1\9\64\128\145\4\0\128\0\69\0\1\0\129\128\9\0\92\128\0\1\9\64\128\146\4\0\128\0\69\0\1\0\129\128\0\0\92\128\0\1\9\64\128\147\1\0\10\0\69\0\1\0\133\0\1\0\134\64\65\1\156\128\128\0\134\64\74\1\92\128\0\1\75\128\202\0\92\128\0\1\77\128\192\0\129\0\0\0\193\0\10\0\96\128\5\128\69\1\1\0\133\1\1\0\134\65\65\3\156\129\128\0\134\65\74\3\92\129\0\1\75\65\197\2\192\1\0\2\92\129\128\1\133\193\5\0\134\1\70\3\202\1\0\0\5\66\6\0\6\130\70\4\69\194\6\0\28\2\0\1\226\65\0\0\6\2\199\2\156\129\128\1\154\1\0\0\22\64\0\128\1\128\0\0\22\0\0\128\95\192\249\127\23\128\64\0\22\0\4\128\68\0\128\0\133\0\1\0\197\0\1\0\198\64\193\1\220\128\128\0\198\64\202\1\156\128\0\1\73\128\0\138\68\0\128\0\133\0\1\0\197\0\1\0\198\64\193\1\220\128\128\0\198\128\193\1\156\128\0\1\73\128\0\134\22\64\204\127\68\0\128\0\133\0\1\0\197\0\1\0\198\64\193\1\220\128\128\0\198\128\193\1\156\128\0\1\73\128\0\138\68\0\128\0\133\0\1\0\197\0\1\0\198\64\193\1\220\128\128\0\198\64\202\1\156\128\0\1\73\128\0\134\22\0\200\127\30\0\128\0\43\0\0\0\3\0\0\0\0\0\0\0\0\3\0\0\0\0\0\0\46\64\3\0\0\0\0\0\0\240\63\4\15\0\0\0\99\108\111\115\101\67\111\110\116\97\105\110\101\114\0\4\10\0\0\0\67\111\110\116\97\105\110\101\114\0\4\7\0\0\0\71\101\116\65\108\108\0\3\0\0\0\0\0\0\24\64\4\24\0\0\0\85\112\100\97\116\101\83\121\115\116\101\109\67\111\111\114\100\105\110\97\116\101\115\0\4\7\0\0\0\67\108\105\101\110\116\0\4\14\0\0\0\72\105\100\101\69\113\117\105\112\109\101\110\116\0\4\5\0\0\0\83\101\108\102\0\4\12\0\0\0\66\114\111\119\115\101\70\105\101\108\100\0\4\8\0\0\0\67\111\117\110\116\101\114\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\4\5\0\0\0\119\97\105\116\0\4\18\0\0\0\80\105\110\103\95\67\111\109\112\101\110\115\97\116\105\111\110\0\3\0\0\0\0\0\64\143\64\3\0\0\0\0\0\192\146\64\4\7\0\0\0\76\111\99\107\101\114\0\4\12\0\0\0\71\101\116\73\116\101\109\68\97\116\97\0\4\11\0\0\0\109\97\105\110\66\112\83\108\111\116\0\4\6\0\0\0\116\97\98\108\101\0\4\9\0\0\0\99\111\110\116\97\105\110\115\0\4\5\0\0\0\73\116\101\109\0\4\6\0\0\0\71\101\116\73\68\0\4\21\0\0\0\68\101\112\111\116\95\77\97\105\110\95\67\111\110\116\97\105\110\101\114\0\4\3\0\0\0\105\100\0\4\6\0\0\0\68\101\112\111\116\0\4\13\0\0\0\79\112\101\110\67\104\105\108\100\114\101\110\0\3\0\0\0\0\0\64\127\64\4\19\0\0\0\67\114\121\115\116\97\108\115\95\67\111\110\116\97\105\110\101\114\0\4\16\0\0\0\67\104\101\99\107\95\67\111\110\116\97\105\110\101\114\0\4\16\0\0\0\73\116\101\110\115\95\67\111\110\116\97\105\110\101\114\0\4\6\0\0\0\73\116\101\110\115\0\3\0\0\0\0\0\0\8\64\4\6\0\0\0\67\104\101\99\107\0\3\0\0\0\0\0\0\0\64\4\8\0\0\0\67\114\121\115\116\97\108\0\3\0\0\0\0\0\0\240\191\3\0\0\0\0\0\0\20\64\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\250\0\0\0\2\1\0\0\2\1\0\5\47\0\0\0\69\0\0\0\90\0\0\0\22\128\10\128\68\0\0\0\76\64\192\0\133\128\0\0\134\192\64\1\156\128\128\0\25\128\128\0\22\192\8\128\69\128\0\0\70\192\192\0\92\128\128\0\132\0\128\0\140\0\65\1\25\64\0\1\22\0\7\128\69\128\1\0\70\192\193\0\129\0\2\0\197\64\2\0\212\0\128\1\92\128\128\1\71\64\1\0\69\192\2\0\70\0\195\0\133\64\3\0\197\64\2\0\5\65\1\0\198\0\129\1\156\128\0\1\193\128\3\0\0\1\0\0\92\128\0\2\71\128\2\0\69\192\3\0\70\0\196\0\133\128\2\0\92\64\0\1\69\64\4\0\129\128\4\0\92\64\0\1\69\128\0\0\70\192\192\0\92\128\128\0\72\0\0\0\30\0\128\0\19\0\0\0\4\15\0\0\0\71\114\101\101\116\95\77\101\115\115\97\103\101\115\0\3\0\0\0\0\0\0\36\64\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\3\0\0\0\0\0\0\20\64\4\10\0\0\0\83\97\121\95\71\114\101\101\116\0\4\5\0\0\0\109\97\116\104\0\4\7\0\0\0\114\97\110\100\111\109\0\3\0\0\0\0\0\0\240\63\4\7\0\0\0\71\114\101\101\116\115\0\4\5\0\0\0\87\111\114\100\0\4\7\0\0\0\115\116\114\105\110\103\0\4\5\0\0\0\103\115\117\98\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\4\5\0\0\0\110\97\109\101\0\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\5\0\0\0\119\97\105\116\0\3\0\0\0\0\0\0\105\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\4\1\0\0\20\1\0\0\4\1\0\6\57\0\0\0\69\0\0\0\70\64\192\0\132\0\0\0\70\128\128\0\23\128\192\0\22\64\1\128\69\192\0\0\70\0\193\0\129\64\1\0\92\64\0\1\66\0\128\0\94\0\0\1\68\0\128\0\90\0\0\0\22\64\9\128\69\0\0\0\70\64\192\0\132\0\0\0\70\128\128\0\133\128\1\0\134\192\65\1\192\0\128\0\1\1\2\0\69\65\2\0\156\128\0\2\64\0\0\1\133\128\1\0\134\192\65\1\192\0\128\0\1\129\2\0\69\193\2\0\156\128\0\2\64\0\0\1\133\128\1\0\134\192\65\1\192\0\128\0\1\1\3\0\69\65\3\0\156\128\0\2\64\0\0\1\133\128\3\0\134\192\67\1\192\0\128\0\156\64\0\1\129\0\4\0\136\0\0\1\133\64\4\0\134\128\68\1\156\128\128\0\136\0\128\1\132\0\0\0\140\192\68\1\136\0\0\0\75\0\69\0\193\64\5\0\92\64\128\1\30\0\128\0\22\0\0\0\4\9\0\0\0\109\101\115\115\97\103\101\115\0\4\5\0\0\0\105\110\102\111\0\0\4\7\0\0\0\77\111\100\117\108\101\0\4\5\0\0\0\83\116\111\112\0\4\12\0\0\0\65\110\115\119\101\114\95\73\110\102\111\0\4\7\0\0\0\115\116\114\105\110\103\0\4\5\0\0\0\103\115\117\98\0\4\13\0\0\0\77\65\88\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\97\120\105\109\117\109\95\67\97\115\104\0\4\13\0\0\0\77\73\78\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\105\110\105\109\117\109\95\67\97\115\104\0\4\7\0\0\0\80\65\89\79\85\84\0\4\18\0\0\0\80\97\121\111\117\116\95\80\101\114\99\101\110\116\97\103\101\0\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\3\0\0\0\0\0\0\240\191\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\3\0\0\0\0\0\0\240\63\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\148\193\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\22\1\0\0\39\1\0\0\2\1\0\9\54\0\0\0\68\0\0\0\90\0\0\0\22\128\11\128\69\0\0\0\90\0\0\0\22\192\10\128\66\0\0\0\72\0\0\0\69\64\0\0\90\0\0\0\22\128\0\128\69\128\0\0\129\192\0\0\92\64\0\1\69\0\1\0\70\64\193\0\92\128\128\0\72\0\128\0\69\128\1\0\70\192\193\0\129\0\2\0\92\64\0\1\69\64\2\0\129\128\2\0\92\64\0\1\65\192\2\0\129\0\3\0\193\192\2\0\96\64\3\128\69\129\1\0\70\65\195\2\133\129\3\0\134\193\67\3\193\1\4\0\1\2\3\0\156\1\128\1\92\65\0\0\69\65\2\0\133\65\4\0\140\129\1\137\197\65\4\0\204\193\129\137\92\65\128\1\95\0\252\127\66\0\128\0\72\0\0\0\69\128\1\0\70\192\193\0\129\0\5\0\92\64\0\1\75\64\69\0\193\128\5\0\92\64\128\1\30\0\128\0\23\0\0\0\4\10\0\0\0\65\110\116\105\95\73\100\108\101\0\4\15\0\0\0\68\101\98\117\103\95\77\101\115\115\97\103\101\115\0\4\6\0\0\0\112\114\105\110\116\0\4\15\0\0\0\65\110\116\105\45\73\100\108\101\32\78\79\87\33\0\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\37\0\0\0\65\110\116\105\45\73\100\108\101\32\78\111\119\32\126\126\32\67\97\115\105\110\111\32\72\111\117\115\101\32\83\99\114\105\112\116\0\4\5\0\0\0\119\97\105\116\0\3\0\0\0\0\0\0\105\64\3\0\0\0\0\0\0\240\63\3\0\0\0\0\0\0\8\64\4\5\0\0\0\84\117\114\110\0\4\5\0\0\0\109\97\116\104\0\4\7\0\0\0\114\97\110\100\111\109\0\3\0\0\0\0\0\0\0\0\4\18\0\0\0\80\105\110\103\95\67\111\109\112\101\110\115\97\116\105\111\110\0\3\0\0\0\0\0\0\89\64\3\0\0\0\0\0\192\98\64\4\42\0\0\0\65\110\116\105\45\73\100\108\101\32\70\105\110\105\115\104\101\100\32\45\32\83\116\97\114\116\32\112\108\97\121\32\97\103\97\105\110\32\58\41\32\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\249\37\65\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\40\1\0\0\56\1\0\0\2\1\0\8\77\0\0\0\68\0\0\0\90\0\0\0\22\64\17\128\68\0\128\0\70\0\192\0\75\64\192\0\92\128\0\1\132\0\128\0\134\0\64\1\139\128\64\1\156\128\0\1\77\128\128\0\24\192\192\0\22\192\5\128\69\0\1\0\90\0\0\0\22\128\0\128\69\64\1\0\129\128\1\0\92\64\0\1\68\0\128\0\70\0\192\0\75\192\193\0\193\192\0\0\5\1\2\0\6\65\66\2\28\129\128\0\6\129\66\2\69\1\2\0\70\65\194\2\92\129\128\0\70\193\194\2\133\1\2\0\134\65\66\3\156\129\128\0\134\1\67\3\193\65\3\0\92\64\128\3\68\0\128\0\70\128\195\0\75\64\192\0\92\128\0\1\132\0\128\0\134\128\67\1\139\128\64\1\156\128\0\1\77\128\128\0\24\192\192\0\22\192\5\128\69\0\1\0\90\0\0\0\22\128\0\128\69\64\1\0\129\192\3\0\92\64\0\1\68\0\128\0\70\128\195\0\75\192\193\0\193\0\4\0\5\1\2\0\6\65\66\2\28\129\128\0\6\129\66\2\69\1\2\0\70\65\194\2\92\129\128\0\70\193\194\2\133\1\2\0\134\65\66\3\156\129\128\0\134\1\67\3\193\65\3\0\92\64\128\3\75\64\68\0\193\128\4\0\92\64\128\1\30\0\128\0\19\0\0\0\4\8\0\0\0\67\114\121\115\116\97\108\0\4\13\0\0\0\73\116\101\109\67\97\112\97\99\105\116\121\0\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\3\0\0\0\0\0\0\8\64\4\15\0\0\0\68\101\98\117\103\95\77\101\115\115\97\103\101\115\0\4\6\0\0\0\112\114\105\110\116\0\4\42\0\0\0\77\111\118\105\110\103\32\49\48\48\99\99\32\116\111\32\103\114\111\117\110\100\33\32\40\110\101\101\100\32\115\108\111\116\32\105\110\32\98\112\41\0\4\17\0\0\0\77\111\118\101\73\116\101\109\84\111\71\114\111\117\110\100\0\4\5\0\0\0\83\101\108\102\0\4\9\0\0\0\80\111\115\105\116\105\111\110\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\3\0\0\0\0\0\0\89\64\4\6\0\0\0\73\116\101\110\115\0\4\40\0\0\0\77\111\118\105\110\103\32\105\116\101\109\32\116\111\32\103\114\111\117\110\100\32\40\110\101\101\100\32\115\108\111\116\32\105\110\32\66\80\41\0\3\0\0\0\0\0\0\0\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\112\167\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\57\1\0\0\97\1\0\0\2\1\0\9\169\0\0\0\68\0\0\0\90\0\0\0\22\64\40\128\66\0\0\0\133\0\0\0\134\64\64\1\193\128\0\0\156\0\1\1\22\192\33\128\203\193\64\3\220\129\0\1\198\1\193\3\4\2\128\0\6\66\65\4\6\2\65\4\23\0\130\3\22\192\31\128\203\193\64\3\220\129\0\1\198\129\193\3\4\2\128\0\6\66\65\4\6\130\65\4\23\0\130\3\22\192\29\128\203\193\64\3\220\129\0\1\198\193\193\3\4\2\128\0\6\66\65\4\6\194\65\4\23\0\130\3\22\192\27\128\66\0\128\0\203\193\64\3\220\129\0\1\198\1\193\3\5\2\2\0\6\194\64\4\28\130\128\0\6\2\65\4\24\0\130\3\22\64\4\128\197\1\2\0\198\65\194\3\220\129\128\0\5\130\2\0\87\0\130\3\22\192\23\128\197\1\2\0\198\193\194\3\5\130\2\0\220\65\0\1\197\1\3\0\5\66\3\0\12\2\2\135\220\65\0\1\197\193\3\0\0\2\128\2\220\65\0\1\22\192\20\128\203\193\64\3\220\129\0\1\198\1\193\3\5\2\2\0\6\194\64\4\28\130\128\0\6\2\65\4\24\192\1\4\22\64\4\128\197\1\2\0\198\65\194\3\220\129\128\0\5\2\4\0\87\0\130\3\22\0\17\128\197\1\2\0\198\193\194\3\5\2\4\0\220\65\0\1\197\1\3\0\5\66\3\0\12\2\2\135\220\65\0\1\197\193\3\0\0\2\128\2\220\65\0\1\22\0\14\128\203\193\64\3\220\129\0\1\198\129\193\3\5\2\2\0\6\194\64\4\28\130\128\0\6\130\65\4\24\0\130\3\22\64\4\128\197\1\2\0\198\65\194\3\220\129\128\0\5\66\4\0\87\0\130\3\22\64\10\128\197\1\2\0\198\193\194\3\5\66\4\0\220\65\0\1\197\1\3\0\5\66\3\0\12\2\2\135\220\65\0\1\197\193\3\0\0\2\128\2\220\65\0\1\22\64\7\128\203\193\64\3\220\129\0\1\198\129\193\3\5\2\2\0\6\194\64\4\28\130\128\0\6\130\65\4\24\192\1\4\22\64\4\128\197\1\2\0\198\65\194\3\220\129\128\0\5\130\4\0\87\0\130\3\22\128\3\128\197\1\2\0\198\193\194\3\5\130\4\0\220\65\0\1\197\1\3\0\5\66\3\0\12\2\2\135\220\65\0\1\197\193\3\0\0\2\128\2\220\65\0\1\22\128\0\128\197\193\4\0\1\2\5\0\220\65\0\1\161\128\0\0\22\64\221\127\90\64\0\0\22\192\3\128\133\0\2\0\134\64\66\1\156\128\128\0\197\64\5\0\5\129\5\0\198\0\129\1\198\192\197\1\87\192\0\1\22\128\1\128\133\0\2\0\134\192\66\1\197\64\5\0\5\129\5\0\198\0\129\1\198\192\197\1\156\64\0\1\75\0\70\0\193\128\3\0\92\64\128\1\30\0\128\0\25\0\0\0\4\9\0\0\0\67\114\101\97\116\117\114\101\0\4\9\0\0\0\105\80\108\97\121\101\114\115\0\3\0\0\0\0\0\0\0\64\4\9\0\0\0\80\111\115\105\116\105\111\110\0\4\2\0\0\0\120\0\4\7\0\0\0\80\108\97\121\101\114\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\4\5\0\0\0\83\101\108\102\0\4\14\0\0\0\76\111\111\107\68\105\114\101\99\116\105\111\110\0\4\5\0\0\0\87\69\83\84\0\4\5\0\0\0\84\117\114\110\0\4\5\0\0\0\119\97\105\116\0\4\18\0\0\0\80\105\110\103\95\67\111\109\112\101\110\115\97\116\105\111\110\0\3\0\0\0\0\0\0\105\64\4\6\0\0\0\71\114\101\101\116\0\4\5\0\0\0\69\65\83\84\0\4\6\0\0\0\78\79\82\84\72\0\4\6\0\0\0\83\79\85\84\72\0\4\6\0\0\0\112\114\105\110\116\0\4\7\0\0\0\69\82\82\79\82\33\0\4\16\0\0\0\116\97\98\108\101\95\112\111\115\105\116\105\111\110\115\0\4\13\0\0\0\112\108\97\121\67\97\115\105\110\111\79\110\0\4\18\0\0\0\116\117\114\110\87\105\116\104\111\117\116\80\108\97\121\101\114\0\4\6\0\0\0\68\101\108\97\121\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\102\1\0\0\153\1\0\0\2\0\0\17\200\0\0\0\1\0\0\0\65\64\0\0\133\128\0\0\148\0\0\1\193\64\0\0\96\128\13\128\68\1\0\0\70\193\192\2\75\1\193\2\197\129\0\0\198\1\129\3\198\65\193\3\92\129\128\1\24\64\1\128\22\64\11\128\66\1\128\0\71\129\1\0\69\193\1\0\70\1\194\2\129\65\2\0\92\65\0\1\68\1\0\0\70\193\192\2\75\129\194\2\92\129\0\1\77\65\192\2\129\1\0\0\193\193\2\0\96\129\7\128\68\2\0\0\70\194\192\4\75\2\195\4\192\2\0\4\92\130\128\1\134\66\195\4\197\130\0\0\198\2\129\5\198\66\193\5\23\192\2\5\22\192\4\128\129\2\0\0\23\0\64\5\22\0\3\128\196\2\0\0\198\194\192\5\203\130\195\5\64\3\0\4\132\3\0\0\134\195\67\7\139\3\68\7\156\131\0\1\193\3\0\0\6\68\196\4\220\130\0\3\128\2\128\5\22\0\252\127\197\130\4\0\1\195\4\0\220\66\0\1\12\64\64\0\95\193\247\127\95\192\241\127\23\0\64\0\22\192\1\128\66\0\0\0\71\128\1\0\69\192\1\0\70\0\197\0\129\64\2\0\92\64\0\1\66\0\0\0\94\0\0\1\69\128\4\0\129\64\5\0\92\64\0\1\65\0\0\0\129\64\0\0\197\128\0\0\212\0\128\1\1\65\0\0\160\0\5\128\132\1\0\0\134\193\67\3\139\1\65\3\5\130\0\0\6\66\1\4\6\66\65\4\156\129\128\1\24\128\1\128\22\192\2\128\132\1\0\0\134\193\67\3\139\1\65\3\5\130\0\0\6\66\1\4\6\66\65\4\156\129\128\1\197\129\0\0\198\65\129\3\198\129\197\3\142\193\1\3\76\128\129\0\159\64\250\127\132\0\128\0\140\64\0\1\136\0\128\0\133\192\5\0\134\0\70\1\134\64\70\1\134\128\70\1\139\192\70\1\5\1\7\0\68\1\128\0\78\65\199\2\129\129\7\0\85\129\129\2\28\1\0\1\156\64\0\0\133\192\7\0\134\0\72\1\193\64\8\0\4\1\128\0\14\65\71\2\65\129\7\0\213\64\129\1\156\64\0\1\132\0\0\0\134\192\67\1\139\128\66\1\156\128\0\1\141\64\64\1\193\0\0\0\1\193\2\0\160\64\14\128\132\1\0\0\134\193\67\3\139\1\67\3\0\2\128\2\156\129\128\1\193\1\0\0\23\0\192\3\22\0\12\128\4\2\0\0\6\130\72\4\11\194\72\4\28\130\0\1\68\2\0\0\70\130\200\4\75\130\194\4\92\130\0\1\13\66\2\4\24\0\2\146\22\0\3\128\4\2\0\0\6\194\67\4\11\130\67\4\128\2\128\2\196\2\0\0\198\130\200\5\203\2\196\5\220\130\0\1\1\3\0\0\70\67\68\3\28\130\0\3\192\1\0\4\22\128\4\128\4\2\0\0\6\194\67\4\11\66\73\4\128\2\128\2\197\194\7\0\198\130\201\5\220\130\128\0\198\194\201\5\5\195\7\0\6\131\73\6\28\131\128\0\6\3\74\6\69\195\7\0\70\131\201\6\92\131\128\0\70\67\202\6\134\67\68\3\28\130\128\3\192\1\0\4\87\0\192\3\22\0\244\127\5\130\4\0\65\130\10\0\28\66\0\1\22\0\243\127\193\1\0\0\159\0\241\127\130\0\0\0\135\128\1\0\133\192\1\0\134\0\69\1\193\64\2\0\156\64\0\1\30\0\128\0\43\0\0\0\3\0\0\0\0\0\0\0\0\3\0\0\0\0\0\0\240\63\4\9\0\0\0\105\116\101\109\76\105\115\116\0\4\8\0\0\0\67\111\117\110\116\101\114\0\4\15\0\0\0\67\111\117\110\116\73\116\101\109\115\79\102\73\68\0\4\7\0\0\0\105\116\101\109\73\100\0\4\13\0\0\0\103\101\116\116\105\110\103\77\111\110\101\121\0\4\7\0\0\0\77\111\100\117\108\101\0\4\5\0\0\0\83\116\111\112\0\4\11\0\0\0\67\97\115\105\110\111\95\72\97\116\0\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\3\0\0\0\0\0\0\240\191\4\12\0\0\0\71\101\116\73\116\101\109\68\97\116\97\0\4\3\0\0\0\105\100\0\4\20\0\0\0\77\111\118\101\73\116\101\109\84\111\67\111\110\116\97\105\110\101\114\0\4\6\0\0\0\67\104\101\99\107\0\4\6\0\0\0\73\110\100\101\120\0\4\6\0\0\0\99\111\117\110\116\0\4\5\0\0\0\119\97\105\116\0\3\0\0\0\0\0\0\105\64\4\6\0\0\0\83\116\97\114\116\0\3\0\0\0\0\0\64\127\64\4\6\0\0\0\112\114\105\99\101\0\4\8\0\0\0\68\73\83\80\76\65\89\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\8\0\0\0\66\65\76\65\78\67\69\0\4\6\0\0\0\86\65\76\85\69\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\3\0\0\0\0\0\0\36\64\4\2\0\0\0\107\0\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\18\0\0\0\89\111\117\114\32\66\97\108\97\110\99\101\32\105\115\58\32\0\4\6\0\0\0\73\116\101\110\115\0\4\13\0\0\0\73\116\101\109\67\97\112\97\99\105\116\121\0\3\0\0\0\0\0\0\20\64\4\17\0\0\0\77\111\118\101\73\116\101\109\84\111\71\114\111\117\110\100\0\4\9\0\0\0\80\111\115\105\116\105\111\110\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\3\0\0\0\0\0\192\114\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\154\1\0\0\184\1\0\0\4\1\0\15\141\0\0\0\68\0\0\0\90\0\0\0\22\64\33\128\68\0\128\0\70\0\192\0\75\64\192\0\92\128\0\1\77\128\192\0\129\192\0\0\193\0\1\0\96\0\14\128\68\1\128\0\70\1\192\2\75\65\193\2\192\1\0\2\92\129\128\1\133\129\1\0\134\193\65\3\202\1\128\0\1\2\2\0\226\65\128\0\6\66\194\2\156\129\128\1\154\65\0\0\22\128\10\128\133\129\1\0\134\193\65\3\197\129\2\0\6\66\194\2\156\129\128\1\154\65\0\0\22\192\8\128\133\129\1\0\134\193\65\3\196\1\0\1\6\66\194\2\156\129\128\1\154\65\0\0\22\0\7\128\133\193\2\0\154\1\0\0\22\64\2\128\133\1\3\0\193\65\3\0\6\130\195\2\65\194\3\0\133\2\4\0\134\66\68\5\198\66\194\2\156\130\0\1\213\129\130\3\156\65\0\1\132\1\128\0\134\1\64\3\139\129\68\3\0\2\0\2\68\2\128\1\70\194\196\4\70\2\197\4\132\2\128\1\134\194\68\5\134\66\69\5\197\130\5\0\198\194\197\5\220\130\128\0\198\2\198\5\6\131\195\2\156\65\128\3\95\64\241\127\68\0\128\0\70\64\198\0\75\64\192\0\92\128\0\1\77\128\192\0\129\192\0\0\193\0\1\0\96\128\14\128\68\1\128\0\70\65\198\2\75\65\193\2\192\1\0\2\92\129\128\1\133\129\1\0\134\193\65\3\202\1\128\3\5\2\4\0\6\130\70\4\69\194\6\0\28\130\0\1\65\2\7\0\129\66\7\0\193\130\7\0\1\195\7\0\65\3\8\0\129\67\8\0\226\65\128\3\6\66\194\2\156\129\128\1\154\65\0\0\22\192\8\128\133\129\1\0\134\193\65\3\197\129\8\0\6\66\194\2\156\129\128\1\154\65\0\0\22\0\7\128\133\193\2\0\154\1\0\0\22\64\2\128\133\1\3\0\193\65\3\0\6\130\195\2\65\194\3\0\133\2\4\0\134\66\68\5\198\66\194\2\156\130\0\1\213\129\130\3\156\65\0\1\132\1\128\0\134\65\70\3\139\129\68\3\0\2\0\2\68\2\128\1\70\194\196\4\70\2\197\4\132\2\128\1\134\194\68\5\134\66\69\5\197\130\5\0\198\194\197\5\220\130\128\0\198\2\198\5\6\131\195\2\156\65\128\3\95\192\240\127\75\192\72\0\193\0\9\0\92\64\128\1\30\0\128\0\37\0\0\0\4\8\0\0\0\67\111\117\110\116\101\114\0\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\3\0\0\0\0\0\0\240\63\3\0\0\0\0\0\0\0\0\3\0\0\0\0\0\0\240\191\4\12\0\0\0\71\101\116\73\116\101\109\68\97\116\97\0\4\6\0\0\0\116\97\98\108\101\0\4\9\0\0\0\99\111\110\116\97\105\110\115\0\3\0\0\0\0\0\198\167\64\4\3\0\0\0\105\100\0\4\20\0\0\0\100\101\99\111\114\97\116\105\111\110\115\95\67\111\117\110\116\101\114\0\4\15\0\0\0\68\101\98\117\103\95\77\101\115\115\97\103\101\115\0\4\6\0\0\0\112\114\105\110\116\0\4\16\0\0\0\65\110\116\105\45\116\114\97\115\104\105\110\103\58\32\0\4\6\0\0\0\99\111\117\110\116\0\4\2\0\0\0\32\0\4\5\0\0\0\73\116\101\109\0\4\8\0\0\0\71\101\116\78\97\109\101\0\4\17\0\0\0\77\111\118\101\73\116\101\109\84\111\71\114\111\117\110\100\0\4\7\0\0\0\80\108\97\121\101\114\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\5\0\0\0\83\101\108\102\0\4\9\0\0\0\80\111\115\105\116\105\111\110\0\4\2\0\0\0\122\0\4\7\0\0\0\76\111\99\107\101\114\0\4\6\0\0\0\71\101\116\73\68\0\4\21\0\0\0\68\101\112\111\116\95\77\97\105\110\95\67\111\110\116\97\105\110\101\114\0\3\0\0\0\0\0\160\182\64\3\0\0\0\0\0\161\182\64\3\0\0\0\0\0\162\182\64\3\0\0\0\0\0\163\182\64\3\0\0\0\0\0\164\182\64\3\0\0\0\0\0\165\182\64\4\17\0\0\0\100\101\99\111\114\97\116\105\111\110\115\95\68\105\99\101\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\0\105\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\186\1\0\0\233\1\0\0\4\1\0\16\179\0\0\0\68\0\0\0\90\0\0\0\22\192\42\128\68\0\128\0\23\0\192\0\22\0\42\128\68\0\0\1\70\64\192\0\75\128\192\0\193\192\0\0\92\128\128\1\24\64\0\130\22\128\1\128\130\0\128\0\136\0\128\0\133\64\1\0\134\128\65\1\193\192\1\0\156\64\0\1\22\64\0\128\130\0\0\0\158\0\0\1\24\64\0\130\22\128\8\128\132\0\0\1\134\64\64\1\139\0\66\1\156\128\0\1\141\64\66\1\193\0\1\0\1\129\2\0\160\128\4\128\132\1\0\1\134\65\64\3\139\193\66\3\0\2\128\2\156\129\128\1\198\1\67\3\23\192\192\3\22\128\2\128\196\1\0\1\198\65\192\3\203\65\195\3\64\2\128\2\132\2\0\1\134\130\67\5\139\194\67\5\156\130\0\1\193\2\1\0\6\3\68\3\220\65\0\3\159\192\250\127\132\0\0\1\134\64\64\1\139\128\64\1\1\193\0\0\156\128\128\1\64\0\0\1\22\128\246\127\133\64\4\0\193\128\4\0\156\64\0\1\132\0\0\1\134\128\67\1\139\128\64\1\1\193\0\0\156\128\128\1\196\0\128\1\204\128\128\1\200\0\128\1\197\192\4\0\198\0\197\1\198\64\197\1\198\128\197\1\203\192\197\1\69\1\6\0\132\1\128\1\142\65\70\3\193\129\6\0\149\193\1\3\92\1\0\1\220\64\0\0\197\192\6\0\198\0\199\1\1\65\7\0\68\1\128\1\78\65\198\2\129\129\6\0\21\129\1\2\220\64\0\1\24\128\0\130\22\0\19\128\196\0\0\1\198\128\195\1\203\0\194\1\220\128\0\1\205\64\194\1\1\1\1\0\65\129\2\0\224\0\15\128\196\1\0\1\198\129\195\3\203\193\194\3\64\2\0\3\220\129\128\1\1\2\1\0\23\0\65\4\22\192\12\128\68\2\0\1\70\130\199\4\75\194\199\4\92\130\0\1\132\2\0\1\134\130\71\5\139\2\66\5\156\130\0\1\77\130\130\4\24\64\2\144\22\192\3\128\70\2\195\3\23\192\192\4\22\192\7\128\68\2\0\1\70\130\195\4\75\66\195\4\192\2\0\3\4\3\0\1\6\131\71\6\11\195\67\6\28\131\0\1\65\3\1\0\134\3\196\3\92\130\0\3\0\2\128\4\22\128\4\128\68\2\0\1\70\130\195\4\75\66\200\4\192\2\0\3\5\195\6\0\6\131\72\6\28\131\128\0\6\195\72\6\69\195\6\0\70\131\200\6\92\131\128\0\70\3\201\6\133\195\6\0\134\131\72\7\156\131\128\0\134\67\73\7\198\3\196\3\92\130\128\3\0\2\128\4\87\0\65\4\22\64\243\127\69\66\4\0\129\130\9\0\92\66\0\1\22\64\242\127\1\2\1\0\223\64\240\127\196\0\0\1\198\128\195\1\203\128\192\1\65\193\0\0\220\128\128\1\128\0\128\1\22\0\236\127\194\0\0\0\200\0\128\0\197\64\1\0\198\192\201\1\1\193\1\0\220\64\0\1\75\0\74\0\193\64\10\0\92\64\128\1\30\0\128\0\42\0\0\0\1\0\4\8\0\0\0\67\111\117\110\116\101\114\0\4\15\0\0\0\67\111\117\110\116\73\116\101\109\115\79\102\73\68\0\3\0\0\0\0\0\198\167\64\3\0\0\0\0\0\0\0\0\4\7\0\0\0\77\111\100\117\108\101\0\4\5\0\0\0\83\116\111\112\0\4\11\0\0\0\67\97\115\105\110\111\95\72\97\116\0\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\3\0\0\0\0\0\0\240\63\3\0\0\0\0\0\0\240\191\4\12\0\0\0\71\101\116\73\116\101\109\68\97\116\97\0\4\3\0\0\0\105\100\0\4\20\0\0\0\77\111\118\101\73\116\101\109\84\111\67\111\110\116\97\105\110\101\114\0\4\6\0\0\0\67\104\101\99\107\0\4\6\0\0\0\73\110\100\101\120\0\4\6\0\0\0\99\111\117\110\116\0\4\5\0\0\0\119\97\105\116\0\3\0\0\0\0\0\64\127\64\4\8\0\0\0\68\73\83\80\76\65\89\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\8\0\0\0\66\65\76\65\78\67\69\0\4\6\0\0\0\86\65\76\85\69\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\3\0\0\0\0\0\0\36\64\4\2\0\0\0\107\0\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\18\0\0\0\89\111\117\114\32\66\97\108\97\110\99\101\32\105\115\58\32\0\4\8\0\0\0\67\114\121\115\116\97\108\0\4\13\0\0\0\73\116\101\109\67\97\112\97\99\105\116\121\0\3\0\0\0\0\0\0\8\64\4\17\0\0\0\77\111\118\101\73\116\101\109\84\111\71\114\111\117\110\100\0\4\9\0\0\0\80\111\115\105\116\105\111\110\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\3\0\0\0\0\0\192\114\64\4\6\0\0\0\83\116\97\114\116\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\224\133\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\234\1\0\0\246\1\0\0\3\1\0\6\77\0\0\0\68\0\0\0\90\0\0\0\22\64\17\128\69\0\0\0\90\0\0\0\22\128\16\128\69\64\0\0\70\128\192\0\92\128\128\0\132\0\128\0\77\128\128\0\24\64\128\129\22\192\14\128\69\64\0\0\70\128\192\0\92\128\128\0\132\0\0\1\77\128\128\0\24\64\0\130\22\0\13\128\69\64\1\0\70\128\193\0\92\128\128\0\133\192\1\0\197\0\2\0\134\192\0\1\134\64\66\1\23\128\128\0\22\192\10\128\69\64\0\0\70\128\192\0\92\128\128\0\72\0\128\0\69\64\0\0\70\128\192\0\92\128\128\0\72\0\0\1\69\128\2\0\70\192\194\0\133\0\3\0\134\64\67\1\192\0\128\0\1\129\3\0\69\193\3\0\78\1\196\2\156\128\0\2\64\0\0\1\133\0\3\0\134\64\67\1\192\0\128\0\1\65\4\0\69\129\4\0\78\1\196\2\156\128\0\2\64\0\0\1\133\0\3\0\134\64\67\1\192\0\128\0\1\193\4\0\69\1\5\0\156\128\0\2\64\0\0\1\133\0\3\0\134\64\67\1\192\0\128\0\1\65\5\0\69\129\5\0\156\128\0\2\64\0\0\1\133\64\1\0\134\192\69\1\192\0\128\0\156\64\0\1\75\0\70\0\193\64\6\0\92\64\128\1\30\0\128\0\26\0\0\0\4\13\0\0\0\83\97\121\95\77\101\115\115\97\103\101\115\0\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\3\0\0\0\0\0\0\28\64\3\0\0\0\0\0\0\0\64\4\5\0\0\0\83\101\108\102\0\4\14\0\0\0\76\111\111\107\68\105\114\101\99\116\105\111\110\0\4\16\0\0\0\116\97\98\108\101\95\112\111\115\105\116\105\111\110\115\0\4\13\0\0\0\112\108\97\121\67\97\115\105\110\111\79\110\0\4\18\0\0\0\116\117\114\110\87\105\116\104\111\117\116\80\108\97\121\101\114\0\4\9\0\0\0\109\101\115\115\97\103\101\115\0\4\4\0\0\0\115\97\121\0\4\7\0\0\0\115\116\114\105\110\103\0\4\5\0\0\0\103\115\117\98\0\4\13\0\0\0\77\65\88\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\97\120\105\109\117\109\95\67\97\115\104\0\3\0\0\0\0\0\0\36\64\4\13\0\0\0\77\73\78\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\105\110\105\109\117\109\95\67\97\115\104\0\4\10\0\0\0\77\73\78\80\65\89\79\85\84\0\4\10\0\0\0\109\105\110\80\97\121\111\117\116\0\4\7\0\0\0\80\65\89\79\85\84\0\4\18\0\0\0\80\97\121\111\117\116\95\80\101\114\99\101\110\116\97\103\101\0\4\4\0\0\0\83\97\121\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\76\221\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\247\1\0\0\16\2\0\0\3\1\0\8\88\0\0\0\68\0\0\0\90\0\0\0\22\0\20\128\69\0\0\0\90\0\0\0\22\64\19\128\69\64\0\0\70\128\192\0\92\128\128\0\132\0\128\0\77\128\128\0\24\64\128\129\22\128\17\128\69\64\0\0\70\128\192\0\92\128\128\0\132\0\0\1\77\128\128\0\24\64\0\130\22\192\15\128\66\0\0\0\133\64\1\0\154\64\0\0\22\128\2\128\133\128\1\0\134\192\65\1\193\0\1\0\156\0\1\1\22\192\0\128\87\0\194\2\22\64\0\128\66\0\128\0\22\64\0\128\161\128\0\0\22\64\254\127\90\64\0\0\22\128\11\128\133\64\2\0\134\128\66\1\197\192\2\0\198\0\195\1\0\1\0\1\65\65\3\0\133\129\3\0\142\193\67\3\220\128\0\2\128\0\128\1\197\192\2\0\198\0\195\1\0\1\0\1\65\1\4\0\133\65\4\0\142\193\67\3\220\128\0\2\128\0\128\1\197\192\2\0\198\0\195\1\0\1\0\1\65\129\4\0\133\193\4\0\220\128\0\2\128\0\128\1\197\192\2\0\198\0\195\1\0\1\0\1\65\1\5\0\133\65\5\0\220\128\0\2\128\0\128\1\197\128\5\0\218\0\0\0\22\192\0\128\197\192\5\0\198\0\198\1\0\1\0\1\220\64\0\1\197\64\0\0\198\128\192\1\220\128\128\0\200\0\128\0\197\64\0\0\198\128\192\1\220\128\128\0\200\0\0\1\75\64\70\0\193\128\6\0\92\64\128\1\30\0\128\0\27\0\0\0\4\19\0\0\0\66\114\111\97\100\99\97\115\116\95\77\101\115\115\97\103\101\115\0\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\3\0\0\0\0\0\0\61\64\3\0\0\0\0\0\0\0\64\4\17\0\0\0\65\108\119\97\121\115\95\66\114\111\97\100\99\97\115\116\0\4\9\0\0\0\67\114\101\97\116\117\114\101\0\4\9\0\0\0\105\80\108\97\121\101\114\115\0\0\4\9\0\0\0\109\101\115\115\97\103\101\115\0\4\5\0\0\0\121\101\108\108\0\4\7\0\0\0\115\116\114\105\110\103\0\4\5\0\0\0\103\115\117\98\0\4\13\0\0\0\77\65\88\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\97\120\105\109\117\109\95\67\97\115\104\0\3\0\0\0\0\0\0\36\64\4\13\0\0\0\77\73\78\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\105\110\105\109\117\109\95\67\97\115\104\0\4\10\0\0\0\77\73\78\80\65\89\79\85\84\0\4\10\0\0\0\109\105\110\80\97\121\111\117\116\0\4\7\0\0\0\80\65\89\79\85\84\0\4\18\0\0\0\80\97\121\111\117\116\95\80\101\114\99\101\110\116\97\103\101\0\4\15\0\0\0\89\101\108\108\95\66\114\111\97\100\99\97\115\116\0\4\5\0\0\0\83\101\108\102\0\4\5\0\0\0\89\101\108\108\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\136\211\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\17\2\0\0\28\2\0\0\0\2\0\12\24\0\0\0\129\0\0\0\23\0\64\1\22\192\4\128\203\64\192\0\220\128\0\1\205\128\192\1\1\1\0\0\65\193\0\0\224\192\2\128\203\1\193\0\64\2\0\3\220\129\128\1\6\66\193\3\23\0\0\4\22\64\1\128\11\130\193\0\128\2\0\3\194\2\128\0\28\130\0\2\128\0\0\4\22\192\250\127\223\128\252\127\22\64\250\127\30\0\128\0\7\0\0\0\3\0\0\0\0\0\0\0\0\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\3\0\0\0\0\0\0\240\63\3\0\0\0\0\0\0\240\191\4\12\0\0\0\71\101\116\73\116\101\109\68\97\116\97\0\4\3\0\0\0\105\100\0\4\8\0\0\0\85\115\101\73\116\101\109\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\29\2\0\0\66\2\0\0\4\2\0\17\132\0\0\0\133\0\0\0\134\64\64\1\156\128\128\0\136\0\0\0\128\0\0\0\196\0\128\0\205\128\128\1\200\0\128\0\197\128\0\0\198\192\192\1\198\0\193\1\198\64\193\1\203\128\193\1\69\193\1\0\132\1\128\0\142\1\66\3\193\65\2\0\149\193\1\3\92\1\0\1\220\64\0\0\24\128\0\133\22\128\23\128\192\0\0\1\24\192\128\133\22\0\12\128\1\129\2\0\23\128\66\2\22\64\9\128\68\1\0\1\70\1\195\2\75\65\195\2\92\129\0\1\77\129\195\2\129\129\2\0\193\193\3\0\96\193\6\128\68\2\0\1\70\2\195\4\75\2\196\4\192\2\0\4\92\130\128\1\134\66\196\4\23\128\68\5\22\192\4\128\134\194\196\4\25\128\130\133\22\0\4\128\132\2\0\1\134\2\67\5\139\2\69\5\0\3\0\4\68\3\128\1\70\67\197\6\70\131\197\6\132\3\128\1\134\67\69\7\134\195\69\7\196\3\128\1\198\67\197\7\198\3\198\7\1\196\2\0\156\130\128\3\0\1\0\5\22\64\246\127\95\129\248\127\22\192\245\127\205\192\194\1\69\65\6\0\133\129\6\0\140\129\129\141\197\129\6\0\204\193\1\142\92\65\128\1\22\0\243\127\24\192\0\133\22\0\10\128\1\129\2\0\23\128\66\2\22\64\9\128\68\1\0\1\70\1\195\2\75\65\195\2\92\129\0\1\77\129\195\2\129\129\2\0\193\193\3\0\96\193\6\128\68\2\0\1\70\2\195\4\75\2\196\4\192\2\0\4\92\130\128\1\134\66\196\4\23\128\68\5\22\192\4\128\134\194\196\4\25\128\130\1\22\0\4\128\132\2\0\1\134\2\67\5\139\2\69\5\0\3\0\4\68\3\128\1\70\67\197\6\70\131\197\6\132\3\128\1\134\67\69\7\134\195\69\7\196\3\128\1\198\67\197\7\198\3\198\7\0\4\128\1\156\130\128\3\0\1\0\5\22\64\246\127\95\129\248\127\22\192\245\127\197\64\6\0\1\65\7\0\220\64\0\1\197\128\7\0\198\192\199\1\1\1\8\0\64\1\0\0\129\65\8\0\196\1\128\0\206\1\194\3\1\66\2\0\21\1\2\2\220\64\0\1\1\128\2\0\30\0\128\0\34\0\0\0\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\4\8\0\0\0\68\73\83\80\76\65\89\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\8\0\0\0\66\65\76\65\78\67\69\0\4\6\0\0\0\86\65\76\85\69\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\3\0\0\0\0\0\0\36\64\4\2\0\0\0\107\0\3\0\0\0\0\0\0\0\0\3\0\0\0\0\0\0\89\64\4\8\0\0\0\67\114\121\115\116\97\108\0\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\3\0\0\0\0\0\0\240\63\3\0\0\0\0\0\0\240\191\4\12\0\0\0\71\101\116\73\116\101\109\68\97\116\97\0\4\3\0\0\0\105\100\0\3\0\0\0\0\0\198\167\64\4\6\0\0\0\99\111\117\110\116\0\4\17\0\0\0\77\111\118\101\73\116\101\109\84\111\71\114\111\117\110\100\0\4\10\0\0\0\80\97\121\111\117\116\112\111\115\0\4\2\0\0\0\120\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\4\5\0\0\0\119\97\105\116\0\4\18\0\0\0\80\105\110\103\95\67\111\109\112\101\110\115\97\116\105\111\110\0\3\0\0\0\0\0\64\127\64\3\0\0\0\0\0\224\133\64\3\0\0\0\0\0\0\105\64\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\15\0\0\0\72\101\114\101\32\121\111\117\32\97\114\101\58\32\0\4\38\0\0\0\32\99\114\121\115\116\97\108\32\99\111\105\110\115\33\32\78\111\119\32\121\111\117\114\32\98\97\108\97\110\99\101\32\105\115\58\32\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\67\2\0\0\87\2\0\0\2\0\0\6\161\0\0\0\4\0\0\0\68\0\128\0\13\64\0\0\8\0\0\0\5\0\0\0\6\64\64\0\6\128\64\0\6\192\64\0\11\0\65\0\133\64\1\0\196\0\0\0\206\128\193\1\1\193\1\0\213\0\129\1\156\0\0\1\28\64\0\0\5\0\2\0\69\64\2\0\76\64\0\133\28\64\0\1\5\192\2\0\6\0\67\0\65\64\3\0\132\0\0\0\142\128\65\1\193\128\3\0\4\1\128\0\14\129\65\2\65\193\3\0\85\64\129\0\28\64\0\1\5\0\4\0\26\0\0\0\22\64\31\128\5\0\0\0\6\64\68\0\6\128\68\0\69\0\0\0\70\64\196\0\70\128\196\0\70\192\196\0\76\0\197\0\9\64\128\137\5\0\0\0\6\64\68\0\6\128\68\0\69\0\0\0\70\64\196\0\70\128\196\0\70\64\197\0\132\0\128\0\76\128\128\0\9\64\128\138\5\0\0\0\6\64\68\0\6\128\68\0\6\128\69\0\11\0\65\0\133\64\1\0\197\0\0\0\198\64\196\1\198\128\196\1\198\192\196\1\156\128\0\1\193\192\5\0\5\65\1\0\69\1\0\0\70\65\196\2\70\129\196\2\70\65\197\2\78\129\193\2\28\129\0\1\65\1\6\0\149\64\1\1\28\64\128\1\5\0\0\0\6\64\68\0\6\64\70\0\69\0\0\0\70\64\196\0\70\64\198\0\70\192\196\0\76\0\197\0\9\64\128\137\5\0\0\0\6\64\68\0\6\64\70\0\69\0\0\0\70\64\196\0\70\128\196\0\70\64\197\0\133\0\0\0\134\64\68\1\134\128\70\1\134\64\69\1\77\128\128\0\9\64\128\138\5\0\0\0\6\64\68\0\6\64\70\0\6\64\69\0\24\0\128\141\22\64\2\128\5\0\0\0\6\64\68\0\6\64\70\0\6\128\69\0\11\0\71\0\129\64\7\0\193\128\7\0\1\193\7\0\28\64\128\2\22\0\6\128\5\0\0\0\6\64\68\0\6\64\70\0\6\64\69\0\23\192\70\0\22\64\2\128\5\0\0\0\6\64\68\0\6\64\70\0\6\128\69\0\11\0\71\0\129\0\8\0\193\0\8\0\1\1\8\0\28\64\128\2\22\0\2\128\5\0\0\0\6\64\68\0\6\64\70\0\6\128\69\0\11\0\71\0\129\64\8\0\193\128\8\0\1\129\8\0\28\64\128\2\5\0\0\0\6\64\68\0\6\64\70\0\6\128\69\0\11\0\65\0\133\64\1\0\197\0\0\0\198\64\196\1\198\64\198\1\198\192\196\1\156\128\0\1\193\192\5\0\5\65\1\0\69\1\0\0\70\65\196\2\70\65\198\2\70\65\197\2\78\129\193\2\28\129\0\1\65\1\6\0\149\64\1\1\28\64\128\1\30\0\128\0\35\0\0\0\4\8\0\0\0\68\73\83\80\76\65\89\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\8\0\0\0\66\65\76\65\78\67\69\0\4\6\0\0\0\86\65\76\85\69\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\3\0\0\0\0\0\0\36\64\4\2\0\0\0\107\0\4\5\0\0\0\119\97\105\116\0\4\18\0\0\0\80\105\110\103\95\67\111\109\112\101\110\115\97\116\105\111\110\0\3\0\0\0\0\0\0\73\64\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\18\0\0\0\89\111\117\114\32\98\97\108\97\110\99\101\32\105\115\58\32\0\4\13\0\0\0\107\46\32\89\111\117\32\108\111\115\101\32\0\4\7\0\0\0\107\46\32\61\40\32\0\4\9\0\0\0\83\104\111\119\95\72\85\68\0\4\5\0\0\0\66\69\84\83\0\4\4\0\0\0\87\79\78\0\4\11\0\0\0\65\77\79\85\78\84\95\82\65\87\0\3\0\0\0\0\0\0\240\63\4\12\0\0\0\65\77\79\85\78\84\95\67\65\83\72\0\4\7\0\0\0\65\77\79\85\78\84\0\4\3\0\0\0\32\40\0\4\3\0\0\0\107\41\0\4\8\0\0\0\79\85\84\67\79\77\69\0\4\5\0\0\0\76\79\83\84\0\3\0\0\0\0\0\0\0\0\4\13\0\0\0\83\101\116\84\101\120\116\67\111\108\111\114\0\3\0\0\0\0\0\192\90\64\3\0\0\0\0\0\192\97\64\3\0\0\0\0\0\128\65\64\3\0\0\0\0\0\224\111\64\3\0\0\0\0\0\64\102\64\3\0\0\0\0\0\0\65\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\88\2\0\0\76\3\0\0\12\1\0\17\207\3\0\0\68\0\0\0\90\0\0\0\22\128\242\128\70\0\64\0\134\64\64\0\194\0\0\0\5\129\0\0\6\193\64\2\65\1\1\0\28\1\1\1\22\128\7\128\75\66\65\4\92\130\0\1\70\130\193\4\132\2\128\0\134\194\65\5\134\130\65\5\23\128\130\4\22\128\5\128\75\66\65\4\92\130\0\1\70\2\194\4\132\2\128\0\134\194\65\5\134\2\66\5\23\128\130\4\22\128\3\128\75\66\65\4\92\130\0\1\70\66\194\4\132\2\128\0\134\194\65\5\134\66\66\5\23\128\130\4\22\128\1\128\23\64\128\3\22\0\1\128\68\2\0\1\23\128\194\4\22\64\0\128\194\0\128\0\22\64\0\128\33\129\0\0\22\128\247\127\23\192\66\1\22\0\4\128\4\1\128\1\12\1\67\2\69\65\3\0\70\129\195\2\92\129\128\0\25\64\1\2\22\64\2\128\5\193\3\0\6\1\68\2\65\65\4\0\28\65\0\1\5\65\3\0\6\129\67\2\28\129\128\0\8\1\128\1\2\1\128\0\30\1\0\1\218\0\0\0\22\0\227\128\4\1\0\2\12\129\68\2\69\65\3\0\70\129\195\2\92\129\128\0\24\64\1\2\22\64\225\128\1\193\4\0\8\1\128\2\1\193\4\0\8\1\0\3\1\1\5\0\8\1\128\3\11\65\69\1\28\129\0\1\128\0\0\2\5\129\5\0\69\193\5\0\70\1\198\2\139\65\70\1\156\129\0\1\193\129\6\0\92\1\128\1\28\129\0\0\26\65\0\0\22\0\0\128\1\1\5\0\69\129\5\0\133\193\5\0\134\1\70\3\203\65\70\1\220\129\0\1\1\194\6\0\156\1\128\1\92\129\0\0\90\65\0\0\22\0\0\128\65\1\5\0\133\129\5\0\197\193\5\0\198\1\198\3\11\66\70\1\28\130\0\1\65\2\7\0\220\1\128\1\156\129\0\0\154\65\0\0\22\0\0\128\129\1\5\0\197\129\5\0\5\194\5\0\6\2\70\4\75\66\70\1\92\130\0\1\129\66\7\0\28\2\128\1\220\129\0\0\218\65\0\0\22\0\0\128\193\1\5\0\5\130\5\0\69\194\5\0\70\2\198\4\139\66\70\1\156\130\0\1\193\130\7\0\92\2\128\1\28\130\0\0\26\66\0\0\22\0\0\128\1\2\5\0\23\192\199\3\22\0\0\128\193\1\5\0\23\192\71\4\22\0\0\128\1\2\5\0\23\192\71\2\22\0\0\128\1\1\5\0\23\192\71\3\22\0\0\128\129\1\5\0\23\192\199\2\22\0\0\128\65\1\5\0\69\2\8\0\70\66\200\4\128\2\128\3\92\130\0\1\192\1\128\4\69\2\8\0\70\66\200\4\128\2\0\4\92\130\0\1\0\2\128\4\69\2\8\0\70\66\200\4\128\2\0\2\92\130\0\1\0\1\128\4\69\2\8\0\70\66\200\4\128\2\0\3\92\130\0\1\128\1\128\4\69\2\8\0\70\66\200\4\128\2\128\2\92\130\0\1\64\1\128\4\24\192\1\138\22\128\4\128\24\0\2\138\22\0\4\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\64\2\128\69\194\3\0\70\2\196\4\129\130\8\0\92\66\0\1\65\194\4\0\72\2\128\2\65\194\4\0\72\2\0\3\66\2\0\0\94\2\0\1\12\1\69\2\140\1\69\3\76\1\197\2\24\0\1\138\22\64\0\128\88\128\1\138\22\192\1\128\24\0\1\138\22\64\0\128\88\64\1\138\22\192\0\128\24\128\1\138\22\128\4\128\24\64\1\138\22\0\4\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\64\2\128\69\194\3\0\70\2\196\4\129\194\8\0\92\66\0\1\65\194\4\0\72\2\128\2\65\194\4\0\72\2\0\3\66\2\0\0\94\2\0\1\87\0\73\1\22\0\2\128\23\64\73\1\22\128\5\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\192\3\128\68\2\0\4\133\130\9\0\24\64\2\5\22\128\0\128\69\130\9\0\72\2\128\3\22\64\0\128\68\2\0\4\72\2\128\3\66\2\128\0\72\2\0\1\65\130\4\0\72\2\128\2\65\2\5\0\72\2\0\3\22\192\146\128\87\192\73\1\22\0\2\128\23\0\74\1\22\128\5\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\192\3\128\68\2\0\4\133\130\9\0\24\64\2\5\22\128\0\128\69\130\9\0\72\2\128\3\22\64\0\128\68\2\0\4\72\2\128\3\66\2\128\0\72\2\0\1\65\2\5\0\72\2\128\2\65\2\5\0\72\2\0\3\22\0\140\128\23\64\74\1\22\64\4\128\68\2\128\1\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\128\2\128\69\130\10\0\92\66\128\0\65\194\4\0\72\2\128\2\65\194\4\0\72\2\0\3\69\66\3\0\70\130\195\4\92\130\128\0\72\2\128\1\22\0\135\128\23\192\74\1\22\0\16\128\68\2\128\1\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\64\14\128\65\2\5\0\129\130\4\0\197\2\11\0\212\2\128\5\1\131\4\0\160\2\5\128\132\3\128\4\134\67\75\7\139\131\75\7\5\4\11\0\6\68\3\8\6\196\75\8\156\131\128\1\24\128\3\138\22\192\2\128\132\3\128\4\134\67\75\7\139\131\75\7\5\4\11\0\6\68\3\8\6\196\75\8\156\131\128\1\197\3\11\0\198\67\131\7\198\3\204\7\142\195\3\7\76\130\131\4\159\66\250\127\23\0\197\4\22\192\2\128\132\2\0\2\140\130\68\5\197\66\3\0\198\130\195\5\220\130\128\0\24\192\2\5\22\0\1\128\133\194\3\0\134\2\68\5\193\66\12\0\156\66\0\1\22\128\1\128\133\194\3\0\134\2\68\5\193\130\12\0\14\195\204\4\65\3\13\0\213\66\131\5\156\66\0\1\129\194\4\0\136\2\128\2\129\194\4\0\136\2\0\3\133\66\3\0\134\130\67\5\156\130\128\0\136\2\128\1\22\64\118\128\76\2\197\3\24\64\2\138\22\128\3\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\192\1\128\66\2\128\0\72\2\0\1\200\1\128\3\65\2\5\0\72\2\128\2\65\2\5\0\72\2\0\3\22\192\113\128\76\2\69\4\24\64\2\138\22\128\3\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\192\1\128\66\2\128\0\72\2\0\1\8\2\128\3\65\130\4\0\72\2\128\2\65\2\5\0\72\2\0\3\22\64\109\128\23\64\77\1\22\0\7\128\69\130\13\0\25\0\129\4\22\128\2\128\69\194\13\0\132\2\0\4\193\2\14\0\92\66\128\1\65\194\4\0\72\2\128\2\69\66\3\0\70\130\195\4\92\130\128\0\72\2\0\2\22\64\2\128\69\194\3\0\70\2\196\4\129\66\14\0\197\130\13\0\206\194\204\5\1\131\14\0\78\195\76\2\129\195\14\0\149\130\3\5\92\66\0\1\65\194\4\0\72\2\128\2\65\194\4\0\72\2\0\3\22\128\101\128\24\0\1\138\22\64\12\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\128\10\128\12\1\69\2\68\2\0\4\25\64\2\2\22\192\5\128\69\130\13\0\25\0\129\4\22\128\2\128\69\66\3\0\70\130\195\4\92\130\128\0\72\2\0\2\69\194\13\0\128\2\0\2\193\2\14\0\92\66\128\1\65\194\4\0\72\2\128\2\22\128\4\128\69\194\3\0\70\2\196\4\129\66\14\0\197\130\13\0\1\3\15\0\64\3\0\2\129\67\15\0\149\130\3\5\92\66\0\1\22\0\2\128\69\194\3\0\70\2\196\4\129\130\15\0\192\2\0\2\1\195\15\0\68\3\0\4\129\3\16\0\149\130\3\5\92\66\0\1\65\194\4\0\72\2\128\2\65\194\4\0\72\2\0\3\1\1\5\0\22\128\88\128\24\64\1\138\22\64\12\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\128\10\128\76\1\197\2\68\2\0\4\25\64\130\2\22\192\5\128\69\130\13\0\25\64\129\4\22\128\2\128\69\194\13\0\128\2\128\2\193\2\14\0\92\66\128\1\65\194\4\0\72\2\128\2\69\66\3\0\70\130\195\4\92\130\128\0\72\2\0\2\22\128\4\128\69\194\3\0\70\2\196\4\129\66\14\0\197\130\13\0\1\3\15\0\64\3\128\2\129\67\15\0\149\130\3\5\92\66\0\1\22\0\2\128\69\194\3\0\70\2\196\4\129\130\15\0\192\2\128\2\1\195\15\0\68\3\0\4\129\3\16\0\149\130\3\5\92\66\0\1\65\194\4\0\72\2\128\2\65\194\4\0\72\2\0\3\1\1\5\0\22\128\75\128\24\128\1\138\22\128\12\128\68\2\0\2\76\130\196\4\133\66\3\0\134\130\67\5\156\130\128\0\24\128\130\4\22\192\10\128\140\1\69\3\68\2\0\4\25\64\2\3\22\0\6\128\69\130\13\0\25\128\129\4\22\128\2\128\69\194\13\0\128\2\0\3\193\2\14\0\92\66\128\1\65\194\4\0\72\2\128\2\69\66\3\0\70\130\195\4\92\130\128\0\72\2\0\2\22\192\4\128\69\194\3\0\70\2\196\4\129\66\14\0\197\130\13\0\206\194\204\5\1\131\14\0\78\195\76\3\129\195\14\0\149\130\3\5\92\66\0\1\22\0\2\128\69\194\3\0\70\2\196\4\129\130\15\0\192\2\0\3\1\195\15\0\68\3\0\4\129\3\16\0\149\130\3\5\92\66\0\1\65\194\4\0\72\2\128\2\65\194\4\0\72\2\0\3\129\1\5\0\22\64\62\128\87\64\80\1\22\0\2\128\23\128\80\1\22\0\11\128\68\2\128\1\76\194\208\4\133\66\3\0\134\130\67\5\156\130\128\0\25\128\130\4\22\64\9\128\69\2\17\0\133\66\17\0\140\130\2\163\92\66\0\1\69\194\17\0\70\66\208\4\133\194\5\0\134\2\82\5\192\2\128\4\1\67\18\0\69\131\9\0\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\131\18\0\69\195\18\0\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\3\19\0\69\67\19\0\156\130\0\2\64\2\0\5\133\194\3\0\134\2\68\5\192\2\128\4\156\66\0\1\129\194\4\0\136\2\128\2\133\66\3\0\134\130\67\5\156\130\128\0\136\2\128\1\22\0\50\128\87\128\83\1\22\192\2\128\87\192\83\1\22\64\2\128\87\0\84\1\22\192\1\128\87\64\84\1\22\64\1\128\87\128\84\1\22\192\0\128\87\192\84\1\22\64\0\128\23\0\85\1\22\0\11\128\68\2\128\1\76\2\193\4\133\66\3\0\134\130\67\5\156\130\128\0\25\128\130\4\22\64\9\128\69\2\17\0\133\66\17\0\140\130\2\163\92\66\0\1\69\194\17\0\70\130\211\4\133\194\5\0\134\2\82\5\192\2\128\4\1\67\18\0\69\131\9\0\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\131\18\0\69\195\18\0\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\3\19\0\69\67\19\0\156\130\0\2\64\2\0\5\133\194\3\0\134\2\68\5\192\2\128\4\156\66\0\1\129\194\4\0\136\2\128\2\133\66\3\0\134\130\67\5\156\130\128\0\136\2\128\1\22\64\35\128\87\64\85\1\22\0\2\128\23\128\85\1\22\0\10\128\68\2\128\1\76\194\208\4\133\66\3\0\134\130\67\5\156\130\128\0\25\128\130\4\22\64\8\128\69\194\17\0\70\66\213\4\133\194\5\0\134\2\82\5\192\2\128\4\1\67\18\0\69\131\9\0\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\131\18\0\69\195\18\0\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\3\19\0\69\67\19\0\156\130\0\2\64\2\0\5\133\194\3\0\134\2\68\5\192\2\128\4\156\66\0\1\129\194\4\0\136\2\128\2\133\66\3\0\134\130\67\5\156\130\128\0\136\2\128\1\22\0\24\128\87\192\85\1\22\64\0\128\23\0\86\1\22\64\3\128\68\2\128\1\76\66\214\4\133\66\3\0\134\130\67\5\156\130\128\0\25\128\130\4\22\128\1\128\65\130\4\0\72\2\0\5\69\130\22\0\70\194\214\4\129\2\23\0\92\66\0\1\22\128\19\128\87\64\87\1\22\0\2\128\23\128\87\1\22\64\5\128\68\2\128\1\76\194\208\4\133\66\3\0\134\130\67\5\156\130\128\0\25\128\130\4\22\128\3\128\69\194\3\0\70\2\196\4\129\194\23\0\196\2\0\4\206\194\204\5\1\3\24\0\149\2\3\5\92\66\0\1\65\194\4\0\72\2\128\2\69\66\3\0\70\130\195\4\92\130\128\0\72\2\128\1\22\0\13\128\87\64\88\1\22\64\1\128\87\128\88\1\22\192\0\128\87\192\88\1\22\64\0\128\23\0\89\1\22\128\10\128\68\2\128\1\76\66\214\4\133\66\3\0\134\130\67\5\156\130\128\0\25\128\130\4\22\192\8\128\69\194\17\0\70\66\217\4\133\194\5\0\134\2\82\5\192\2\128\4\1\67\18\0\69\131\9\0\78\195\204\6\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\131\18\0\69\195\18\0\78\195\204\6\156\130\0\2\64\2\0\5\133\194\5\0\134\2\82\5\192\2\128\4\1\3\19\0\69\67\19\0\156\130\0\2\64\2\0\5\133\194\3\0\134\2\68\5\192\2\128\4\156\66\0\1\129\194\4\0\136\2\128\2\133\66\3\0\134\130\67\5\156\130\128\0\136\2\128\1\22\64\0\128\65\194\4\0\72\2\128\2\68\2\128\2\87\192\196\4\22\128\16\128\69\66\3\0\70\130\195\4\92\130\128\0\72\2\0\2\69\130\25\0\90\2\0\0\22\192\2\128\69\194\25\0\129\2\26\0\196\2\0\4\1\67\26\0\149\2\3\5\92\66\0\1\69\194\25\0\129\130\26\0\196\2\128\3\1\67\26\0\149\2\3\5\92\66\0\1\68\2\128\3\133\194\18\0\25\64\2\5\22\128\3\128\68\2\128\3\133\130\9\0\25\128\130\4\22\128\2\128\68\2\128\3\132\2\0\4\25\128\130\4\22\128\1\128\68\2\128\3\133\130\9\0\25\128\130\4\22\128\0\128\66\2\128\0\71\194\26\0\22\0\7\128\66\2\0\0\71\194\26\0\66\2\0\0\72\2\0\1\68\2\128\5\76\194\208\4\133\66\3\0\134\130\67\5\156\130\128\0\25\128\130\4\22\64\4\128\69\194\3\0\70\2\196\4\129\2\27\0\197\194\18\0\206\194\204\5\1\67\27\0\69\131\9\0\78\195\204\6\129\131\27\0\196\3\0\4\206\195\204\7\1\4\24\0\149\2\4\5\92\66\0\1\69\66\3\0\70\130\195\4\92\130\128\0\72\2\128\5\69\194\26\0\90\2\0\0\22\0\14\128\68\2\128\2\87\192\196\4\22\64\13\128\68\2\0\4\24\64\2\138\22\128\12\128\69\130\25\0\90\2\0\0\22\192\2\128\69\194\25\0\129\2\26\0\196\2\0\4\1\67\26\0\149\2\3\5\92\66\0\1\69\194\25\0\129\130\26\0\196\2\128\3\1\67\26\0\149\2\3\5\92\66\0\1\69\194\27\0\70\2\220\4\70\66\220\4\70\130\220\4\75\194\220\4\197\2\29\0\4\3\128\3\14\195\76\6\65\3\24\0\21\67\3\6\220\2\0\1\92\66\0\0\66\2\128\0\72\2\0\1\69\66\3\0\70\130\195\4\92\130\128\0\72\2\0\2\65\2\5\0\23\0\197\4\22\64\3\128\133\194\3\0\134\66\93\5\196\2\128\0\198\130\221\5\198\130\193\5\4\3\128\0\6\131\93\6\6\3\66\6\68\3\128\0\70\131\221\6\70\67\194\6\156\130\0\2\64\2\0\5\22\192\251\127\65\2\5\0\30\0\128\0\119\0\0\0\4\9\0\0\0\99\114\101\97\116\117\114\101\0\4\8\0\0\0\109\101\115\115\97\103\101\0\4\9\0\0\0\67\114\101\97\116\117\114\101\0\4\9\0\0\0\105\80\108\97\121\101\114\115\0\3\0\0\0\0\0\0\0\64\4\9\0\0\0\80\111\115\105\116\105\111\110\0\4\2\0\0\0\120\0\4\7\0\0\0\80\108\97\121\101\114\0\4\2\0\0\0\121\0\4\2\0\0\0\122\0\1\0\4\8\0\0\0\99\114\101\100\105\116\115\0\3\0\0\0\0\0\0\8\64\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\69\0\0\0\84\104\105\115\32\115\99\114\105\112\116\32\105\115\32\109\97\100\101\32\98\121\32\68\114\97\107\121\32\76\117\99\97\115\46\32\78\101\118\101\114\32\98\117\121\32\105\116\32\102\114\111\109\32\111\116\104\101\114\32\112\101\111\112\108\101\115\33\0\3\0\0\0\0\0\0\240\63\3\0\0\0\0\0\0\240\191\3\0\0\0\0\0\0\0\0\4\6\0\0\0\108\111\119\101\114\0\4\9\0\0\0\116\111\110\117\109\98\101\114\0\4\7\0\0\0\115\116\114\105\110\103\0\4\6\0\0\0\109\97\116\99\104\0\4\5\0\0\0\116\114\105\109\0\4\13\0\0\0\119\105\116\104\100\114\97\119\40\46\43\41\0\4\8\0\0\0\112\97\121\40\46\43\41\0\4\6\0\0\0\62\40\46\43\41\0\4\6\0\0\0\40\46\43\41\108\0\4\6\0\0\0\40\46\43\41\104\0\0\4\5\0\0\0\109\97\116\104\0\4\6\0\0\0\102\108\111\111\114\0\4\41\0\0\0\83\97\121\32\111\110\108\121\32\120\120\120\32\108\32\111\114\32\120\120\120\32\104\33\32\40\101\120\97\109\112\108\101\58\32\50\53\32\108\41\0\4\89\0\0\0\83\97\121\32\111\110\108\121\32\62\32\110\117\109\98\101\114\32\111\114\32\119\105\116\104\100\114\97\119\32\110\117\109\98\101\114\33\32\40\101\120\97\109\112\108\101\58\32\62\32\50\53\32\45\45\32\116\104\105\115\32\119\105\116\104\100\114\97\119\32\50\53\32\99\114\121\115\116\97\108\32\99\111\105\110\115\33\41\0\4\2\0\0\0\104\0\4\5\0\0\0\104\105\103\104\0\4\13\0\0\0\77\97\120\105\109\117\109\95\67\97\115\104\0\4\2\0\0\0\108\0\4\4\0\0\0\108\111\119\0\4\7\0\0\0\97\99\99\101\112\116\0\4\12\0\0\0\97\99\99\101\112\116\73\116\101\109\115\0\4\6\0\0\0\111\102\102\101\114\0\4\9\0\0\0\105\116\101\109\76\105\115\116\0\4\8\0\0\0\67\111\117\110\116\101\114\0\4\15\0\0\0\67\111\117\110\116\73\116\101\109\115\79\102\73\68\0\4\7\0\0\0\105\116\101\109\73\100\0\4\6\0\0\0\112\114\105\99\101\0\4\33\0\0\0\89\111\117\32\100\111\110\39\116\32\104\97\118\101\32\105\116\101\110\115\32\105\110\32\99\111\117\110\116\101\114\33\0\4\7\0\0\0\73\32\112\97\121\32\0\3\0\0\0\0\0\0\36\64\4\44\0\0\0\32\107\32\102\111\114\32\116\104\105\115\32\105\116\101\110\115\33\32\83\97\121\32\34\97\99\99\101\112\116\34\32\102\111\114\32\97\99\99\101\112\116\33\0\4\7\0\0\0\112\97\121\111\117\116\0\4\10\0\0\0\109\105\110\80\97\121\111\117\116\0\4\7\0\0\0\112\97\121\79\117\116\0\4\4\0\0\0\119\105\110\0\4\16\0\0\0\77\105\110\32\112\97\121\111\117\116\32\105\115\58\32\0\4\23\0\0\0\107\44\32\121\111\117\32\116\114\105\101\100\32\119\105\116\104\100\114\97\119\32\0\4\10\0\0\0\107\44\32\115\111\114\114\121\46\0\4\36\0\0\0\32\67\114\121\115\116\97\108\32\67\111\105\110\115\44\32\121\111\117\32\116\114\105\101\100\32\119\105\116\104\100\114\97\119\32\0\4\23\0\0\0\32\67\114\121\115\116\97\108\32\67\111\105\110\115\44\32\115\111\114\114\121\46\0\4\16\0\0\0\89\111\117\32\100\111\110\39\116\32\104\97\118\101\32\0\4\41\0\0\0\32\67\67\115\32\111\110\32\98\97\108\97\110\99\101\33\32\121\111\117\114\32\97\116\117\97\108\32\98\97\108\97\110\99\101\32\105\115\58\32\0\4\16\0\0\0\32\99\114\121\115\116\97\108\32\99\111\105\110\115\46\0\4\6\0\0\0\103\97\109\101\115\0\4\5\0\0\0\103\97\109\101\0\3\0\0\0\0\0\0\24\64\4\5\0\0\0\119\97\105\116\0\4\18\0\0\0\80\105\110\103\95\67\111\109\112\101\110\115\97\116\105\111\110\0\3\0\0\0\0\0\0\105\64\4\9\0\0\0\109\101\115\115\97\103\101\115\0\4\5\0\0\0\103\115\117\98\0\4\13\0\0\0\77\65\88\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\73\78\73\77\85\77\95\67\65\83\72\0\4\13\0\0\0\77\105\110\105\109\117\109\95\67\97\115\104\0\4\7\0\0\0\80\65\89\79\85\84\0\4\18\0\0\0\80\97\121\111\117\116\95\80\101\114\99\101\110\116\97\103\101\0\4\6\0\0\0\105\116\101\110\115\0\4\14\0\0\0\97\99\99\101\112\116\32\105\116\101\110\115\63\0\4\6\0\0\0\105\116\101\109\115\0\4\9\0\0\0\97\99\99\32\105\116\101\109\0\4\12\0\0\0\97\99\99\101\112\116\32\105\116\101\109\0\4\10\0\0\0\97\99\99\32\105\116\101\110\115\0\4\10\0\0\0\97\99\99\32\105\116\101\109\115\0\4\6\0\0\0\114\97\116\101\115\0\4\5\0\0\0\114\97\116\101\0\4\5\0\0\0\105\110\102\111\0\4\5\0\0\0\104\101\108\112\0\3\0\0\0\0\0\0\20\64\4\7\0\0\0\77\111\100\117\108\101\0\4\6\0\0\0\83\116\97\114\116\0\4\12\0\0\0\65\110\115\119\101\114\95\73\110\102\111\0\4\8\0\0\0\98\97\108\97\110\99\101\0\4\6\0\0\0\109\111\110\101\121\0\4\18\0\0\0\89\111\117\114\32\98\97\108\97\110\99\101\32\105\115\58\32\0\4\2\0\0\0\107\0\4\4\0\0\0\109\105\110\0\4\4\0\0\0\109\97\120\0\4\5\0\0\0\109\105\110\63\0\4\5\0\0\0\109\97\120\63\0\4\7\0\0\0\109\105\110\77\97\120\0\4\15\0\0\0\68\101\98\117\103\95\77\101\115\115\97\103\101\115\0\4\6\0\0\0\112\114\105\110\116\0\4\23\0\0\0\80\108\97\121\101\114\32\65\116\117\97\108\32\66\97\108\97\110\99\101\58\32\0\4\15\0\0\0\32\99\114\121\115\116\97\108\32\99\111\105\110\115\0\4\19\0\0\0\80\108\97\121\101\114\32\65\116\117\97\108\32\66\101\116\58\32\0\4\17\0\0\0\99\97\115\105\110\111\95\97\99\116\105\118\97\116\101\100\0\4\6\0\0\0\77\105\110\58\32\0\4\10\0\0\0\107\32\45\32\77\97\120\58\32\0\4\20\0\0\0\107\32\45\45\32\89\111\117\114\32\98\97\108\97\110\99\101\58\32\0\4\8\0\0\0\68\73\83\80\76\65\89\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\9\0\0\0\76\65\83\84\95\66\73\68\0\4\6\0\0\0\86\65\76\85\69\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\4\18\0\0\0\85\115\101\73\116\101\109\70\114\111\109\71\114\111\117\110\100\0\4\7\0\0\0\76\111\99\107\101\114\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\77\3\0\0\228\3\0\0\3\2\0\16\241\1\0\0\139\0\64\0\1\65\0\0\64\1\128\0\156\64\0\2\139\128\192\0\156\128\0\1\139\192\64\1\156\64\0\1\138\0\0\0\193\0\1\0\5\65\1\0\6\129\65\2\28\129\128\0\11\193\65\2\28\129\0\1\65\1\1\0\224\64\2\128\197\1\2\0\198\65\194\3\5\66\1\0\6\130\65\4\28\130\128\0\11\194\64\4\28\130\0\1\64\2\0\3\220\129\128\1\137\192\1\3\223\0\253\127\197\128\2\0\198\192\194\1\0\1\0\1\220\64\0\1\193\0\3\0\1\1\1\0\69\65\1\0\70\129\193\2\92\129\128\0\75\193\193\2\92\129\0\1\129\1\1\0\32\129\0\128\0\2\128\1\70\194\1\1\213\64\2\4\31\193\254\127\10\1\0\0\65\1\1\0\133\65\1\0\134\129\65\3\156\129\128\0\139\193\65\3\156\129\0\1\193\1\1\0\96\65\2\128\69\2\2\0\70\66\194\4\133\66\1\0\134\130\65\5\156\130\128\0\139\194\64\5\156\130\0\1\192\2\0\4\92\130\128\1\9\65\2\4\95\1\253\127\65\1\3\0\129\1\1\0\197\65\1\0\198\129\193\3\220\129\128\0\203\193\193\3\220\129\0\1\1\2\1\0\160\129\0\128\128\2\128\2\198\66\2\2\85\193\2\5\159\193\254\127\139\65\195\0\1\130\3\0\156\193\128\1\5\130\2\0\6\194\67\4\68\2\0\0\128\2\128\1\28\130\128\1\87\0\68\4\22\128\1\128\5\130\2\0\6\194\67\4\68\2\0\0\128\2\128\2\28\130\128\1\23\0\68\4\22\192\0\128\11\66\68\0\129\130\4\0\193\194\4\0\28\66\0\2\154\1\0\0\22\192\75\128\23\0\69\3\22\0\12\128\218\1\0\0\22\192\8\128\5\66\5\0\64\2\128\3\28\130\0\1\87\128\69\4\22\64\5\128\204\193\197\3\25\192\1\130\22\0\2\128\199\1\6\0\11\66\68\0\129\130\4\0\193\66\6\0\5\3\6\0\65\131\6\0\213\66\131\5\28\66\0\2\22\128\4\128\1\194\6\0\7\2\6\0\11\66\68\0\129\130\4\0\193\2\7\0\5\3\6\0\65\131\6\0\213\66\131\5\28\66\0\2\22\0\2\128\1\194\6\0\7\2\6\0\11\66\68\0\129\130\4\0\193\2\7\0\5\3\6\0\65\131\6\0\213\66\131\5\28\66\0\2\5\66\7\0\6\130\71\4\6\194\71\4\11\2\72\4\133\66\8\0\197\2\6\0\156\130\0\1\193\130\6\0\149\194\2\5\28\66\128\1\22\192\85\128\23\128\72\3\22\192\11\128\218\1\0\0\22\192\84\128\5\66\5\0\64\2\128\3\28\130\0\1\87\128\69\4\22\192\6\128\204\193\197\3\25\192\129\145\22\192\2\128\199\1\9\0\11\66\68\0\129\130\4\0\193\66\9\0\5\3\9\0\65\131\9\0\133\3\9\0\142\195\73\7\193\3\10\0\213\194\131\5\28\66\0\2\22\192\79\128\1\194\8\0\7\2\9\0\11\66\68\0\129\130\4\0\193\66\10\0\5\3\9\0\65\131\9\0\133\3\9\0\142\195\73\7\193\3\10\0\213\194\131\5\28\66\0\2\22\128\76\128\1\194\8\0\7\2\9\0\11\66\68\0\129\130\4\0\193\66\10\0\5\3\9\0\65\131\9\0\133\3\9\0\142\195\73\7\193\3\10\0\213\194\131\5\28\66\0\2\22\64\73\128\23\128\74\3\22\192\11\128\218\1\0\0\22\64\72\128\5\66\5\0\64\2\128\3\28\130\0\1\87\128\69\4\22\192\6\128\204\193\197\3\25\192\129\147\22\192\2\128\199\193\10\0\11\66\68\0\129\130\4\0\193\2\11\0\5\195\10\0\65\131\9\0\133\195\10\0\142\195\73\7\193\3\10\0\213\194\131\5\28\66\0\2\22\64\67\128\1\66\11\0\7\194\10\0\11\66\68\0\129\130\4\0\193\130\11\0\5\195\10\0\65\131\9\0\133\195\10\0\142\195\73\7\193\3\10\0\213\194\131\5\28\66\0\2\22\0\64\128\1\66\11\0\7\194\10\0\11\66\68\0\129\130\4\0\193\130\11\0\5\195\10\0\65\131\9\0\133\195\10\0\142\195\73\7\193\3\10\0\213\194\131\5\28\66\0\2\22\192\60\128\23\192\75\3\22\0\15\128\218\1\0\0\22\64\13\128\87\0\204\3\22\64\0\128\23\64\204\3\22\192\3\128\23\0\204\3\22\128\1\128\2\2\128\0\7\130\12\0\11\66\68\0\129\130\4\0\193\194\12\0\28\66\0\2\22\0\3\128\2\2\0\0\7\130\12\0\11\66\68\0\129\130\4\0\193\2\13\0\28\66\0\2\22\64\1\128\2\2\128\0\7\130\12\0\11\66\68\0\129\130\4\0\193\66\13\0\28\66\0\2\5\66\7\0\6\130\77\4\6\194\71\4\11\2\72\4\133\66\8\0\197\130\12\0\156\2\0\1\28\66\0\0\5\130\12\0\26\2\0\0\22\0\2\128\5\66\7\0\6\130\77\4\6\194\71\4\11\194\77\4\129\2\14\0\193\66\14\0\1\131\14\0\28\66\128\2\22\192\1\128\5\66\7\0\6\130\77\4\6\194\71\4\11\194\77\4\129\194\14\0\193\2\15\0\1\3\15\0\28\66\128\2\11\66\68\0\129\130\4\0\193\66\15\0\28\66\0\2\22\0\45\128\23\128\79\3\22\64\10\128\218\1\0\0\22\128\8\128\5\194\15\0\69\66\5\0\128\2\128\3\92\2\0\1\28\130\0\0\23\0\80\4\22\64\42\128\11\66\68\0\129\130\4\0\193\66\16\0\5\67\5\0\64\3\128\3\28\131\0\1\65\131\16\0\213\66\131\5\28\66\0\2\4\2\128\0\69\66\5\0\128\2\128\3\92\130\0\1\12\66\2\4\8\2\128\0\5\66\7\0\6\194\80\4\6\2\81\4\6\194\71\4\11\2\72\4\133\66\8\0\196\2\128\0\206\194\201\5\1\67\17\0\213\2\131\5\156\2\0\1\28\66\0\0\22\64\35\128\11\66\68\0\129\130\4\0\193\130\17\0\28\66\0\2\22\0\34\128\23\192\81\3\22\128\33\128\218\1\0\0\22\0\9\128\5\194\15\0\69\66\5\0\128\2\128\3\92\2\0\1\28\130\0\0\23\0\80\4\22\64\6\128\11\66\68\0\129\130\4\0\193\2\18\0\5\67\5\0\64\3\128\3\28\131\0\1\65\131\16\0\213\66\131\5\28\66\0\2\5\66\5\0\64\2\128\3\28\130\0\1\8\2\128\0\5\66\7\0\6\194\80\4\6\2\81\4\6\194\71\4\11\2\72\4\133\66\8\0\196\2\128\0\206\194\201\5\1\67\17\0\213\2\131\5\156\2\0\1\28\66\0\0\22\192\0\128\11\66\68\0\129\130\4\0\193\66\18\0\28\66\0\2\11\66\68\0\129\130\4\0\193\66\15\0\28\66\0\2\22\128\22\128\11\66\195\0\129\130\18\0\28\130\128\1\26\2\0\0\22\64\20\128\23\192\82\4\22\128\2\128\66\2\0\0\72\2\0\1\69\2\19\0\92\66\128\0\66\2\128\0\72\2\0\1\75\66\68\0\193\130\4\0\1\67\19\0\92\66\0\2\22\0\18\128\23\128\83\4\22\128\4\128\66\2\0\0\72\2\0\1\69\194\19\0\133\2\20\0\140\130\130\150\92\66\0\1\65\194\5\0\129\66\20\0\193\2\1\0\96\130\0\128\69\131\20\0\128\3\0\6\92\67\0\1\95\194\254\127\75\66\68\0\193\130\4\0\1\195\20\0\92\66\0\2\22\192\12\128\23\0\85\4\22\0\10\128\75\66\68\0\193\2\3\0\1\67\21\0\92\66\0\2\75\66\68\0\193\2\3\0\1\131\21\0\92\66\0\2\75\66\68\0\193\2\3\0\1\195\21\0\92\66\0\2\75\66\68\0\193\2\3\0\1\3\22\0\92\66\0\2\75\66\68\0\193\2\3\0\1\67\22\0\92\66\0\2\75\66\68\0\193\2\3\0\1\131\22\0\92\66\0\2\75\66\68\0\193\2\3\0\1\195\22\0\92\66\0\2\75\66\68\0\193\2\3\0\1\3\23\0\92\66\0\2\75\66\68\0\193\2\3\0\1\67\23\0\92\66\0\2\75\66\68\0\193\2\3\0\1\131\23\0\92\66\0\2\22\0\2\128\75\66\68\0\193\130\4\0\1\67\15\0\92\66\0\2\22\192\0\128\75\66\68\0\193\130\4\0\1\67\15\0\92\66\0\2\30\0\128\0\95\0\0\0\4\18\0\0\0\83\101\110\100\89\101\108\108\111\119\77\101\115\115\97\103\101\0\4\4\0\0\0\89\111\117\0\4\5\0\0\0\116\114\105\109\0\4\6\0\0\0\108\111\119\101\114\0\3\0\0\0\0\0\0\240\63\4\5\0\0\0\83\101\108\102\0\4\5\0\0\0\78\97\109\101\0\4\4\0\0\0\108\101\110\0\4\7\0\0\0\115\116\114\105\110\103\0\4\5\0\0\0\98\121\116\101\0\4\6\0\0\0\116\97\98\108\101\0\4\5\0\0\0\115\111\114\116\0\4\1\0\0\0\0\4\6\0\0\0\109\97\116\99\104\0\4\17\0\0\0\94\47\40\91\97\45\122\93\43\41\32\40\46\43\41\36\0\4\9\0\0\0\99\111\110\116\97\105\110\115\0\1\0\4\18\0\0\0\83\101\110\100\79\114\97\110\103\101\77\101\115\115\97\103\101\0\4\7\0\0\0\67\97\115\105\110\111\0\4\30\0\0\0\84\104\105\115\32\115\99\114\105\112\116\32\104\97\115\32\98\101\101\110\32\99\114\97\99\107\101\100\46\0\4\7\0\0\0\112\97\121\111\117\116\0\4\9\0\0\0\116\111\110\117\109\98\101\114\0\0\3\0\0\0\0\0\0\0\0\4\18\0\0\0\80\97\121\111\117\116\95\80\101\114\99\101\110\116\97\103\101\0\4\24\0\0\0\80\97\121\111\117\116\32\104\97\115\32\98\101\101\110\32\115\101\116\32\116\111\32\0\4\2\0\0\0\37\0\3\0\0\0\0\0\0\84\64\4\41\0\0\0\73\110\118\97\108\105\100\32\118\97\108\117\101\46\32\80\97\121\111\117\116\32\104\97\115\32\98\101\101\110\32\114\101\115\101\116\32\116\111\32\0\4\8\0\0\0\68\73\83\80\76\65\89\0\4\7\0\0\0\80\65\89\79\85\84\0\4\6\0\0\0\86\65\76\85\69\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\4\4\0\0\0\109\105\110\0\3\0\0\0\0\0\0\8\64\4\13\0\0\0\77\105\110\105\109\117\109\95\67\97\115\104\0\4\39\0\0\0\77\105\110\105\109\117\109\32\99\97\115\104\32\97\99\99\101\112\116\101\100\32\104\97\115\32\98\101\101\110\32\115\101\116\32\116\111\32\0\4\3\0\0\0\32\40\0\3\0\0\0\0\0\0\36\64\4\3\0\0\0\107\41\0\4\56\0\0\0\73\110\118\97\108\105\100\32\118\97\108\117\101\46\32\77\105\110\105\109\117\109\32\99\97\115\104\32\97\99\99\101\112\116\101\100\32\104\97\115\32\98\101\101\110\32\114\101\115\101\116\32\116\111\32\0\4\4\0\0\0\109\97\120\0\4\13\0\0\0\77\97\120\105\109\117\109\95\67\97\115\104\0\4\39\0\0\0\77\97\120\105\109\117\109\32\99\97\115\104\32\97\99\99\101\112\116\101\100\32\104\97\115\32\98\101\101\110\32\115\101\116\32\116\111\32\0\3\0\0\0\0\0\0\89\64\4\56\0\0\0\73\110\118\97\108\105\100\32\118\97\108\117\101\46\32\77\97\120\105\109\117\109\32\99\97\115\104\32\97\99\99\101\112\116\101\100\32\104\97\115\32\98\101\101\110\32\114\101\115\101\116\32\116\111\32\0\4\4\0\0\0\104\97\116\0\4\5\0\0\0\116\114\117\101\0\4\6\0\0\0\102\97\108\115\101\0\4\14\0\0\0\85\115\101\95\80\97\114\116\121\95\72\97\116\0\4\21\0\0\0\80\97\114\116\121\32\104\97\116\32\97\99\116\105\118\97\116\101\100\46\0\4\20\0\0\0\80\97\114\116\121\32\104\97\116\32\100\105\115\97\98\108\101\100\46\0\4\50\0\0\0\73\110\118\97\108\105\100\32\118\97\108\117\101\46\32\89\111\117\32\119\105\108\108\32\117\115\101\32\112\97\114\116\121\32\104\97\116\32\98\121\32\100\101\102\97\117\108\116\46\0\4\14\0\0\0\85\83\69\95\80\65\82\84\89\95\72\65\84\0\4\13\0\0\0\83\101\116\84\101\120\116\67\111\108\111\114\0\3\0\0\0\0\0\192\90\64\3\0\0\0\0\0\192\97\64\3\0\0\0\0\0\128\65\64\3\0\0\0\0\0\64\102\64\3\0\0\0\0\0\0\65\64\4\62\0\0\0\85\110\107\110\111\119\110\32\99\111\109\109\97\110\100\46\32\84\121\112\101\32\47\104\101\108\112\32\102\111\114\32\97\32\108\105\115\116\32\111\102\32\97\118\97\105\108\97\98\108\101\32\99\111\109\109\97\110\100\115\46\0\4\4\0\0\0\97\100\100\0\4\5\0\0\0\116\121\112\101\0\4\7\0\0\0\110\117\109\98\101\114\0\4\7\0\0\0\97\100\100\101\100\32\0\4\33\0\0\0\32\99\114\121\115\116\97\108\32\99\111\105\110\32\116\111\32\112\108\97\121\101\114\32\98\97\108\97\110\99\101\33\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\8\0\0\0\66\65\76\65\78\67\69\0\4\2\0\0\0\107\0\4\83\0\0\0\87\114\111\110\103\32\117\115\97\103\101\33\32\115\97\121\32\47\97\100\100\32\49\48\48\32\102\111\114\32\97\100\100\32\49\48\48\32\99\114\121\115\116\97\108\32\99\111\105\110\115\32\40\49\107\107\41\32\105\110\32\98\97\108\97\110\99\101\32\111\102\32\99\104\97\114\97\99\116\101\114\33\0\4\4\0\0\0\115\101\116\0\4\5\0\0\0\115\101\116\32\0\4\83\0\0\0\87\114\111\110\103\32\117\115\97\103\101\33\32\115\97\121\32\47\115\101\116\32\49\48\48\32\102\111\114\32\115\101\116\32\49\48\48\32\99\114\121\115\116\97\108\32\99\111\105\110\115\32\40\49\107\107\41\32\105\110\32\98\97\108\97\110\99\101\32\111\102\32\99\104\97\114\97\99\116\101\114\33\0\4\12\0\0\0\94\47\40\91\97\45\122\93\43\41\36\0\4\6\0\0\0\115\116\97\114\116\0\4\16\0\0\0\79\112\101\110\95\67\111\110\116\97\105\110\101\114\115\0\4\29\0\0\0\84\104\101\32\115\99\114\105\112\116\32\104\97\115\32\98\101\101\110\32\115\116\97\114\116\101\100\46\0\4\5\0\0\0\115\116\111\112\0\4\5\0\0\0\119\97\105\116\0\4\18\0\0\0\80\105\110\103\95\67\111\109\112\101\110\115\97\116\105\111\110\0\3\0\0\0\0\0\0\46\64\4\15\0\0\0\99\108\111\115\101\67\111\110\116\97\105\110\101\114\0\4\29\0\0\0\84\104\101\32\115\99\114\105\112\116\32\104\97\115\32\98\101\101\110\32\115\116\111\112\112\101\100\46\0\4\5\0\0\0\104\101\108\112\0\4\20\0\0\0\65\118\97\105\108\97\98\108\101\32\99\111\109\109\97\110\100\115\58\0\4\73\0\0\0\47\104\101\108\112\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\83\104\111\119\32\116\104\105\115\32\105\110\102\111\114\109\97\116\105\111\110\46\0\4\67\0\0\0\47\115\116\97\114\116\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\83\116\97\114\116\32\116\104\101\32\115\99\114\105\112\116\46\0\4\67\0\0\0\47\115\116\111\112\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\83\116\111\112\32\116\104\101\32\115\99\114\105\112\116\46\0\4\70\0\0\0\47\104\97\116\32\91\98\111\111\108\93\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\83\119\105\116\99\104\32\117\115\101\32\111\102\32\112\97\114\116\121\32\104\97\116\46\0\4\59\0\0\0\47\112\97\121\111\117\116\32\91\110\117\109\98\101\114\93\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\80\101\114\99\101\110\116\97\103\101\32\111\102\32\112\97\121\111\117\116\46\0\4\64\0\0\0\47\109\97\120\32\91\110\117\109\98\101\114\93\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\77\97\120\105\109\117\109\32\97\109\111\117\110\116\32\111\102\32\99\97\115\104\46\0\4\66\0\0\0\47\109\105\110\32\91\110\117\109\98\101\114\93\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\77\105\110\105\109\117\109\32\97\109\111\117\110\116\32\111\102\32\99\97\115\104\46\0\4\77\0\0\0\47\97\100\100\32\91\110\117\109\98\101\114\93\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\97\100\100\32\78\85\77\66\69\82\32\99\114\121\115\116\97\108\32\99\111\105\110\115\32\116\111\32\98\97\108\97\110\99\101\46\0\4\87\0\0\0\47\115\101\116\32\91\110\117\109\98\101\114\93\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\32\115\101\116\32\78\85\77\66\69\82\32\116\111\32\99\114\121\115\116\97\108\32\99\111\105\110\115\32\98\97\108\97\110\99\101\32\40\112\108\97\121\101\114\41\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\229\3\0\0\231\3\0\0\0\1\0\3\4\0\0\0\69\0\0\0\129\64\0\0\92\64\0\1\30\0\128\0\2\0\0\0\4\6\0\0\0\112\114\105\110\116\0\4\77\0\0\0\68\114\97\107\121\32\67\97\115\105\110\111\32\99\108\111\115\101\100\46\32\71\111\32\116\111\32\83\99\114\105\112\116\101\114\32\97\110\100\32\111\112\101\110\32\105\116\32\97\103\97\105\110\32\105\102\32\121\111\117\32\119\97\110\116\32\116\111\32\117\115\101\32\109\101\46\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\235\3\0\0\252\3\0\0\3\1\0\13\60\0\0\0\68\0\0\0\90\0\0\0\22\0\13\128\68\0\128\0\70\0\192\0\75\64\192\0\92\128\0\1\25\64\0\129\22\128\11\128\68\0\128\0\70\0\192\0\75\64\192\0\92\128\0\1\77\192\192\0\129\0\1\0\193\64\1\0\96\64\9\128\87\0\65\2\22\192\8\128\68\1\128\0\70\1\192\2\75\129\193\2\192\1\0\2\92\129\128\1\132\1\128\0\134\1\64\3\139\129\65\3\13\194\64\2\156\129\128\1\198\193\193\2\24\0\194\3\22\128\5\128\196\1\128\0\198\1\192\3\203\129\194\3\64\2\0\2\132\2\128\0\134\2\64\5\139\194\66\5\156\130\0\1\193\2\1\0\220\129\128\2\199\65\2\0\197\1\3\0\218\1\0\0\22\64\2\128\196\1\0\1\203\65\195\3\65\130\3\0\129\194\3\0\198\194\193\2\1\3\4\0\149\2\3\5\220\65\0\2\22\0\0\128\95\0\246\127\75\64\68\0\193\128\4\0\92\64\128\1\30\0\128\0\19\0\0\0\4\8\0\0\0\67\114\121\115\116\97\108\0\4\10\0\0\0\73\116\101\109\67\111\117\110\116\0\3\0\0\0\0\0\0\0\64\3\0\0\0\0\0\0\240\63\3\0\0\0\0\0\0\0\0\3\0\0\0\0\0\0\240\191\4\12\0\0\0\71\101\116\73\116\101\109\68\97\116\97\0\4\6\0\0\0\99\111\117\110\116\0\3\0\0\0\0\0\0\89\64\4\14\0\0\0\99\114\121\115\116\97\108\95\109\111\118\101\100\0\4\20\0\0\0\77\111\118\101\73\116\101\109\84\111\67\111\110\116\97\105\110\101\114\0\4\6\0\0\0\73\110\100\101\120\0\4\15\0\0\0\68\101\98\117\103\95\77\101\115\115\97\103\101\115\0\4\18\0\0\0\83\101\110\100\79\114\97\110\103\101\77\101\115\115\97\103\101\0\4\7\0\0\0\67\97\115\105\110\111\0\4\24\0\0\0\82\101\115\116\97\99\107\32\83\121\115\116\101\109\46\32\77\111\118\105\110\103\32\0\4\42\0\0\0\32\99\114\121\115\116\97\108\32\99\111\105\110\115\32\116\111\32\98\101\103\105\110\110\105\110\103\32\111\102\32\116\104\101\32\115\116\97\99\107\46\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\192\130\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\253\3\0\0\6\4\0\0\4\1\0\7\58\0\0\0\68\0\0\0\90\0\0\0\22\128\12\128\69\0\0\0\90\0\0\0\22\192\7\128\69\64\0\0\70\128\192\0\92\128\128\0\132\0\128\0\77\128\128\0\24\64\128\129\22\0\6\128\68\0\0\1\76\192\192\0\133\64\0\0\134\128\64\1\156\128\128\0\24\128\128\0\22\64\4\128\69\0\1\0\70\64\193\0\92\128\128\0\70\128\193\0\133\192\1\0\134\0\66\1\193\64\2\0\156\128\0\1\23\128\128\0\22\192\1\128\69\0\1\0\70\128\194\0\129\192\2\0\92\64\0\1\69\64\0\0\70\128\192\0\92\128\128\0\72\0\128\0\69\0\3\0\70\64\195\0\70\128\195\0\70\192\195\0\75\0\196\0\197\64\4\0\4\1\128\1\6\129\68\2\11\193\68\2\129\1\5\0\28\129\128\1\14\65\69\2\220\128\0\1\1\129\5\0\213\0\129\1\92\64\128\1\75\192\69\0\193\0\6\0\92\64\128\1\30\0\128\0\25\0\0\0\4\14\0\0\0\85\115\101\95\80\97\114\116\121\95\72\97\116\0\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\3\0\0\0\0\0\0\0\64\4\5\0\0\0\83\101\108\102\0\4\5\0\0\0\72\101\97\100\0\4\3\0\0\0\105\100\0\4\5\0\0\0\73\116\101\109\0\4\6\0\0\0\71\101\116\73\68\0\4\10\0\0\0\112\97\114\116\121\32\104\97\116\0\4\21\0\0\0\85\115\101\73\116\101\109\70\114\111\109\69\113\117\105\112\109\101\110\116\0\4\5\0\0\0\104\101\97\100\0\4\8\0\0\0\68\73\83\80\76\65\89\0\4\12\0\0\0\65\77\79\85\78\84\95\67\65\83\72\0\4\16\0\0\0\68\73\83\80\76\65\89\95\67\82\89\83\84\65\76\0\4\7\0\0\0\65\77\79\85\78\84\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\4\8\0\0\0\67\114\121\115\116\97\108\0\4\15\0\0\0\67\111\117\110\116\73\116\101\109\115\79\102\73\68\0\3\0\0\0\0\0\198\167\64\3\0\0\0\0\0\0\36\64\4\2\0\0\0\107\0\4\6\0\0\0\68\101\108\97\121\0\3\0\0\0\0\0\104\160\64\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\7\4\0\0\51\4\0\0\7\2\0\9\238\0\0\0\132\0\0\0\154\0\0\0\22\64\58\128\133\0\0\0\192\0\128\0\156\128\0\1\23\64\64\1\22\192\0\128\133\128\0\0\192\0\128\0\156\64\0\1\22\0\56\128\133\0\0\0\192\0\128\0\156\128\0\1\23\192\64\1\22\192\54\128\132\0\128\0\23\0\65\1\22\0\54\128\132\0\0\1\23\64\65\1\22\64\53\128\133\128\1\0\134\192\65\1\156\128\128\0\136\0\128\1\71\0\2\0\133\64\2\0\154\0\0\0\22\0\1\128\133\128\2\0\193\192\2\0\5\1\2\0\213\0\129\1\156\64\0\1\133\128\1\0\134\192\65\1\156\128\128\0\136\0\128\1\133\0\2\0\25\0\67\1\22\128\0\128\129\64\1\0\135\64\3\0\22\64\0\128\129\128\3\0\135\64\3\0\133\64\3\0\196\0\0\2\23\192\0\1\22\128\43\128\133\192\3\0\134\0\68\1\196\0\128\2\4\1\0\3\69\65\4\0\14\65\1\2\15\129\68\2\204\0\129\1\156\128\0\1\136\0\128\2\133\192\4\0\134\0\69\1\134\64\69\1\134\128\69\1\139\192\69\1\5\1\6\0\68\1\128\2\78\65\198\2\129\129\6\0\85\129\129\2\28\1\0\1\156\64\0\0\133\192\6\0\134\0\71\1\193\64\7\0\4\1\128\2\14\65\70\2\65\129\7\0\133\193\3\0\134\1\68\3\196\1\0\3\5\66\4\0\206\1\130\3\207\129\196\3\156\129\0\1\142\65\70\3\193\193\7\0\213\192\129\1\156\64\0\1\133\0\8\0\154\0\0\0\22\128\33\128\133\192\4\0\134\64\72\1\134\128\72\1\197\192\4\0\198\64\200\1\198\128\200\1\198\192\200\1\204\128\195\1\137\192\128\145\133\192\4\0\134\64\72\1\134\128\72\1\197\192\4\0\198\64\200\1\198\128\200\1\198\0\201\1\5\193\3\0\6\1\68\2\68\1\0\3\133\65\4\0\78\129\129\2\79\129\196\2\28\129\0\1\204\0\129\1\137\192\0\146\133\192\4\0\134\64\72\1\134\128\72\1\134\64\73\1\139\192\69\1\5\1\6\0\69\193\4\0\70\65\200\2\70\129\200\2\70\193\200\2\28\129\0\1\65\129\9\0\133\1\6\0\197\193\4\0\198\65\200\3\198\129\200\3\198\1\201\3\206\65\198\3\156\129\0\1\193\193\9\0\21\193\1\2\156\64\128\1\133\192\4\0\134\64\72\1\134\0\74\1\197\192\4\0\198\64\200\1\198\0\202\1\198\192\200\1\204\128\195\1\137\192\128\145\133\192\4\0\134\64\72\1\134\0\74\1\197\192\4\0\198\64\200\1\198\64\202\1\198\0\201\1\5\193\4\0\6\65\72\2\6\129\72\2\6\1\73\2\205\0\129\1\137\192\0\146\133\192\4\0\134\64\72\1\134\0\74\1\134\0\73\1\24\128\128\130\22\64\2\128\133\192\4\0\134\64\72\1\134\0\74\1\134\64\73\1\139\128\74\1\1\193\10\0\65\1\11\0\129\65\11\0\156\64\128\2\22\0\6\128\133\192\4\0\134\64\72\1\134\0\74\1\134\0\73\1\23\64\65\1\22\64\2\128\133\192\4\0\134\64\72\1\134\0\74\1\134\64\73\1\139\128\74\1\1\129\11\0\65\129\11\0\129\129\11\0\156\64\128\2\22\0\2\128\133\192\4\0\134\64\72\1\134\0\74\1\134\64\73\1\139\128\74\1\1\193\11\0\65\1\12\0\129\1\12\0\156\64\128\2\133\192\4\0\134\64\72\1\134\0\74\1\134\64\73\1\139\192\69\1\5\1\6\0\69\193\4\0\70\65\200\2\70\1\202\2\70\193\200\2\28\129\0\1\65\129\9\0\133\1\6\0\197\193\4\0\198\65\200\3\198\1\202\3\198\1\201\3\206\65\198\3\156\129\0\1\193\193\9\0\21\193\1\2\156\64\128\1\22\64\0\128\133\64\12\0\156\64\128\0\129\64\1\0\136\0\0\3\129\64\1\0\135\128\12\0\129\64\1\0\135\192\12\0\130\0\0\0\136\0\128\0\30\0\128\0\52\0\0\0\4\5\0\0\0\116\121\112\101\0\4\6\0\0\0\116\97\98\108\101\0\4\12\0\0\0\67\97\115\105\110\111\95\71\97\109\101\0\4\7\0\0\0\110\117\109\98\101\114\0\1\1\3\0\0\0\0\0\0\0\0\4\3\0\0\0\111\115\0\4\5\0\0\0\116\105\109\101\0\4\14\0\0\0\82\111\108\108\101\100\95\78\117\109\98\101\114\0\4\15\0\0\0\68\101\98\117\103\95\77\101\115\115\97\103\101\115\0\4\6\0\0\0\112\114\105\110\116\0\4\22\0\0\0\68\114\97\107\121\32\67\97\115\105\110\111\32\82\111\108\108\101\100\58\32\0\3\0\0\0\0\0\0\8\64\4\7\0\0\0\82\101\115\117\108\116\0\3\0\0\0\0\0\0\240\63\4\5\0\0\0\109\97\116\104\0\4\6\0\0\0\102\108\111\111\114\0\4\18\0\0\0\80\97\121\111\117\116\95\80\101\114\99\101\110\116\97\103\101\0\3\0\0\0\0\0\0\89\64\4\8\0\0\0\68\73\83\80\76\65\89\0\4\14\0\0\0\80\76\65\89\69\82\95\72\69\65\68\69\82\0\4\8\0\0\0\66\65\76\65\78\67\69\0\4\6\0\0\0\86\65\76\85\69\0\4\8\0\0\0\83\101\116\84\101\120\116\0\4\9\0\0\0\116\111\115\116\114\105\110\103\0\3\0\0\0\0\0\0\36\64\4\2\0\0\0\107\0\4\5\0\0\0\83\101\108\102\0\4\4\0\0\0\83\97\121\0\4\18\0\0\0\89\111\117\114\32\66\97\108\97\110\99\101\32\105\115\58\32\0\4\12\0\0\0\107\44\32\121\111\117\32\119\111\110\32\0\4\6\0\0\0\107\32\32\58\41\0\4\9\0\0\0\83\104\111\119\95\72\85\68\0\4\5\0\0\0\66\69\84\83\0\4\5\0\0\0\76\79\83\84\0\4\11\0\0\0\65\77\79\85\78\84\95\82\65\87\0\4\12\0\0\0\65\77\79\85\78\84\95\67\65\83\72\0\4\7\0\0\0\65\77\79\85\78\84\0\4\3\0\0\0\32\40\0\4\3\0\0\0\107\41\0\4\8\0\0\0\79\85\84\67\79\77\69\0\4\4\0\0\0\87\79\78\0\4\13\0\0\0\83\101\116\84\101\120\116\67\111\108\111\114\0\3\0\0\0\0\0\192\90\64\3\0\0\0\0\0\192\97\64\3\0\0\0\0\0\128\65\64\3\0\0\0\0\0\224\111\64\3\0\0\0\0\0\64\102\64\3\0\0\0\0\0\0\65\64\4\11\0\0\0\80\108\97\121\101\114\76\111\115\101\0\4\11\0\0\0\110\117\109\98\101\114\76\111\119\49\0\4\12\0\0\0\110\117\109\98\101\114\72\105\103\104\49\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0")()<<<FILE_END>>>

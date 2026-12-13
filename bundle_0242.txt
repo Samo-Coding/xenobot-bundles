@@ -1,0 +1,1842 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Safer Magic Shield With Anti-Lure System.lua
+SIZE: 5708
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Special.Shield :--------|-~__________________________________________________|
+Magic_Shield  = true                                                  --~ Equip Energy Ring if HP% <= {HP_Magic_Shield}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Magic_Shield = 65                                                 --~ HP% Percent to Start Magic Shield (Utamo Vita).
+HP_Exana_Shield = 90                                                 --~ HP% Percent to Start Magic Shield (Exana Vita).
+Time_In_milleseconds = 6000                                          --~ The Time_In_milleseconds of Anti-Lure Magic Sheild
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Hotkey Function      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Auto_Execution = true                                                --~ Automatic Hotkey Performance and Auto Execution.
+Hotkey_Enabled = 35                                                  --~ {END.Button} NO.35 {Registered.Hotkey}
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Without setting {HP_Magic_Shield/HP_Exana_Shield} limits numbers, BOTH modules won't be performed.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count = 5,                                    --~ Number of monsters to start execution.
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+}
+--________________________________________________________________________________________________________________________|
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| Magic Shield |-----------------------------------------------------------|
+Module.New ('Magic Shield', function(Module)
+    if Magic_Shield
+        and Creature:HealthPercent() <= HP_Magic_Shield
+        and Self.CanCastSpell ("Utamo Vita")
+        and not Self.isManaShielded()
+        then
+        Self.Cast ("Utamo Vita", 50)
+
+    elseif Magic_Shield
+        and Creature:HealthPercent() >= HP_Exana_Shield
+        and Self.CanCastSpell ("Exana Vita")
+        and Self.isManaShielded()
+        and Self.isInFight()
+        and not Self.isInPz()
+        then
+        Self.Cast ("Exana Vita", 50)
+    end
+    end)
+-----------------------------------------------| Anti Lure  |-------------------------------------------------------------|
+Module.New ('Special Anti-Lure', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Auto_Execution
+            and Count >= Configuration.Creatures_Count
+            and Self.CanCastSpell ("Utamo Vita")
+            and not Self.isManaShielded()
+            then
+
+                print ("Automatic Anti-Lure System Enabled\nMagic Shield for Seconds ..")
+
+                Module.Stop ("Magic Shield")
+
+                Self.Cast ("Utamo Vita", 50)
+
+                wait (Time_In_milleseconds)
+
+                Module.Start ("Magic Shield")
+            end
+        end)
+---------------------------------------------------~ Hotkeys Register ~---------------------------------------------------|
+if not Hotkeys.Register(Hotkey_Enabled)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Enabled .. ") is Valid")
+end
+---------------------------------------------------~ Hotkeys Register Function ~------------------------------------------|
+function pressHandler(key, control, shift)
+    if Auto_Execution
+        then
+        print ("OFF ..  Safer Magic Shield\nSpecial Anti-Lure System Disabled ..")
+
+        Auto_Execution = false
+
+    else
+        print ("ON ..  Safer Magic Shield\nSpecial Anti-Lure System Enabled ..")
+
+        Auto_Execution = true
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Self Position.lua
+SIZE: 767
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spots & Position        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+-- - - - - - - - - -- ~--------------------: Temple.Spot :-----------|-~__________________________________________________|
+X = 33554
+Y = 32407
+Z = 10
+
+----------------------------------------------| Self Position        |----------------------------------------------------|
+Module.New ('Self Position', function(Module)
+	if  Self.Position().x == X
+    and Self.Position().y == Y
+    and Self.Position().z == Z
+    then
+    	print ("WARNING!\nTrolling Player Detected ..")
+    	alert()
+    end
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Sio Healer - Cap Gimy.lua
+SIZE: 2650
+<<<CONTENT>>>
+--Advenced script for elder druid who using sio spell for healing friends--
+
+local PercentHPtoHeal = 90              -- PERCENTAGE of health and below to sio party members/war allies
+local RandHP = 3                        -- Health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfMP = 500                      -- Minimum amount of mana to have when using sio (actual mana, not a percentage)
+local RandMP = 3                        -- Mana randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfHP = 1000                     -- Minimum health to have before using sio (actual health, not a percentage)
+local RandHP2 = 3                       -- Self health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local HealParty = true                  -- Heal Party, true/false
+local HealWarAllies = false             -- HealWarAllies, true/false
+local HealWhiteList = true              -- Heal White list players, true/false
+ 
+local WhiteList = {"Death Ek", "Death New", "Royel Melfix", "Rohan Rp", "Venox", "Samoxx", "Cap Gimy"} -- names of players to heal as long as "HealWhiteList" is true
+ 
+--    ! ! ! ! ! ! ! ! !     DO NOT TOUCH BELOW HERE     ! ! ! ! ! ! ! ! !    --
+function AutoSio()
+local PercentHPtoHeal = (PercentHPtoHeal + (math.random((RandHP*-1),RandHP)))
+local MPpercent = ((Self.Mana() / Self.MaxMana())*100)
+local HPpercent = ((Self.Health() / Self.MaxHealth())*100)
+local SelfMP = (((SelfMP / Self.MaxMana())*100) + (math.random((RandMP*-1),RandMP)))
+local SelfHP = (((SelfHP / Self.MaxHealth())*100) + (math.random((RandHP2*-1),RandHP2)))
+local mob = Self.GetSpectators(false)
+    for i = 1, #mob do
+        if mob[i]:isPlayer() then
+            playername = mob[i]:Name()
+            AfriendPos = mob[i]:Position()
+            if (HealWarAllies and mob[i]:isWarAlly())
+                or (HealParty and mob[i]:isPartyMember())
+                or (HealWhiteList and table.find(WhiteList, playername, false))
+                then
+                if (mob[i]:HealthPercent() <= PercentHPtoHeal)
+                    and (MPpercent >= SelfMP) and (HPpercent >= SelfHP)
+                    and (Self.DistanceFromPosition(AfriendPos.x, AfriendPos.y, AfriendPos.z) <= 7)
+                    and (Self.Position().z == AfriendPos.z)
+                    then
+                    Self.Cast("exura sio \""..playername, 140)
+                    wait(800,900)
+                    break
+                end
+            end
+        end
+    end
+end
+while true do
+    AutoSio()
+    wait(100,125)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Sio Healer - Druid.lua
+SIZE: 2459
+<<<CONTENT>>>
+--Advenced script for elder druid who using sio spell for healing friends--
+
+local PercentHPtoHeal = 80              -- PERCENTAGE of health and below to sio party members/war allies
+local RandHP = 3                        -- Health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfMP = 500                      -- Minimum amount of mana to have when using sio (actual mana, not a percentage)
+local RandMP = 3                        -- Mana randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfHP = 1000                     -- Minimum health to have before using sio (actual health, not a percentage)
+local RandHP2 = 3                       -- Self health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local HealParty = false                  -- Heal Party, true/false
+local HealWarAllies = false             -- HealWarAllies, true/false
+local HealWhiteList = true              -- Heal White list players, true/false
+ 
+local WhiteList = {"Samox Ed", "Samox Druid"} -- names of players to heal as long as "HealWhiteList" is true
+ 
+--    ! ! ! ! ! ! ! ! !     DO NOT TOUCH BELOW HERE     ! ! ! ! ! ! ! ! !    --
+function AutoSio()
+local PercentHPtoHeal = (PercentHPtoHeal + (math.random((RandHP*-1),RandHP)))
+local MPpercent = ((Self.Mana() / Self.MaxMana())*100)
+local HPpercent = ((Self.Health() / Self.MaxHealth())*100)
+local SelfMP = (((SelfMP / Self.MaxMana())*100) + (math.random((RandMP*-1),RandMP)))
+local SelfHP = (((SelfHP / Self.MaxHealth())*100) + (math.random((RandHP2*-1),RandHP2)))
+local mob = Self.GetSpectators(false)
+    for i = 1, #mob do
+        if mob[i]:isPlayer() then
+            playername = mob[i]:Name()
+            AfriendPos = mob[i]:Position()
+            if (HealWarAllies and mob[i]:isWarAlly()) or (HealParty and mob[i]:isPartyMember()) or (HealWhiteList and table.find(WhiteList, playername, false)) then
+                if (mob[i]:HealthPercent() <= PercentHPtoHeal) and (MPpercent >= SelfMP) and (HPpercent >= SelfHP) and (Self.DistanceFromPosition(AfriendPos.x, AfriendPos.y, AfriendPos.z) <= 7) and (Self.Position().z == AfriendPos.z) then
+                    Self.Cast("exura sio \""..playername, 140)
+                    wait(800,900)
+                    break
+                end
+            end
+        end
+    end
+end
+while true do
+    AutoSio()
+    wait(100,125)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Sio Healer - Special.lua
+SIZE: 2504
+<<<CONTENT>>>
+--Advenced script for elder druid who using sio spell for healing friends--
+
+local PercentHPtoHeal = 80              -- PERCENTAGE of health and below to sio party members/war allies
+local RandHP = 3                        -- Health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfMP = 500                      -- Minimum amount of mana to have when using sio (actual mana, not a percentage)
+local RandMP = 3                        -- Mana randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfHP = 1000                     -- Minimum health to have before using sio (actual health, not a percentage)
+local RandHP2 = 3                       -- Self health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local HealParty = false                  -- Heal Party, true/false
+local HealWarAllies = false             -- HealWarAllies, true/false
+local HealWhiteList = true              -- Heal White list players, true/false
+ 
+local WhiteList = {"Death Ek", "Death New", "Royel Melfix", "Rohan Rp", "Venox", "Samoxx"} -- names of players to heal as long as "HealWhiteList" is true
+ 
+--    ! ! ! ! ! ! ! ! !     DO NOT TOUCH BELOW HERE     ! ! ! ! ! ! ! ! !    --
+function AutoSio()
+local PercentHPtoHeal = (PercentHPtoHeal + (math.random((RandHP*-1),RandHP)))
+local MPpercent = ((Self.Mana() / Self.MaxMana())*100)
+local HPpercent = ((Self.Health() / Self.MaxHealth())*100)
+local SelfMP = (((SelfMP / Self.MaxMana())*100) + (math.random((RandMP*-1),RandMP)))
+local SelfHP = (((SelfHP / Self.MaxHealth())*100) + (math.random((RandHP2*-1),RandHP2)))
+local mob = Self.GetSpectators(false)
+    for i = 1, #mob do
+        if mob[i]:isPlayer() then
+            playername = mob[i]:Name()
+            AfriendPos = mob[i]:Position()
+            if (HealWarAllies and mob[i]:isWarAlly()) or (HealParty and mob[i]:isPartyMember()) or (HealWhiteList and table.find(WhiteList, playername, false)) then
+                if (mob[i]:HealthPercent() <= PercentHPtoHeal) and (MPpercent >= SelfMP) and (HPpercent >= SelfHP) and (Self.DistanceFromPosition(AfriendPos.x, AfriendPos.y, AfriendPos.z) <= 7) and (Self.Position().z == AfriendPos.z) then
+                    Self.Cast("exura sio \""..playername, 140)
+                    wait(800,900)
+                    break
+                end
+            end
+        end
+    end
+end
+while true do
+    AutoSio()
+    wait(100,125)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Sio Healer.lua
+SIZE: 2523
+<<<CONTENT>>>
+--Advenced script for elder druid who using sio spell for healing friends--
+
+local PercentHPtoHeal = 80              -- PERCENTAGE of health and below to sio party members/war allies
+local RandHP = 3                        -- Health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfMP = 500                      -- Minimum amount of mana to have when using sio (actual mana, not a percentage)
+local RandMP = 3                        -- Mana randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfHP = 700                      -- Minimum health to have before using sio (actual health, not a percentage)
+local RandHP2 = 3                       -- Self health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local HealParty = true                  -- Heal Party, true/false
+local HealWarAllies = true              -- HealWarAllies, true/false
+local HealWhiteList = true              -- Heal White list players, true/false
+ 
+local WhiteList = {"Samoxx", "Mini Samoxx", "Samoxx Knight", "Samox", "Death New", "Death Ek", "Head Knocker"} -- names of players to heal as long as "HealWhiteList" is true
+ 
+--    ! ! ! ! ! ! ! ! !     DO NOT TOUCH BELOW HERE     ! ! ! ! ! ! ! ! !    --
+function AutoSio()
+local PercentHPtoHeal = (PercentHPtoHeal + (math.random((RandHP*-1),RandHP)))
+local MPpercent = ((Self.Mana() / Self.MaxMana())*100)
+local HPpercent = ((Self.Health() / Self.MaxHealth())*100)
+local SelfMP = (((SelfMP / Self.MaxMana())*100) + (math.random((RandMP*-1),RandMP)))
+local SelfHP = (((SelfHP / Self.MaxHealth())*100) + (math.random((RandHP2*-1),RandHP2)))
+local mob = Self.GetSpectators(false)
+    for i = 1, #mob do
+        if mob[i]:isPlayer() then
+            playername = mob[i]:Name()
+            AfriendPos = mob[i]:Position()
+            if (HealWarAllies and mob[i]:isWarAlly()) or (HealParty and mob[i]:isPartyMember()) or (HealWhiteList and table.find(WhiteList, playername, false)) then
+                if (mob[i]:HealthPercent() <= PercentHPtoHeal) and (MPpercent >= SelfMP) and (HPpercent >= SelfHP) and (Self.DistanceFromPosition(AfriendPos.x, AfriendPos.y, AfriendPos.z) <= 7) and (Self.Position().z == AfriendPos.z) then
+                    Self.Cast("exura sio \""..playername, 140)
+                    wait(800,900)
+                    break
+                end
+            end
+        end
+    end
+end
+while true do
+    AutoSio()
+    wait(100,125)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Sio Navi - Knights.lua
+SIZE: 2523
+<<<CONTENT>>>
+--Advenced script for elder druid who using sio spell for healing friends--
+
+local PercentHPtoHeal = 80              -- PERCENTAGE of health and below to sio party members/war allies
+local RandHP = 3                        -- Health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfMP = 500                      -- Minimum amount of mana to have when using sio (actual mana, not a percentage)
+local RandMP = 3                        -- Mana randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local SelfHP = 1000                      -- Minimum health to have before using sio (actual health, not a percentage)
+local RandHP2 = 3                       -- Self health randomization percentage (over 5% is unnecessary and can cause slow heal times)
+local HealParty = false                  -- Heal Party, true/false
+local HealWarAllies = false              -- HealWarAllies, true/false
+local HealWhiteList = true              -- Heal White list players, true/false
+ 
+local WhiteList = {"Xscape", "Samoxx Alpha", "Samoxx Beta", "Samoxx Gamma", "Samoxx Delta", "Samoxx Theta"} -- names of players to heal as long as "HealWhiteList" is true
+ 
+--    ! ! ! ! ! ! ! ! !     DO NOT TOUCH BELOW HERE     ! ! ! ! ! ! ! ! !    --
+function AutoSio()
+local PercentHPtoHeal = (PercentHPtoHeal + (math.random((RandHP*-1),RandHP)))
+local MPpercent = ((Self.Mana() / Self.MaxMana())*100)
+local HPpercent = ((Self.Health() / Self.MaxHealth())*100)
+local SelfMP = (((SelfMP / Self.MaxMana())*100) + (math.random((RandMP*-1),RandMP)))
+local SelfHP = (((SelfHP / Self.MaxHealth())*100) + (math.random((RandHP2*-1),RandHP2)))
+local mob = Self.GetSpectators(false)
+    for i = 1, #mob do
+        if mob[i]:isPlayer() then
+            playername = mob[i]:Name()
+            AfriendPos = mob[i]:Position()
+            if (HealWarAllies and mob[i]:isWarAlly()) or (HealParty and mob[i]:isPartyMember()) or (HealWhiteList and table.find(WhiteList, playername, false)) then
+                if (mob[i]:HealthPercent() <= PercentHPtoHeal) and (MPpercent >= SelfMP) and (HPpercent >= SelfHP) and (Self.DistanceFromPosition(AfriendPos.x, AfriendPos.y, AfriendPos.z) <= 7) and (Self.Position().z == AfriendPos.z) then
+                    Self.Cast("exura sio \""..playername, 140)
+                    wait(800,900)
+                    break
+                end
+            end
+        end
+    end
+end
+while true do
+    AutoSio()
+    wait(100,125)
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Smart Advanced Mage Shooter.lua
+SIZE: 9901
+<<<CONTENT>>>
+--[[
+        Instructions:
+                Attacks are prioritized least to greatest.
+ --________________________________________________________________________________________________________________________|
+                Required parameters:
+                        words = spell words or rune id
+                        min = minimum monster amount to trigger spell/rune
+                        distance = the max range of the attack
+                        Targets_1 = Creatures' Targets_1 for shooting Rune_1_ID
+                        Targets_2 = Creatures' Targets_2 for shooting Rune_2_ID
+ --________________________________________________________________________________________________________________________|
+                Optional parameters:
+                        max = the max monsters the spell will attack
+                        mana = the minimum mana you want to have before casting
+                        padding = the extra sqm's to check for players PAST the attack distance (default is 0)
+                        needsTarget = the attack needs a target (exori hur, etc)
+                        needsDirection = spells most effective when facing target (exori min)
+                        multiFloor = check for players above/below (stairhop skulling)
+                        ignoreParty = ignore player checks for party members
+                        whiteList = table of players to ignore
+                        targetList = table of monsters to attack, to attack all do not specify this option
+]]
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Smart.Rune.Shooter      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Targets_1 = {"Blightwalker", "Betrayed Wraith", "Nightmare", "Lost Soul", "Phantasm"}
+Targets_2 = {"Plaguesmith", "Dark Torturer", "Demon Outcast", "Hellhound", "Juggernaut", "Energy Elemental", "Defiler", "Son Of Verminor"} 
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Runes_ID           |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_1_ID = 3158                                                     --~ Icicle Rune
+Rune_2_ID = 3155                                                     --~ Sudden Death Rune
+Rune_3_ID = 3202                                                     --~ Thunderstorm Rune
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+-- - - - - - - - - -- ~------------: Settings :------------|-~______________________________________________________________|
+Hotkey_Controller = 45                                     --~ {Insert_45.Button}   {Registered.Hotkey}
+Automated_Casting = false                                  --~ Operated automatically {Performence, Action and Ecxecution}
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+----------------------------------------------------------------------------------------------------------------------------|
+--________________________________________________________________________________________________________________________|
+--________________________________________________________________________________________________________________________|
+attack = {}
+attack[1] = {words=Rune_3_ID, min=1, distance=9, padding=9, multiFloor=false, ignoreParty=true} --~ [1] Thunderstorm Rune
+--________________________________________________________________________________________________________________________|
+function getTargetCount(distance, padding, multiFloor, ignoreParty, whiteList, targetList)
+        local n = 0
+        padding = padding or 0
+        whiteList = whiteList or {}
+        targetList = targetList or {}
+        for i = CREATURES_LOW, CREATURES_HIGH
+        do
+                local cid = Creature.GetFromIndex(i)
+                local checkPad = cid:isPlayer() and padding or 0
+
+                if(cid:isValid() and cid:isVisible() and cid:isAlive() and cid:DistanceFromSelf() <= (distance + checkPad) and not cid:isSelf())
+                        and Automated_Casting
+                        then
+                                if(getSelfPosition().z == cid:Position().z or (multiFloor and cid:isPlayer()))
+                                        then
+                                                if(cid:isPlayer() and (not cid:isPartyMember() or not ignoreParty) and not table.find(whiteList, cid:Name(), false))
+                                                        then
+                                                                Module.Start ('Shooter')
+                                                                return 0
+                                                        elseif(cid:isMonster() and (table.find(targetList, cid:Name(), false) or #targetList<1))
+                                                                then
+                                                                        n = n + 1
+                                                                end
+                                                        end
+                                                end
+                                        end
+                                        return n
+                                end
+--________________________________________________________________________________________________________________________|
+function main()
+        for i = 1, #attack
+        do
+                local atk = attack[i]
+                local count = getTargetCount(atk.distance, atk.padding, atk.multiFloor, atk.ignoreParty, atk.whiteList, atk.targetList)
+
+                if(count > 0) and Automated_Casting
+                        then
+                                if(count >= atk.min and count <= ((atk.max == nil) and count or atk.max))
+                                        then
+                                                if(type(atk.words) == 'number')
+                                                        then
+                                                               Module.Stop ('Shooter')
+                                                               Self.UseItemWithTarget(atk.words)
+                                                        elseif (Self.CanCastSpell(atk.words) and (not atk.mana or Self.Mana() >= atk.mana))
+                                                                then
+                                                                        local target = Creature.GetByID(Self.TargetID())
+                                                                end
+                                                        end
+                                                end
+                                        end
+                                end
+--________________________________________________________________________________________________________________________|
+registerEventListener(TIMER_TICK, "main")
+--________________________________________________________________________________________________________________________|
+---------------------------------------------------------| Smart Shooter [1] |--------------------------------------------|
+Module.New ('Shooter', function(Module)
+        local c = Creature.GetByID(Self.TargetID())
+
+        if  Automated_Casting
+                and Self.TargetID() ~= 0
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                then
+                        if table.contains(Targets_1, c:Name())
+                                then
+                                        Self.UseItemWithTarget(Rune_1_ID)
+                                elseif table.contains(Targets_2, c:Name())
+                                        then
+                                                Self.UseItemWithTarget(Rune_2_ID)
+                                        end
+                                end
+                        end)
+---------------------------------------------------------| Hotkeys Register         |---------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+---------------------------------------------------------| Press Handler            |---------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'Smart Advanced Mage Shooter'")
+            Automated_Casting = false
+        else
+            print ("ON  ..  'Smart Advanced Mage Shooter'")
+            Automated_Casting = true
+        end
+    end
+end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+--__________________________________________________________________________________________________________________________|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Smart Shooter - [PageUp].lua
+SIZE: 5144
+<<<CONTENT>>>
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Spells Index List      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+
+Area_Spells_List     = {"Exori Gran", "Exori"}                    --~ Spell index arranged from the strongest to thr weakest
+Targeted_Spells_List = {"Exori Gran Ico", "Exori Ico"}            --~ Spell index arranged from the strongest to thr weakest
+Combined_Spells_List = {"Exori Gran Ico", "Exori Gran", "Exori"}  --~ Spell index arranged from the strongest to thr weakest
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Ambient       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Count = 2                                          --~ Amount of monsters are shown in screen for Area_Spells_List
+Players_Range = 3                                          --~ The space range radius among your Self.Position and players
+
+--__________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Control       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Multi_Floor  = true                                        --~ Involving several floor parts to considered PVP {Above/Below}
+-- - - - - - - - - -- ~------------: Settings :------------|-~______________________________________________________________|
+Hotkey_Controller = 33                                     --~ {PageUp_33.Button}     {Registered.Hotkey} Enabled by default
+Automated_Casting = true                                   --~ Operated automatically {Performence, Action and Ecxecution}
+
+
+--__________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Functions |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+----------------------------------------------------------------------------------------------------------------------------|
+
+---------------------------------------------------------| Smart Shooter [1] |----------------------------------------------|
+Module.New ('Smart Shooter [1]', function(Module)
+    if  Automated_Casting
+    and Self.Weapon().id > 0
+    and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Safe.Mode PVP
+    and #Self.GetTargets(1) >= Monster_Count           --~ Target: (Range) = 1 &  (Count) = Monster_Count
+    then           
+        for spellIndex = 1, #Area_Spells_List
+        do
+            Self.Cast(Area_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Smart Shooter [2] |----------------------------------------------|
+Module.New ('Smart Shooter [2]', function(Module)
+    if  Automated_Casting
+    and Self.Weapon().id > 0
+    and Self.TargetID() ~= 0
+    and Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Safe.Mode PVP
+    and #Self.GetTargets(1) == 1                       --~ Target: (Range) = 1  & (Count) = 1
+    then
+        for spellIndex = 1, #Combined_Spells_List
+        do
+            Self.Cast(Combined_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Smart Shooter [3] |----------------------------------------------|
+Module.New ('Smart Shooter [3]', function(Module)
+    if  Automated_Casting
+    and Self.Weapon().id > 0
+    and Self.TargetID() ~= 0                               --~ Mode:   Require Targetting
+    and not Self.isAreaPvPSafe(Players_Range, Multi_Floor) --~ Mode:   Ignore Players
+    and #Self.GetTargets(1) >= 1                           --~ Target: (Range) = 1  & (Count) >= 1
+    then
+        for spellIndex = 1, #Targeted_Spells_List
+        do
+            Self.Cast(Targeted_Spells_List[spellIndex])
+        end
+    end
+end)
+---------------------------------------------------------| Hotkeys Register         |---------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+---------------------------------------------------------| Press Handler            |---------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+
+        if Automated_Casting
+            then
+            print ("OFF ..  'Smart Shooer'")
+            Automated_Casting = false
+        else
+            print ("ON  ..  'Smart Shooer'")
+            Automated_Casting = true
+        end
+    end
+end
+--__________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------| <<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Soft Boot Forever.lua
+SIZE: 594
+<<<CONTENT>>>
+Module.New("SoftSwitcher", function(Softs)
+
+local OtherBootID = 6529  -- Item ID of other boots
+
+local Mana = 99999999  -- Mana to equip or remove softs
+
+	if (Self.Feet().id ~= 6529) and (Self.ItemCount(6529) >= 1) and (Self.Mana() <= Mana) and (Self.isInPz() == false) then
+
+		Self.Equip(6529, "feet")
+
+	elseif (Self.Feet().id ~= OtherBootID) and (Self.ItemCount(OtherBootID) >= 1) and (Self.Mana() > Mana) or (Self.isInPz() and Self.Feet().id ~= OtherBootID) then
+
+		Self.Equip(OtherBootID, "feet")
+
+	end
+
+	Softs:Delay(200 * math.random(3,15)) -- 600ms to 3000ms delay
+
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Soft Boots - Self-Repair.lua
+SIZE: 1060
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ Soft Boots ~--|~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Self_Say_Repair   = true                                       --~ Recharge Soft Boots by Casting Self_Repair_Spell
+-- - - - - - - - - -- ~--------------------~ Spells ~----------------|-~__________________________________________________|
+local Self_Repair_Spell = "!SoftBoots"                               --~ Recharge Soft Boots by Casting This Word
+
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+Module.New ('Self Say Repair',    function(Module)
+    if Self_Say_Repair and Self.ItemCount (6530) > 0
+        then
+        print ("Soft Boots is worn, Self-Repairing..")
+        wait (1500)
+        
+        Self.Say (Self_Repair_Spell)
+
+        print ("Soft Boots was repaired Successfully")
+    end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Soft Boots Forever.lua
+SIZE: 315
+<<<CONTENT>>>
+Module.New('Soft Boots Forever', function(Module)
+
+	local Main_BP = Container.GetFirst()
+
+	if Self.ItemCount (6529) > 0 and Self.Feet().id ~= 3549 and not Self.isInPz()
+		then
+
+		Self.Equip(6529, "feet")
+
+	elseif Self.isInPz()
+		then
+
+		Self.Dequip("feet", Main_BP)
+
+	end
+	
+	Module:Delay(1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Spear Ammo Changer.lua
+SIZE: 1622
+<<<CONTENT>>>
+--Change small stone to spear or other weapon when your ammo is low--
+--Weapon Switcher Settings--
+local AmmoWeaponID = 16141 -- ID of weapon you are training with. (Default: Small Stones)
+local LowAmmoWeaponID = 7367 -- ID of weapon you want to switch to when low on ammo. (Default: Spears)
+local MainWeaponID = 14768 -- ID of weapon you want to switch to when low on ammo. (Default: Spears) 
+
+local SwitchOnLowAmmo = true -- Set to true if you want to switch to alternate weapon on low ammo.
+local SwitchAmmoCount = 1 -- Amount of ammo to switch to alternate weapon at.
+local SwitchWeaponBack = 100 -- Amount of ammo to switch to main weapon at.
+
+local WeaponSwitcher = Module.New('Weapon Switcher', function()
+   if (SwitchOnLowAmmo) then
+        if (Self.Ammo().id == AmmoWeaponID and Self.Ammo().count <= SwitchAmmoCount) then
+            if (MoveWeapon(LowAmmoWeaponID) and AlertOnLowAmmo) then alert() end
+        end
+        if (Self.Ammo().id == AmmoWeaponID and Self.Ammo().count <= SwitchWeaponBack) then
+            if (MoveWeapon(MainWeaponID) and AlertOnLowAmmo) then alert() end
+        end
+    end
+    wait(1000, 2000)
+end, false)
+
+function MoveWeapon(ItemID)
+    local container = Container.GetFirst()
+    while (container:isOpen()) do
+        for spot = 0, container:ItemCapacity() do
+            if (container:GetItemData(spot).id == ItemID) then
+                return (container:MoveItemToEquipment(spot, 'weapon'))
+            end
+        end
+        container = container:GetNext()
+    end
+    return false
+end
+
+if (SwitchOnLowAmmo) then WeaponSwitcher:Start() end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Stamina Refiller.lua
+SIZE: 1070
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Stamina Refiller       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Stamina_Refiller = true                                              --~ Enable or Disable Function Execution.
+Stamina_Refil_ID = 20138                                             --~ The Stamina Refil Item ID to be used.
+Current_Stamina  = 15 * 60                                           --~ Amount of Stamina to use Stamina_Refil_ID Item.
+
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+-----------------------------------------------| Stamina Refiller      |--------------------------------------------------|
+Module.New ('Stamina Refiller', function(Module)
+	if Stamina_Refiller
+		and Self.Stamina() <= (Current_Stamina)
+		and Self.ItemCount (Stamina_Refil_ID) >= (1)
+		then
+		Self.UseItemWithMe(Stamina_Refil_ID)
+	end
+	end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Sudden Death Rune.lua
+SIZE: 86
+<<<CONTENT>>>
+Module.New ('Sudden Death Rune', function(Module)
+	Self.UseItemWithTarget(3155)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Surprise Bag.lua
+SIZE: 1288
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|         Stamina Refiller       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Main_Backpack = "crystal backpack"                                   --~ The Main_Backpack name that you are wearing it.
+Same_Window = true                                                   --~ true opens in the same window, false opens in a new window.
+Surprise_Bag_ID_1 = 6570                                             --~ The Surprise Bag Item ID_1 to be used.
+Surprise_Bag_ID_2 = 6571                                             --~ The Surprise Bag Item ID_2 to be used.
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+-----------------------------------------------| Stamina Refiller      |--------------------------------------------------|
+Module.New ('Surprise Bag', function(Module)
+    -- local BP_1 = Container(Main_Backpack)
+
+    if Self.ItemCount (Surprise_Bag_ID_1) >= (1)
+        or Self.ItemCount (Surprise_Bag_ID_2) >= (1)
+        then
+            alert()
+            -- Container:UseItem(2, Same_Window)
+        end
+    end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Targeted + Area - [Home].K.lua
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Targeted - [Insert].K.lua
+SIZE: 0
+<<<CONTENT>>>
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Targeted Spell Last SD.lua
+SIZE: 1728
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spells_List = {"Exori Vis"}                                --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Range = 3                                                    --~ Minimun Monsters_Range for execution >=
+Monster_Count = 1                                                    --~ Minimun Monsters_Count for execution >=
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Targeted Spell', function(Module)
+    if  Self.ItemCount (3155) <= 0
+    and Self.TargetID() ~= 0
+    and #Self.GetTargets(Monster_Range) >= Monster_Count
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then           
+        for spellIndex = 1, #Spells_List
+        do
+            Self.Cast(Spells_List[spellIndex])
+        end
+    end
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Targeting Changer.lua
+SIZE: 3539
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|      Targeting List      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Target_1 = "Wine Cask"
+local Target_2 = "Liqour Spirit"
+--________________________________________________________________________________________________________________________|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+Module.New ("Wine Cask Targeting",     function(module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i)
+
+        if creature:isValid()
+            and creature:ID() ~= Self.ID()
+            then
+                if creature:isOnScreen()
+                    and creature:isVisible()
+                    and creature:isAlive()
+                    then
+                        local name = creature:Name()
+
+                        if creature:DistanceFromSelf() >= 1
+                            then
+                                if name == Target_1
+                                    then
+                                        creature:Attack()
+                                        Self.Cast ("ExorI Moe Ico", 20)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end)
+--________________________________________________________________________________________________________________________|
+Module.New ("Liqour Spirit Targeting", function(module)
+    for i = CREATURES_LOW, CREATURES_HIGH
+    do
+        local creature = Creature.GetFromIndex(i)
+
+        if creature:isValid()
+            and creature:ID() ~= Self.ID()
+            then
+
+                if creature:isOnScreen()
+                    and creature:isVisible()
+                    and creature:isAlive()
+                    then
+
+                        local name = creature:Name()
+
+                        if creature:DistanceFromSelf() >= 1
+                            then
+                                if name == Target_2
+                                    then
+                                        Module.Stop ("Wine Cask Targeting")
+                                        creature:Attack()
+                                        Self.UseItemWithTarget(3155)
+                                    end
+                                end
+                            elseif not creature:isOnScreen()
+                                and not creature:isVisible()
+                                and not creature:isAlive()
+                                then
+                                    local name = creature:Name()
+
+                                    if creature:DistanceFromSelf() >= 1
+                                        then
+                                            Module.Start ("Wine Cask Targeting")
+                                        end
+                                    end
+                                end
+                            end
+                        end)
+--________________________________________________________________________________________________________________________|
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Training Monk - ( Mage ) Speller.lua
+SIZE: 246
+<<<CONTENT>>>
+
+Module.New('Training Monk Mage Speller', function(saySpell)
+	if not Self.isPzLocked() and Self.CanCastSpell ("Exura Vita") and Self.CanCastSpell ("Utana Vid")
+		then
+		Self.Cast ("Exura Vita", 160)
+		Self.Cast ("Utana Vid", 440)
+	end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Traveling Maker.lua
+SIZE: 6855
+<<<CONTENT>>>
+--[[
+_______________________________________________________________________________________________________________________________________|
+
+--------------------------------------------------------~ Travelling Modules ~---------------------------------------------------------|
+_______________________________________________________________________________________________________________________________________|
+Illustration:
+____________|
+
+local City_Var, Var_X_Axis, Var_Y_Axis, Var_Z_Axis = "---------", 00000, 00000, 0            --~ { City Index By Letters }
+
+--~ A City Name, (X-Point), (Y-Point), (Z-Point) of stand point belong to NPC_Ship on City_Var ]]
+
+--____________________________________________[ A ]____________________________________________________________________________________|
+local City_A, A_X_Axis, A_Y_Axis, A_Z_Axis = "Ankrahmun", 00000, 00000, 0          --~ { Ankrahmun, Ab'Dendriel }
+
+--____________________________________________[ Y ]____________________________________________________________________________________|
+local City_Y, Y_X_Axis, Y_Y_Axis, Y_Z_Axis = "Yalahar", 32310, 32210, 6            --~ { Yalahar }
+
+--_____________________________________________________________________________________________________________________________________|
+
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")
+
+--_________________________________________________~ Labels ~______________________________________________________________|
+function onWalkerSelectLabel(Label)
+--_______________________________________________________________________--
+------------> F ~--------------~ Travel to A ~---------------------------
+    if Label == "Travel to A"
+        then
+        print ("Traveling to "..City_A.." City ..")
+
+        Walker.Stop()
+
+        Self.SayToNpc ({"hi",City_A, "yes"}, 300)
+
+        gotoLabel("CH Travel to A")
+
+        Walker.Start()
+------------> F ~--------------~ Travel to Y ~---------------------------
+        elseif Label == "Travel to Y"
+            then
+            print ("Traveling to "..City_Y.." City ..")
+
+            Walker.Stop()
+
+            Self.SayToNpc ({"hi",City_Y, "yes"}, 300)
+
+            gotoLabel("CH Travel to Y")
+
+            Walker.Start()
+
+--_______________________________________________________________________--
+------------> F ~--------------~ CH Travel to A ~------------------------
+        elseif Label == "CH Travel to A" then
+
+            print ("Checking Travel to "..City_A.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == A_X_Axis and Self.Position().y == A_Y_Axis and Self.Position().z == A_Z_Axis)
+                then
+
+                print ("Failed to Travel to "..City_A.." City ..")
+                wait (1500)
+                gotoLabel ("Travel to A")
+
+            else
+                print ("Travelled to "..City_A.." City Successfully")
+                wait (1500)
+
+            end
+
+            Walker.Start()
+------------> F ~--------------~ CH Travel to Y ~------------------------
+        elseif Label == "CH Travel to Y" then
+
+            print ("Checking Travel to "..City_Y.." City ..")
+            wait (1500)
+
+            if (Self.Position().x == Y_X_Axis and Self.Position().y == Y_Y_Axis and Self.Position().z == Y_Z_Axis)
+                then
+
+                print ("Failed to Travel to "..City_Y.." City ..")
+                wait (1500)
+                gotoLabel ("Travel to Y")
+
+            else
+                print ("Travelled to "..City_Y.." City Successfully")
+                wait (1500)
+
+            end
+
+            Walker.Start()
+        end
+    end
+
+
+
+--[[
+__________________________________________________________________________________________________________________________|
+
+_--------------------------------------------------~ Index Labels list ~--------------------------------------------------|
+__________________________________________________________________________________________________________________________|
+
+Here is a list with all available Labels that can be used:
+_________________________________________________________|
+
+
+___________________
+Travel to A
+Travel to B
+Travel to C
+Travel to D
+Travel to E
+Travel to F
+Travel to G
+Travel to H
+Travel to I
+Travel to J
+Travel to K
+Travel to L
+Travel to M
+Travel to N
+Travel to O
+Travel to P
+Travel to Q
+Travel to R
+Travel to S
+Travel to T
+Travel to U
+Travel to V
+Travel to W
+Travel to X
+Travel to Y
+Travel to Z
+
+
+___________________
+CH Travel to A
+CH Travel to B
+CH Travel to C
+CH Travel to D
+CH Travel to E
+CH Travel to F
+CH Travel to G
+CH Travel to H
+CH Travel to I
+CH Travel to J
+CH Travel to K
+CH Travel to L
+CH Travel to M
+CH Travel to N
+CH Travel to O
+CH Travel to P
+CH Travel to Q
+CH Travel to R
+CH Travel to S
+CH Travel to T
+CH Travel to U
+CH Travel to V
+CH Travel to W
+CH Travel to X
+CH Travel to Y
+CH Travel to Z
+
+
+__________________________________________________________________________________________________________________________|
+
+Cities & Islands Names Reference Guide:
+______________________________________|
+
+
+___________________
+[A]
+----------
+Ankrahmun
+Ab'Dendriel
+
+___________________
+[B]
+----------
+Banuta
+
+___________________
+[C]
+----------
+Carlin
+Cormaya
+Calassa
+Centre
+Chor
+
+___________________
+[D]
+----------
+Darashia
+Darama
+
+___________________
+[E]
+----------
+Edron
+Eremo
+East
+
+___________________
+[F]
+----------
+Farmine
+Fenrock
+Fibula
+Folda
+Femur Hills
+
+___________________
+[G]
+----------
+Goroma
+Gray Island
+
+___________________
+[H]
+----------
+Helheim
+
+___________________
+[I]
+----------
+Isle of the Kings
+Island of Destiny
+
+___________________
+[K]
+----------
+Krailos
+Kazordoon
+
+___________________
+[L]
+----------
+Liberty Bay
+
+___________________
+[M]
+----------
+Mistrock
+Meriana
+Meluna
+
+___________________
+[N]
+----------
+Nargor
+Nibelor
+
+___________________
+[O]
+----------
+Oramond
+Okolnir
+
+___________________
+[P]
+----------
+Port Hope
+Peg Leg
+Passage
+
+___________________
+[R]
+----------
+Roshamuul
+Raider Camp
+
+___________________
+[S]
+----------
+Senja
+Svargrond
+
+___________________
+[T]
+----------
+Thais
+Tibia
+Tyrsung
+Transport
+
+___________________
+[V]
+----------
+Venore
+Vengoth
+Vega
+
+___________________
+[W]
+----------
+West
+
+___________________
+[Y]
+----------
+Yalahar
+
+
+______________________________________
+Reserved Unused Index:
+_____________________|
+
+ [J] - [Q] - [U] - [X] - [Z]
+
+
+__________________________________________________________________________________________________________________________|
+Created.By :  Samoxx
+____________________|
+
+
+--]]
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Utura Gran.lua
+SIZE: 166
+<<<CONTENT>>>
+Module.New ('Intense Recovery', function(Module)
+	if not Self.isInPz()
+		and Self.CanCastSpell (Runner_Spell)
+		then
+		Self.Cast ("Utura Gran", 165)
+	end
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Wand of Darkness.lua
+SIZE: 1478
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Wand of Darkness   |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Wand_of_Darkness = true                                              --~ Auto Conjuring Wand of Darkness For Sorcerers.
+Normal_Weapon_ID = 25700                                             --~ The ID of The Normal Wand or Rod. (Dream Blossom Staff)
+
+-----------------------------------------------------| Wand of Darkness     |---------------------------------------------|
+Module.New ('Wand of Darkness',     function(Module)
+
+	if Wand_of_Darkness
+		and Self.Weapon().id ~= 25760
+		and Self.ItemCount (25760) >= 1
+		then 
+		print ("Equip Wand of Darkness ..")
+
+		Self.Equip (25760, "weapon")
+	end
+
+    if Wand_of_Darkness
+        and Self.Weapon().id ~= Normal_Weapon_ID
+        and Self.ItemCount (25760) ~= 1
+        then
+        print ("Equip Normal Weapon ..\n{ Wand or Rod }")
+
+        Self.Equip (Normal_Weapon_ID, "weapon")
+    end
+
+    if Wand_of_Darkness
+        and not Self.isInPz()
+        and Self.Mana() >= 250
+        and Self.Weapon().id ~= 25760
+	    and Self.ItemCount (25760) ~= 1
+	    and Self.CanCastSpell ("Exevo Gran Mort")
+	    then
+	    print ("Conjuring Wand of Darkness ..")
+
+	    Self.Cast ("Exevo Gran Mort", 250)
+	end
+	Module:Delay (10000) -- 10 Seconds
+	end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Weapon Changer ( EK ).lua
+SIZE: 604
+<<<CONTENT>>>
+
+Normal_Weapon    = "Arcane Staff"
+Special_Weapon   = "Fire Sword"
+Special_Monsters = {"Ghost"}
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+
+Module("Weapon Changer", function(self)
+	local c = Creature(Self.TargetID())
+	local useSpecial = c and table.find(Special_Monsters, c:Name())
+
+	if useSpecial and Self.Weapon().id ~= Special_Weapon
+		then
+		Self.Equip(Special_Weapon, "weapon")
+
+		elseif not useSpecial and Self.Weapon().id ~= Normal_Weapon
+			then
+			Self.Equip(Normal_Weapon, "weapon")
+		end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Weapon Changer ( Mage ).lua
+SIZE: 1427
+<<<CONTENT>>>
+-------------------------------------------------------------------------------------------------
+-- Target names are case sensitive! So if the target is a rat you should write "Rat", not "rat".-
+-------------------------------------------------------------------------------------------------
+
+Target1 = "Rotworm"
+Wand1 = "magic sword"
+
+Target2 = "Skeleton"
+Wand2 = "magic sword"
+
+Target3 = "Slime"
+Wand3 = "wand of defiance"
+------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------
+
+Wand1ID = Item.GetID(Wand1)
+Wand2ID = Item.GetID(Wand2)
+Wand3ID = Item.GetID(Wand3)
+function getTargetName()
+local cid = Self.GetSpectators()
+	for i = 1, #cid do
+		if cid[i]:ID() == Self.TargetID() then 
+			TargetName = cid[i]:Name()
+			break
+		else
+			TargetName = 0
+		end
+	end
+	return TargetName
+end
+Module.New("Wand switcher", function()
+Target = getTargetName()
+	if Target == Target1 and Self.Weapon().id ~= Wand1ID then 
+		Self.Equip(Wand1, "weapon") 
+	elseif Target == Target2 and Self.Weapon().id ~= Wand2ID then 
+		Self.Equip(Wand2, "weapon") 
+	elseif Target == Target3 and Self.Weapon().id ~= Wand3ID then 
+		Self.Equip(Wand3, "weapon") 
+	end
+wait(1000)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\Wild Growth Advanced.lua
+SIZE: 7313
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|  Position Spots_ID Index List  |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+X_1, Y_1, Z_1 = 32637, 32578, 12
+X_2, Y_2, Z_2 = 32637, 32579, 12
+X_3, Y_3, Z_3 = 32637, 32580, 12
+X_4, Y_4, Z_4 = 00000, 00000, 0
+X_5, Y_5, Z_5 = 00000, 00000, 0
+X_6, Y_6, Z_6 = 00000, 00000, 0
+X_7, Y_7, Z_7 = 00000, 00000, 0
+X_8, Y_8, Z_8 = 00000, 00000, 0
+X_9, Y_9, Z_9 = 00000, 00000, 0
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 33                                               --~ {PageUp_33.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Rune_ID Index        |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3156                                                       --~ Wild Growth Rune_ID
+Item_Map_ID = {2130}                                                 --~ The Item_Map_ID, Wild Growth & Magic Wall
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function (Do NOT EDIT BELOW) |.*.*.*.*.*.*.*.*..*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ("Wild Growth", function(Module)
+    for index, container in Container.iContainers()
+    do
+        for slot, item in container:iItems()
+        do
+            if (item.id == Rune_ID)
+                then
+                    if Automaion_State
+                        then
+                            if not table.contains(Item_Map_ID, Map.GetTopUseItem(X_1, Y_1, Z_1).id)
+                                then
+                                    local status = container:UseItemWithGround(slot, X_1, Y_1, Z_1)
+
+                                    elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_2, Y_2, Z_2).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_2, Y_2, Z_2)
+
+                                        elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_3, Y_3, Z_3).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_3, Y_3, Z_3)
+
+                                        elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_4, Y_4, Z_4).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_4, Y_4, Z_4)
+
+                                        elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_5, Y_5, Z_5).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_5, Y_5, Z_5)
+
+                                        elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_6, Y_6, Z_6).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_6, Y_6, Z_6)
+
+                                        elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_7, Y_7, Z_7).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_7, Y_7, Z_7)
+
+                                        elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_8, Y_8, Z_8).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_8, Y_8, Z_8)
+
+                                        elseif not table.contains(Item_Map_ID, Map.GetTopUseItem(X_9, Y_9, Z_9).id)
+                                    then
+                                        local status = container:UseItemWithGround(slot, X_9, Y_9, Z_9)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Wild Growth"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Wild Growth")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Wild Growth"
+                    HudUpdateState()
+                    print("OFF:  Wild Growth")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Wild Growth"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 350, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 350, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\[ HUD ] Loot Icons.lua
+SIZE: 8215
+<<<CONTENT>>>
+-- Items that have no NPC value or should have their own value can be added here
+local customValues = {
+	--Template: [ID] = value
+
+	[19083] = 150000, -- silver raid token
+}
+
+-- Items that should not be displayed can be added here
+local disabledItems = {"amphora", "arrow", "axe", "banana skin", "banana", "battle axe", "battle shield", "beetroot", "blank rune", "blue rose", "blue tapestry", "blueberry", "bolt", "bone club", "bone shield", "bone sword", "bone", "bottle", "bowl of glooth soup", "bowl", "brass helmet", "brass legs", "brass shield", "bread", "broom", "brown bread", "brown flask", "brown mushroom", "bulb of garlic", "bunch of wheat", "burst arrow", "candlestick", "candy cane", "cape", "carrot", "chain armor", "chain helmet", "chain legs", "cheese", "cherry", "cleaver", "closed trap", "coat", "coconut", "coloured egg", "combat knife", "concentrated demonic blood", "cookie", "copper shield", "corncob", "crowbar", "crystalline arrow", "cucumber", "dagger", "deepling filet", "dirty fur", "doublet", "dragon ham", "drill bolt", "earth arrow", "egg", "envenomed arrow", "fish tail", "fish", "fishing rod", "flaming arrow", "flash arrow", "fur bag", "glooth sandwich", "glooth spear", "glooth steak", "gold coin", "grapes", "grave flower", "green tapestry", "green tunic", "ham", "hand axe", "hatchet", "haunch of boar", "hunting spear", "inkwell", "insectoid eggs", "jalapeño pepper", "katana", "knife", "lamp", "leather armor", "leather boots", "leather helmet", "leather legs", "longsword", "lute", "lyre", "mace", "machete", "mango", "meat", "melon", "mirror", "mouldy cheese", "mushroom pie", "onyx arrow", "orange", "orichalcum pearl", "panpipes", "party hat", "party trumpet", "pear", "pick", "piece of iron", "piercing bolt", "pirate bag", "pitchfork", "plate shield", "plate", "plum", "poison arrow", "potato", "power bolt", "prismatic bolt", "pumpkin", "rapier", "raspberry", "rat cheese", "red apple", "red rose", "roll", "rolling pin", "rope", "royal spear", "rum flask", "sabre", "sandals", "saw", "scale armor", "scarf", "scroll", "scythe", "shiver arrow", "short sword", "shovel", "sickle", "simple arrow", "simple dress", "simple fanfare", "skull candle", "skull", "small axe", "small blue pillow", "small pitchfork", "small stone", "small white pillow", "sniper arrow", "soft cheese", "soldier helmet", "spear", "spellbook", "staff", "steel shield", "strawberry", "studded armor", "studded club", "studded helmet", "studded legs", "studded shield", "swampling club", "sword", "tarsal arrow", "tomato", "torch", "viking helmet", "viper star", "vortex bolt", "war drum", "watch", "waterskin", "white mushroom", "wooden flute", "wooden hammer", "wooden shield", "wooden spoon", "worm", "yellow pillow"}
+
+-- Do you want to show the amount of the looted item next to the icon?
+local showAmount = true
+
+-------------------------
+-------------------------
+--  DO NOT EDIT BELOW  --
+-------------------------
+-------------------------
+
+local itemExceptions = {
+	["cookies"] = "cookie",
+	["mushroom pies" ] = "mushroom pie",
+	["gooey masses" ] = "gooey mass",
+}
+
+local pluralExceptions = {
+	{"knives", "knife"},
+	{"pieces of *", "piece of "},
+	{"*pieces of", "piece of "},
+	{"bunches of *", "bunch of "},
+	{"haunches of *", "haunch of "},
+	{"flasks of *", "flask of "},
+	{"veins of *", "vein of "},
+	{"bowls of *", "bowl of "},
+	{"sandwiches", "sandwich"}
+}
+
+local pluralEndings = {
+	{"che", "ch"},
+	{"she", "sh"},
+	{"ie", "y"},
+	{"ve", "fe"},
+	{"oe", "o"},
+	{"ze", "z"}
+}
+
+function string:explode(div)
+	if (div == '') then
+		return false
+	end
+	local pos, arr = 0, {}
+	for st, sp in function() return string.find(self, div, pos, true) end do
+		table.insert(arr, string.sub(self, pos, st - 1))
+		pos = sp + 1
+	end
+	table.insert(arr, string.sub(self, pos))
+	for i = 1, #arr do
+		arr[i] = arr[i]:trim()
+	end
+	return arr
+end
+
+function sortTableByKeys(t, f)
+	local a = {}
+	for n in pairs(t) do
+		table.insert(a, n)
+	end
+	table.sort(a, f)
+	local i = 0
+	local iter = function ()
+		i = i + 1
+		if type(a[i]) == "nil" then
+			return nil
+		else
+			return a[i], t[a[i]]
+		end
+	end
+	return iter
+end
+
+for i = 1, #disabledItems do
+	disabledItems[i] = disabledItems[i]:lower()
+end
+
+local creaturesKilled = {}
+function _LootMessageProxy(proxy, message)
+	if not message:find(": nothing") then
+		local dimensionsHUD = HUD.GetMainWindowDimensions()
+
+		for i = 1, #creaturesKilled do
+			local creatureLoot = creaturesKilled[i]
+			creaturesKilled[i][3]:Destroy()
+			for j = #creatureLoot[2], 1, -1 do
+				local item = creatureLoot[2][j]
+				creaturesKilled[i][4][#creaturesKilled[i][2] - j]:Destroy()
+				if showAmount and item.amount > 1 then
+					creaturesKilled[i][5][#creaturesKilled[i][2] - j]:Destroy()
+				end
+			end
+		end
+
+		if creaturesKilled[math.floor(dimensionsHUD.gamewindowh/50)] then
+			table.remove(creaturesKilled, 1)
+		end
+
+		local creature = message:match("Loot of .*:")
+		local message = message:gsub("Loot of .*:", "")
+		local message = message:lower()
+		local messageSplit = message:explode(", ")
+
+		local temp_itemsLooted = {}
+		for i = 1, #messageSplit do
+			local split = messageSplit[i]
+
+			local amount = tonumber(split:match("^(%d+)"))
+			if amount then
+				split = split:gsub("^%d+ ", "")
+				if itemExceptions[split] then
+					split = split:gsub(split, itemExceptions[split])
+				else
+					for j = 1, #pluralExceptions do
+						local pluralException = pluralExceptions[j]
+						if split:find(pluralException[1]) then
+							split = split:gsub(pluralException[1], pluralException[2])
+							break
+						end
+					end
+					if split:find("s$") then
+						split = split:sub(1, -2)
+						for j = 1, #pluralEndings do
+							local pluralEnding = pluralEndings[j]
+							if split:find(pluralEnding[1].."$") then
+								split = split:gsub(pluralEnding[1].."$", pluralEnding[2])
+								break
+							end
+						end
+					end
+				end
+			end
+
+			amount = amount and amount or 1
+			split = split:gsub("^a ", "")
+			split = split:gsub("^an ", "")
+
+			if not table.contains(disabledItems, split) then
+				local itemID = Item.GetID(split)
+				if itemID > 0 then
+					if not temp_itemsLooted[itemID] then
+						temp_itemsLooted[itemID] = amount
+					else
+						temp_itemsLooted[itemID] = temp_itemsLooted[itemID] + amount
+					end
+				end
+			end
+		end
+
+		local temp2_itemsLooted = {}
+		for itemID, itemAmount in pairs(temp_itemsLooted) do
+			local value = customValues[itemID] and customValues[itemID] or Item.GetValue(itemID)
+			local totalValue = itemAmount * value
+			while temp2_itemsLooted[totalValue] do totalValue = totalValue + 1 end
+			temp2_itemsLooted[totalValue] = {id = itemID, value = value, amount = itemAmount}
+		end
+
+		local itemsLooted = {}
+		for totalValue, itemData in sortTableByKeys(temp2_itemsLooted) do
+			itemsLooted[#itemsLooted + 1] = itemData
+		end
+
+		if #itemsLooted > 0 then
+			creaturesKilled[#creaturesKilled+1] = {creature, itemsLooted}
+		end
+
+		for i = 1, #creaturesKilled do
+			local creatureLoot = creaturesKilled[i]
+			creaturesKilled[i][3] = HUD.New(dimensionsHUD.gamewindowx + dimensionsHUD.gamewindoww + 10, ((i - 1) * 50) + 10, creaturesKilled[i][1], 102, 102, 255)
+			creaturesKilled[i][4], creaturesKilled[i][5] = {}, {}
+			for j = #creatureLoot[2], 1, -1 do
+				local item = creatureLoot[2][j]
+				creaturesKilled[i][4][#creaturesKilled[i][2] - j] = HUD.New(((#creaturesKilled[i][2] - j) * 40) + dimensionsHUD.gamewindowx + dimensionsHUD.gamewindoww + 12, ((i - 1) * 50) + 23, item.id, 255, 255, 255)
+				creaturesKilled[i][4][#creaturesKilled[i][2] - j]:SetItemSize(32)
+				creaturesKilled[i][4][#creaturesKilled[i][2] - j]:SetItemCount(item.amount)
+				if showAmount and item.amount > 1 then
+					creaturesKilled[i][5][#creaturesKilled[i][2] - j] = HUD.New(((#creaturesKilled[i][2] - j) * 40) - 1 + dimensionsHUD.gamewindowx + dimensionsHUD.gamewindoww + 12, ((i - 1) * 50) + 44, ((item.amount and item.amount > 0) and tostring(item.amount) or "?"), 255, 255, 255)
+				end
+			end
+		end
+	end
+end
+
+LootMessageProxy.OnReceive("LootMessageProxy", _LootMessageProxy)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\[ HUD ] Loot List.lua
+SIZE: 6522
+<<<CONTENT>>>
+_CONFIG =
+{
+	items = {},
+	ready = false,
+	topic = -1,
+	lastItemHUDIndex = 0
+}
+
+_CHANNEL_NAMES =
+{
+	NORMAL = '[Loot HUD]',
+	CONFIG = '[Loot HUD-Config]',
+	ERROR = '[!Loot HUD-Error]'
+}
+
+_HUDS =
+{
+	items = {}
+}
+
+_TEXTCOLORS =
+	{
+        BLACK = {R = 1, G = 1, B = 1},
+        ORANGE = {R = 255, G = 165, B = 0},
+        BLUE = {R = 30, G = 144, B = 255},
+        CORNSILK = {R = 205, G = 200, B = 177},
+        WHITE = {R = 255, G = 255, B = 255},
+        GREEN = {R = 107, G = 142, B = 35},
+        RED = {R = 178, G = 34, B = 34},
+    }
+
+function string:split(DELIMITER) -- Working
+	assert(type(DELIMITER) == [[string]], sprintf([[bad argument #1 to 'string:split' (string expected, got %s)]], type(DELIMITER)))
+
+	local RETURN_VALUE, FROM = {}, 1
+	local DELIMITER_FROM, DELIMITER_TO = string.find(self, DELIMITER, FROM)
+
+	while (DELIMITER_FROM) do
+		table.insert(RETURN_VALUE, string.sub(self, FROM, DELIMITER_FROM - 1))
+		
+		FROM = DELIMITER_TO + 1
+		DELIMITER_FROM, DELIMITER_TO = string.find(self, DELIMITER, FROM )
+	end
+
+	table.insert(RETURN_VALUE, string.sub(self, FROM))
+
+	return RETURN_VALUE
+end
+
+function sprintf(FORMAT_STRING, ...) -- Working
+	return #{...} > 0 and tostring(FORMAT_STRING):format(...) or tostring(FORMAT_STRING)
+end
+
+
+function onSay(channel, msg)
+
+	msg = msg:lower()
+	channel:SendYellowMessage(Self.Name(), msg)
+	if msg == '/config' then
+		if _CONFIG.ready then 
+			channel:SendOrangeMessage(_CHANNEL_NAMES.NORMAL, 'El script ya se encuentra configurado.')
+		else
+			
+			channel:SendOrangeMessage(_CHANNEL_NAMES.CONFIG, 'Ingresa los nombres/ids de los items que deseas organizar. Ejemplo: gold coin, boots of haste, 2195')
+			_CONFIG.topic = 1
+		end
+	elseif msg ~= '' and _CONFIG.topic == 1 then
+		--items 
+		--parse items
+		local added = 0
+		local str = msg:split(',')
+		if #str > 0 then --hay items
+			for _, it in ipairs(str) do
+				local ws = string.sub(it, 1, 1)
+				if ws == ' ' then
+					it = string.sub(it, 2, string.len(it))
+				end
+				if type(it) == 'string' then
+					if Item.GetID(it) ~= '<invalid>' then
+						table.insert(_CONFIG.items, {id = Item.GetID(it), looted = 0})
+						added = added + 1
+					else
+						channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Item con el nombre \'' .. it .. '\' no existe. Verifica que el nombre es correcto y no estas colocando el nombre en plural.')
+					end
+				elseif type(it) == 'number' then
+					if Item.GetName(it) ~= '<invalid>' then
+						table.insert(_CONFIG.items, {id = it, looted = 0})
+						added = added + 1
+					else
+						channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Item con el id \'' .. it .. '\' no existe. Verifica que el id es correcto.')
+					end
+				else
+					channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Elemento \'' .. it .. '\' no reconocido.')
+				end
+			end
+		else
+			channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'Por favor ingresa una combinacion de nombre/ids de items validos.')
+		end
+		
+		if added > 0 then
+			channel:SendOrangeMessage(_CHANNEL_NAMES.CONFIG, 'Se han agregado ' .. added .. ' items a la lista.')
+			_CONFIG.ready = true
+			--show items hud
+			local index = 0
+			local idh = 0
+			for _, item in ipairs(_CONFIG.items) do
+				local hud = HUD.New(0,0,'',0,0,0)
+				hud:SetPosition(10, 5 + index*16)
+				hud:SetText(Item.GetName(item.id) .. ': ' .. item.looted)
+				hud:SetTextColor(_TEXTCOLORS.ORANGE.R, _TEXTCOLORS.ORANGE.G, _TEXTCOLORS.ORANGE.B)
+				table.insert(_HUDS.items, {id = idh, hud = hud, thing = Item.GetName(item.id), count = item.looted})
+				_CONFIG.lastItemHUDIndex = index
+				index = index + 1
+				idh = idh + 1
+			end
+		else
+			channel:SendOrangeMessage(_CHANNEL_NAMES.ERROR, 'No se ha agregado ningun item a la lista. Por favor ingresa correctamente el nombre/id de los items, separados por comas si es mas de uno.')
+			_CONFIG.topic = 1
+		end
+	end
+end
+
+function tablefind(t, value, field)
+    for n = 1, #t do
+		if(t[n].field == value)then
+			return true
+		end
+    end
+    return false
+end
+
+function ParseLootMessage(MESSAGE_POINTER, WITH_QUANTITY) -- Working
+	
+	local LOOT_INFO, LOOT_INFO_TEMP = {NAME = [[]], ITEMS = {}}
+	
+	LOOT_INFO.NAME, LOOT_INFO_TEMP = MESSAGE_POINTER:match([[Loot of (.+): (.+)]])
+	if (LOOT_INFO.NAME) then
+		LOOT_INFO.NAME = LOOT_INFO.NAME:gsub([[^a ]], [[]]):gsub([[^an ]], [[]]):gsub([[^the ]], [[]]):lower()
+		if (LOOT_INFO_TEMP ~= [[nothing]]) then
+			for _, ITEM_NAME in ipairs(LOOT_INFO_TEMP:split([[, ]])) do
+				local ITEM_QUANTITY, ITEM_NAME_TEMP = tonumber(ITEM_NAME:split([[ ]])[1]) or 1, ITEM_NAME:gsub([[%d]], [[]]):gsub([[^a ]], [[]]):gsub([[^an ]], [[]]):trim():lower()
+				--:gsub([[s$]], [[]]) -- Plural form for items
+				if (ITEM_QUANTITY > 1) then
+					ITEM_NAME_TEMP = ITEM_NAME_TEMP:gsub([[s$]], [[]])
+				end
+				--local ITEM_ID = LOOT_ITEMS_EXCEPTIONS[ITEM_NAME_TEMP] and LOOT_ITEMS_EXCEPTIONS[ITEM_NAME_TEMP](LOOT_INFO.NAME) or Item.GetID(ITEM_NAME_TEMP)
+				local ITEM_ID = Item.GetID(ITEM_NAME_TEMP)
+				local ITEM_NAME = Item.GetName(ITEM_ID)
+				if (#ITEM_NAME > 0) then
+					if (WITH_QUANTITY) then
+						local ITEM_FOUND = tablefind(LOOT_INFO.ITEMS, ITEM_ID, [[ID]])
+						if (ITEM_FOUND) then
+							LOOT_INFO.ITEMS[ITEM_FOUND].QUANTITY = LOOT_INFO.ITEMS[ITEM_FOUND].QUANTITY + ITEM_QUANTITY
+						else
+							table.insert(LOOT_INFO.ITEMS, {ID = ITEM_ID, NAME = ITEM_NAME, QUANTITY = ITEM_QUANTITY})
+						end
+					elseif (not table.find(LOOT_INFO.ITEMS, ITEM_NAME)) then
+						table.insert(LOOT_INFO.ITEMS, ITEM_NAME)
+					end
+				end
+			end
+		end
+		return LOOT_INFO
+	end
+	
+	return {NAME = [[]], ITEMS = {}}
+end
+
+function LootMessageProxyCallback(proxy, message)
+	local LOOT_INFO = ParseLootMessage(message, true)
+
+	if #LOOT_INFO.NAME > 0 then
+		for _, LOOT_ITEM in ipairs(LOOT_INFO.ITEMS) do
+			for _, data in ipairs(_CONFIG.items) do
+				if data.id == LOOT_ITEM.ID then
+					data.looted = data.looted + LOOT_ITEM.QUANTITY
+				end
+			end
+			for _, hud in ipairs(_HUDS.items) do
+				if Item.GetName(LOOT_ITEM.ID) == hud.thing then
+					hud.count = hud.count + LOOT_ITEM.QUANTITY
+					hud.hud:SetText(hud.thing .. ': ' .. hud.count)
+				end
+			end
+		end
+	end
+
+
+end
+
+channel = Channel.New("Loot HUD", onSay)
+channel:SendOrangeMessage(_CHANNEL_NAMES.NORMAL, 'Bienvenido al arreglador de loot y estadisticas. Escribe \'/config\' para configurar.')
+
+LootMessageProxy.OnReceive("LootMessageProxy", LootMessageProxyCallback)<<<FILE_END>>>

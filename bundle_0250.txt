@@ -1,0 +1,2581 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\01- Advanced Healer.M [RP].lua
+SIZE: 4851
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell_1 = "Exura San"                                        --~ Name of Spell_1 (Lower).
+Healing_Spell_2 = "Exura Gran San"                                   --~ Name of Spell_2 (Higher).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage_1 = 85                                            --~ Health Percentage to Cast (Healing_Spell_1).
+Healing_Percentage_2 = 70                                            --~ Health Percentage to Cast (Healing_Spell_2).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required_1 = 160                                                --~ Mana (Healing_Spell_1) Needed to Cast Spell.
+Mana_Required_2 = 210                                                --~ Mana (Healing_Spell_2) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Health Potion         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Health_ID = 23374                                                    --~ Health Potion ID , (Ultimate Spirit Potion).
+Health_Percentage = 65                                               --~ Health Percentage to Start Heal.
+HP_Safe_Percentage = 50                                              --~ Health Percentage to Start (Mana Potion) Module.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 238                                                        --~ Mana Potion ID, (Great Mana Potion).
+Mana_Percentage = 50                                                 --~ Mana Percentage to Heal.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Cast Healing_1       |---------------------------------------------|
+Module.New("Cast Healing_1", function(Module)
+    if Self.HealthPercent() <= Healing_Percentage_1
+        and Self.Mana() >= Mana_Required_1
+        then
+        Self.Say(Healing_Spell_1)
+    end
+end)
+-----------------------------------------------------| Cast Healing_2       |---------------------------------------------|
+Module.New("Cast Healing_2", function(Module)
+    if Self.HealthPercent() <= Healing_Percentage_2
+        and Self.Mana() >= Mana_Required_2
+        then
+        Self.Say(Healing_Spell_2)
+    end
+end)
+-----------------------------------------------------| Health Potion        |---------------------------------------------|
+Module.New("Health Potion", function(Module)
+    if Self.HealthPercent() <= Health_Percentage
+        and Self.ItemCount(Health_ID) >= 1
+        then
+        Module.Stop ("Mana Potion")
+        Self.UseItemWithMe(Health_ID)
+    end
+
+    if Self.HealthPercent() >= HP_Safe_Percentage
+        then
+        Module.Start ("Mana Potion")
+    end
+end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+    if Self.ManaPercent() <= Mana_Percentage
+        and Self.ItemCount(Mana_ID) >= 1
+        then
+        Self.UseItemWithMe(Mana_ID)
+    end
+end)
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 50, "ON: Advanced Healer.M [RP]", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Advanced Healer.M [RP]")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\02- A.Damage  [RP]- [PageUp].lua
+SIZE: 4874
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spells_List = {"Exevo Mas San"}                                      --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Range = 9                                                    --~ Minimun Monsters_Range for execution >= Number
+Monster_Count = 1                                                    --~ Minimun Monsters_Count for execution >= Number
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 33                                               --~ {PageUp_33.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Area San Damage [RP]', function(Module)
+    if  Automaion_State
+    and Self.TargetID() ~= 0
+    and #Self.GetTargets(Monster_Range) >= Monster_Count
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then           
+        for spellIndex = 1, #Spells_List
+        do
+            Self.Cast(Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Area San Damage [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Area San Damage [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Area San Damage [RP]"
+                    HudUpdateState()
+                    print("OFF:  Area San Damage [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Area San Damage [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 70, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 70, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\03- T.Damage [RP] - [Insert].lua
+SIZE: 4868
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spells_List = {"Exori Gran Con", "Exori Con"}                        --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Range = 9                                                    --~ Minimun Monsters_Range for execution >= Number
+Monster_Count = 1                                                    --~ Minimun Monsters_Count for execution >= Number
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 45                                               --~ {Insert_45.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Targted Damage [RP]', function(Module)
+    if  Automaion_State
+    and Self.TargetID() ~= 0
+    and #Self.GetTargets(Monster_Range) >= Monster_Count
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then           
+        for spellIndex = 1, #Spells_List
+        do
+            Self.Cast(Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Targted Damage [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Targted Damage [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Targted Damage [RP]"
+                    HudUpdateState()
+                    print("OFF:  Targted Damage [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Targted Damage [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 90, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 90, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\04- Selective Shooter [RP] - [PageD].lua
+SIZE: 6704
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Area_Spells_list     = {"Exevo Mas San"}                             --~ Spells arranged from the strongest to the weakest
+Targeted_Spells_list = {"Exori Gran Con", "Exori Con"}               --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Self Mana Percent       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown_34.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 2,                                    --~ Number == of monsters to cast Targeted_Spells_list
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to cast Area_Spells_list
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+--________________________________________________________________________________________________________________________|
+}
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+------------------------------------|      Selective Shooter [RP]    |----------------------------------------------------|
+Module.New ('Selective Shooter [RP]', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Self.TargetID() ~= 0
+            and Count < Configuration.Creatures_Count_1
+            and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+            then
+                for spellIndex = 1, #Targeted_Spells_list
+                do
+                    Self.Cast(Targeted_Spells_list[spellIndex])
+                end
+
+            elseif Automaion_State
+                and Self.TargetID() ~= 0
+                and Count >= Configuration.Creatures_Count_2
+                and #Self.GetTargets(3) >= Configuration.Creatures_Count_2
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                then
+                    for spellIndex = 1, #Area_Spells_list
+                    do
+                        Self.Cast(Area_Spells_list[spellIndex])
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Selective Shooter [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Selective Shooter [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Selective Shooter [RP]"
+                    HudUpdateState()
+                    print("OFF:  Selective Shooter [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Selective Shooter [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\04.1- Selective Ava Shooter [RP] - [PageD].lua
+SIZE: 6947
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3161                                                       --~ The Rune_ID to shot with san damage, Avalanche.
+Area_Spells_list     = {"Exevo Mas San"}                             --~ Spells arranged from the strongest to the weakest
+Targeted_Spells_list = {"Exori Gran Con", "Exori Con"}               --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Self Mana Percent       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown_34.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 2,                                    --~ Number == of monsters to cast Targeted_Spells_list
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to cast Area_Spells_list
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+--________________________________________________________________________________________________________________________|
+}
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+------------------------------------|      Selective Ava Shooter [RP]    |----------------------------------------------------|
+Module.New ('Selective Ava Shooter [RP]', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Self.TargetID() ~= 0
+            and Count < Configuration.Creatures_Count_1
+            and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+            then
+                for spellIndex = 1, #Targeted_Spells_list
+                do
+                    Self.Cast(Targeted_Spells_list[spellIndex])
+                end
+
+            elseif Automaion_State
+                and Self.TargetID() ~= 0
+                and Count >= Configuration.Creatures_Count_2
+                and #Self.GetTargets(3) >= Configuration.Creatures_Count_2
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                then
+                    for spellIndex = 1, #Area_Spells_list
+                    do
+                        Self.Cast(Area_Spells_list[spellIndex])
+                        wait (100)
+                        Self.UseItemWithTarget(Rune_ID)
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Selective Ava Shooter [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Selective Ava Shooter [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Selective Ava Shooter [RP]"
+                    HudUpdateState()
+                    print("OFF:  Selective Ava Shooter [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Selective Ava Shooter [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\05- Utito Tempo San - [Home].lua
+SIZE: 3383
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 36                                               --~ {Home_36.Button}     {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+
+-------------------------------------|           Utito Tempo San         |----------------------------------------------------|
+Module.New ('Utito Tempo San', function(Module)
+    if Automaion_State
+        and Self.isInFight()
+        and Self.CanCastSpell ("Utito Tempo San")
+        and not Self.isBuffed()
+        then
+            Self.Cast ("Utito Tempo San", 450)
+        end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Utito Tempo San"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Utito Tempo San")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Utito Tempo San"
+                    HudUpdateState()
+                    print("OFF:  Utito Tempo San")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Utito Tempo San"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 130, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 130, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\06- Utamo Tempo San - [End].lua
+SIZE: 3352
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 35                                               --~ {End_35.Button}     {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+
+-------------------------------------|           Utamo Tempo San         |----------------------------------------------------|
+Module.New ('Utamo Tempo San', function(Module)
+    if Automaion_State
+        and Self.CanCastSpell ("Utamo Tempo San")
+        and not Self.isHasted()
+        then
+            Self.Cast ("Utamo Tempo San", 400)
+        end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Utamo Tempo San"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Utamo Tempo San")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Utamo Tempo San"
+                    HudUpdateState()
+                    print("OFF:  Utamo Tempo San")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Utamo Tempo San"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\06- Weapon Changer - [End].lua
+SIZE: 5934
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Special.Shield :--------|-~__________________________________________________|
+Bow_ID = 22866                                                       --~ The Bow_ID Weapon     - (Rift Bow)
+Crossbow_ID = 22867                                                  --~ The Crossow_ID Weapon - (Rift Crossbow )
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Hotkey Function      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Automaion_State = false                                              --~ Automatic Hotkey Performance and Auto Execution.
+Hotkey_Controller = 35                                               --~ {END.Button} NO.35 {Registered.Hotkey}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 1,                                    --~ Number == of monsters to start execution - Crossbow
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to start execution - Bow
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+}
+--________________________________________________________________________________________________________________________|
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| Weapon Changer  |--------------------------------------------------------|
+Module.New ('Weapon Changer', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Count <= Configuration.Creatures_Count_1
+            then
+                while Self.Weapon().id ~= Crossbow_ID
+                    and Self.ItemCount (Crossbow_ID) > 0
+                    do Self.Equip (Crossbow_ID, "weapon")
+                    end
+
+                elseif Automaion_State
+                    and Count >= Configuration.Creatures_Count_2
+                    then
+                        while Self.Weapon().id ~= Bow_ID
+                            and Self.ItemCount (Bow_ID) > 0
+                            do Self.Equip (Bow_ID, "weapon")
+                            end
+                        end
+                    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Weapon Changer"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Weapon Changer")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Weapon Changer"
+                    HudUpdateState()
+                    print("OFF:  Weapon Changer")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Weapon Changer"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\07- Gold Changer.lua
+SIZE: 1067
+<<<CONTENT>>>
+--It's change gold to platinum and platinum to crystal when count is 100 --
+function useCoins(id)  
+    local cont = Container.GetFirst()  
+    while (cont:isOpen()) do  
+        for spot = 0, cont:ItemCount() do  
+            local item = cont:GetItemData(spot)  
+            if (item.id == id) then  
+                if (item.count == 100) then
+                    cont:UseItem(spot, True)
+                    return true
+                end
+            end  
+        end  
+
+        cont = cont:GetNext()  
+    end  
+     
+    return false  
+end  
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 190, "ON: Gold Changer", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Gold Changer")
+end)
+-----------------------------------------------------| Modules              |---------------------------------------------|
+while (true) do
+    useCoins(3031)--gold
+    useCoins(3035)--platinum
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\08- HUD Lines Guide.lua
+SIZE: 952
+<<<CONTENT>>>
+local HUDText = HUD.CreateTextDisplay(1, 40, "-----------------------------", 128,128,128)
+local HUDText = HUD.CreateTextDisplay(1, 60, "-----------------------------", 128,128,128)
+local HUDText_3 = HUD.CreateTextDisplay(1, 80, "-----------------------------", 128,128,128)
+local HUDText_4 = HUD.CreateTextDisplay(1, 100, "-----------------------------", 128,128,128)
+local HUDText_5 = HUD.CreateTextDisplay(1, 120, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 140, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 160, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 180, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 200, "-----------------------------", 128,128,128)
+
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\09- Quiver - Prismatic.lua
+SIZE: 4792
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Quiver              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Minimizer = false                                                   --~ Minimize the Quiver if it is opened or not.
+Quiver = "Red Quiver"                                               --~ The Quiver name.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Backpacks :------------|-~___________________________________________________|
+Arrow_Backpack_1 = "Fur Backpack"                                   --~ Arrow_Backpack name, BP_1, The First Backpack.
+Arrow_Backpack_2 = "Expedition Backpack"                            --~ Arrow_Backpack name, BP_2, The Second Backpack.
+Bolt_Backpack    = "Mushroom Backpack"                              --~ Bolt_Backpack name, BP_3.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Arrows_IDs :-----------|-~___________________________________________________|
+Arrow_ID  = {35901}                                                 --~ Diamond Arrow.
+Arrows_ID = 35901                                                   --~ Diamond Arrows, The same as Arrow_ID.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Bolts_IDs :------------|-~___________________________________________________|
+Bolt_ID  = {16141}                                                  --~ Prismatic Bolt.
+Bolts_ID = 16141                                                    --~ Prismatic Bolts., The same as Bolt_ID.
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| Scripts |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------------| Quiver Opener        |---------------------------------------------|
+Module.New("Quiver Opener",         function(Module)
+    local Quiver_BP = Container(Quiver)
+
+    if not Quiver_BP:isOpen()
+        then
+        Self.UseItemFromEquipment("shield")
+
+        elseif Quiver_BP:isOpen()
+        and Minimizer
+        then
+            Quiver_BP:Minimize()
+        end
+    end)
+-----------------------------------------------------| Quiver Suppliments_1 |---------------------------------------------|
+Module.New("Quiver Suppliments_1",  function(Module)
+    local BP_1 = Container(Arrow_Backpack_1)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_1:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_1:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_2 |---------------------------------------------|
+Module.New("Quiver Suppliments_2",  function(Module)
+    local BP_2 = Container(Arrow_Backpack_2)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_2:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_2:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_3 |---------------------------------------------|
+Module.New("Quiver Suppliments_3",  function(Module)
+    local BP_3 = Container(Bolt_Backpack)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_3:iItems()
+    do
+        if (table.contains(Bolt_ID, item.id))
+            then
+
+                if Self.ItemCount(Bolts_ID, Quiver, false) <= 90
+                    then
+                        BP_3:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.3- Ezodus Med\09- Quiver - Spectral.lua
+SIZE: 4790
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Quiver              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Minimizer = false                                                   --~ Minimize the Quiver if it is opened or not.
+Quiver = "Red Quiver"                                               --~ The Quiver name.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Backpacks :------------|-~___________________________________________________|
+Arrow_Backpack_1 = "Fur Backpack"                                   --~ Arrow_Backpack name, BP_1, The First Backpack.
+Arrow_Backpack_2 = "Expedition Backpack"                            --~ Arrow_Backpack name, BP_2, The Second Backpack.
+Bolt_Backpack    = "Mushroom Backpack"                              --~ Bolt_Backpack name, BP_3.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Arrows_IDs :-----------|-~___________________________________________________|
+Arrow_ID  = {35901}                                                 --~ Diamond Arrow.
+Arrows_ID = 35901                                                   --~ Diamond Arrows, The same as Arrow_ID.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Bolts_IDs :------------|-~___________________________________________________|
+Bolt_ID  = {35902}                                                  --~ Spectral Bolt.
+Bolts_ID = 35902                                                    --~ Spectral Bolts., The same as Bolt_ID.
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| Scripts |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------------| Quiver Opener        |---------------------------------------------|
+Module.New("Quiver Opener",         function(Module)
+    local Quiver_BP = Container(Quiver)
+
+    if not Quiver_BP:isOpen()
+        then
+        Self.UseItemFromEquipment("shield")
+
+        elseif Quiver_BP:isOpen()
+        and Minimizer
+        then
+            Quiver_BP:Minimize()
+        end
+    end)
+-----------------------------------------------------| Quiver Suppliments_1 |---------------------------------------------|
+Module.New("Quiver Suppliments_1",  function(Module)
+    local BP_1 = Container(Arrow_Backpack_1)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_1:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_1:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_2 |---------------------------------------------|
+Module.New("Quiver Suppliments_2",  function(Module)
+    local BP_2 = Container(Arrow_Backpack_2)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_2:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_2:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_3 |---------------------------------------------|
+Module.New("Quiver Suppliments_3",  function(Module)
+    local BP_3 = Container(Bolt_Backpack)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_3:iItems()
+    do
+        if (table.contains(Bolt_ID, item.id))
+            then
+
+                if Self.ItemCount(Bolts_ID, Quiver, false) <= 90
+                    then
+                        BP_3:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\00- Ring Changer [Delete].lua
+SIZE: 5981
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Control              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 46                                               --~ {Delete.Button_NO.46} - {Registered.Hotkey}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|              Rings             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Normal_R_ID = 25698                                                  --~ Butterfly Ring
+-- - - - - - - - - -- ~--------------------: Special.Rings :---------|-~__________________________________________________|
+Automaion_State = false                                              --~ Equip Energy Ring if HP% <= {HP_Equip}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Equip  = 65                                                       --~ HP% Percent to Equip Energy Ring
+HP_Dequip = 80                                                       --~ HP% Percent to Unequip Energy Ring
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Without setting {Energy_Ring_HP [Safer, Dequiper]} limits numbers, BOTH {Special_Rings} module won't be performed.
+--NOTE: Even if you won't use {Energy_Ring}, you'll also have to set the HP {Percent_Edge} of rings, for {Dwarven_Ring}.
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: Remove its module if you won't use rings.
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Ring Changer',    function(Module)
+    if Automaion_State
+        and Creature:HealthPercent() <= HP_Equip
+        and Self.ItemCount (3051) > 0 --~ Energy Ring
+        and Self.Ring().id ~= 3088    --~ Equiped Energy Ring
+        then
+        Self.Equip (3051, "ring")     --~ Energy Ring
+
+    elseif Automaion_State
+        and Creature:HealthPercent() >= HP_Dequip
+        and Self.ItemCount (Normal_R_ID) > 0
+        and Self.Ring().id ~= Normal_R_ID
+        then
+        Self.Equip (Normal_R_ID, "ring")
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Ring Changer"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Ring Changer")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Ring Changer"
+                    HudUpdateState()
+                    print("OFF:  Ring Changer")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Ring Changer"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 170, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 170, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\01- Advanced Healer.H [RP].lua
+SIZE: 4180
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Index              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell = "Exura Gran San"                                     --~ Name of Spell (Higher).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage = 85                                              --~ Health Percentage to Cast (Healing_Spell).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required = 210                                                  --~ Mana (Healing_Spell) Needed to Cast Spell.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Health Potion         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Health_ID = 23374                                                    --~ Health Potion ID , (Ultimate Spirit Potion).
+Health_Percentage = 75                                               --~ Health Percentage to Start Heal.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 23374                                                      --~ Mana Potion ID, (Ultimate Spirit Potion).
+Mana_Percentage = 50                                                 --~ Mana Percentage to Heal.
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+--________________________________________________________________________________________________________________________|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Cast Healing_2       |---------------------------------------------|
+Module.New("Cast Healing", function(Module)
+    if Self.HealthPercent() <= Healing_Percentage
+        and Self.Mana() >= Mana_Required
+        then
+            Self.Say(Healing_Spell)
+        end
+    end)
+-----------------------------------------------------| Health Potion        |---------------------------------------------|
+Module.New("Health Potion", function(Module)
+    if Self.HealthPercent() <= Health_Percentage
+        and Self.ItemCount(Health_ID) >= 1
+        then
+            Self.UseItemWithMe(Health_ID)
+        end
+    end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+    if Self.ManaPercent() <= Mana_Percentage
+        and Self.ItemCount(Mana_ID) >= 1
+        then
+            Self.UseItemWithMe(Mana_ID)
+        end
+    end)
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 50, "ON: Advanced Healer.H [RP]", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Advanced Healer.H [RP]")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\02- A.Damage  [RP]- [PageUp].lua
+SIZE: 4874
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spells_List = {"Exevo Mas San"}                                      --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Range = 9                                                    --~ Minimun Monsters_Range for execution >= Number
+Monster_Count = 1                                                    --~ Minimun Monsters_Count for execution >= Number
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 33                                               --~ {PageUp_33.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Area San Damage [RP]', function(Module)
+    if  Automaion_State
+    and Self.TargetID() ~= 0
+    and #Self.GetTargets(Monster_Range) >= Monster_Count
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then           
+        for spellIndex = 1, #Spells_List
+        do
+            Self.Cast(Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Area San Damage [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Area San Damage [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Area San Damage [RP]"
+                    HudUpdateState()
+                    print("OFF:  Area San Damage [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Area San Damage [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 70, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 70, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\03- T.Damage [RP] - [Insert].lua
+SIZE: 4868
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spells_List = {"Exori Gran Con", "Exori Con"}                        --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Range = 9                                                    --~ Minimun Monsters_Range for execution >= Number
+Monster_Count = 1                                                    --~ Minimun Monsters_Count for execution >= Number
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 45                                               --~ {Insert_45.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Targted Damage [RP]', function(Module)
+    if  Automaion_State
+    and Self.TargetID() ~= 0
+    and #Self.GetTargets(Monster_Range) >= Monster_Count
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then           
+        for spellIndex = 1, #Spells_List
+        do
+            Self.Cast(Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Targted Damage [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Targted Damage [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Targted Damage [RP]"
+                    HudUpdateState()
+                    print("OFF:  Targted Damage [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Targted Damage [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 90, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 90, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\04- Selective Shooter [RP] - [PageD].lua
+SIZE: 6704
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Area_Spells_list     = {"Exevo Mas San"}                             --~ Spells arranged from the strongest to the weakest
+Targeted_Spells_list = {"Exori Gran Con", "Exori Con"}               --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Self Mana Percent       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown_34.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 2,                                    --~ Number == of monsters to cast Targeted_Spells_list
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to cast Area_Spells_list
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+--________________________________________________________________________________________________________________________|
+}
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+------------------------------------|      Selective Shooter [RP]    |----------------------------------------------------|
+Module.New ('Selective Shooter [RP]', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Self.TargetID() ~= 0
+            and Count < Configuration.Creatures_Count_1
+            and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+            then
+                for spellIndex = 1, #Targeted_Spells_list
+                do
+                    Self.Cast(Targeted_Spells_list[spellIndex])
+                end
+
+            elseif Automaion_State
+                and Self.TargetID() ~= 0
+                and Count >= Configuration.Creatures_Count_2
+                and #Self.GetTargets(3) >= Configuration.Creatures_Count_2
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                then
+                    for spellIndex = 1, #Area_Spells_list
+                    do
+                        Self.Cast(Area_Spells_list[spellIndex])
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Selective Shooter [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Selective Shooter [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Selective Shooter [RP]"
+                    HudUpdateState()
+                    print("OFF:  Selective Shooter [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Selective Shooter [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\04.1- Selective Ava Shooter [RP] - [PageD].lua
+SIZE: 6947
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3161                                                       --~ The Rune_ID to shot with san damage, Avalanche.
+Area_Spells_list     = {"Exevo Mas San"}                             --~ Spells arranged from the strongest to the weakest
+Targeted_Spells_list = {"Exori Gran Con", "Exori Con"}               --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Self Mana Percent       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown_34.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 2,                                    --~ Number == of monsters to cast Targeted_Spells_list
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to cast Area_Spells_list
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+--________________________________________________________________________________________________________________________|
+}
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+------------------------------------|      Selective Ava Shooter [RP]    |----------------------------------------------------|
+Module.New ('Selective Ava Shooter [RP]', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Self.TargetID() ~= 0
+            and Count < Configuration.Creatures_Count_1
+            and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+            then
+                for spellIndex = 1, #Targeted_Spells_list
+                do
+                    Self.Cast(Targeted_Spells_list[spellIndex])
+                end
+
+            elseif Automaion_State
+                and Self.TargetID() ~= 0
+                and Count >= Configuration.Creatures_Count_2
+                and #Self.GetTargets(3) >= Configuration.Creatures_Count_2
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                then
+                    for spellIndex = 1, #Area_Spells_list
+                    do
+                        Self.Cast(Area_Spells_list[spellIndex])
+                        wait (100)
+                        Self.UseItemWithTarget(Rune_ID)
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Selective Ava Shooter [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Selective Ava Shooter [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Selective Ava Shooter [RP]"
+                    HudUpdateState()
+                    print("OFF:  Selective Ava Shooter [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Selective Ava Shooter [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\05- Utito Tempo San - [Home].lua
+SIZE: 3383
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 36                                               --~ {Home_36.Button}     {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+
+-------------------------------------|           Utito Tempo San         |----------------------------------------------------|
+Module.New ('Utito Tempo San', function(Module)
+    if Automaion_State
+        and Self.isInFight()
+        and Self.CanCastSpell ("Utito Tempo San")
+        and not Self.isBuffed()
+        then
+            Self.Cast ("Utito Tempo San", 450)
+        end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Utito Tempo San"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Utito Tempo San")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Utito Tempo San"
+                    HudUpdateState()
+                    print("OFF:  Utito Tempo San")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Utito Tempo San"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 130, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 130, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\06- Utamo Tempo San - [End].lua
+SIZE: 3352
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 35                                               --~ {End_35.Button}     {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+
+-------------------------------------|           Utamo Tempo San         |----------------------------------------------------|
+Module.New ('Utamo Tempo San', function(Module)
+    if Automaion_State
+        and Self.CanCastSpell ("Utamo Tempo San")
+        and not Self.isHasted()
+        then
+            Self.Cast ("Utamo Tempo San", 400)
+        end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Utamo Tempo San"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Utamo Tempo San")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Utamo Tempo San"
+                    HudUpdateState()
+                    print("OFF:  Utamo Tempo San")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Utamo Tempo San"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\06- Weapon Changer - [End].lua
+SIZE: 5933
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Special.Shield :--------|-~__________________________________________________|
+Bow_ID = 22866                                                       --~ The Bow_ID Weapon     - (Rift Bow)
+Crossbow_ID = 14768                                                  --~ The Crossow_ID Weapon - (Thorn Spitter)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Hotkey Function      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Automaion_State = false                                              --~ Automatic Hotkey Performance and Auto Execution.
+Hotkey_Controller = 35                                               --~ {END.Button} NO.35 {Registered.Hotkey}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 1,                                    --~ Number == of monsters to start execution - Crossbow
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to start execution - Bow
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+}
+--________________________________________________________________________________________________________________________|
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| Weapon Changer  |--------------------------------------------------------|
+Module.New ('Weapon Changer', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Count <= Configuration.Creatures_Count_1
+            then
+                while Self.Weapon().id ~= Crossbow_ID
+                    and Self.ItemCount (Crossbow_ID) > 0
+                    do Self.Equip (Crossbow_ID, "weapon")
+                    end
+
+                elseif Automaion_State
+                    and Count >= Configuration.Creatures_Count_2
+                    then
+                        while Self.Weapon().id ~= Bow_ID
+                            and Self.ItemCount (Bow_ID) > 0
+                            do Self.Equip (Bow_ID, "weapon")
+                            end
+                        end
+                    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Weapon Changer"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Weapon Changer")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Weapon Changer"
+                    HudUpdateState()
+                    print("OFF:  Weapon Changer")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Weapon Changer"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\07- Gold Changer.lua
+SIZE: 1067
+<<<CONTENT>>>
+--It's change gold to platinum and platinum to crystal when count is 100 --
+function useCoins(id)  
+    local cont = Container.GetFirst()  
+    while (cont:isOpen()) do  
+        for spot = 0, cont:ItemCount() do  
+            local item = cont:GetItemData(spot)  
+            if (item.id == id) then  
+                if (item.count == 100) then
+                    cont:UseItem(spot, True)
+                    return true
+                end
+            end  
+        end  
+
+        cont = cont:GetNext()  
+    end  
+     
+    return false  
+end  
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 190, "ON: Gold Changer", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Gold Changer")
+end)
+-----------------------------------------------------| Modules              |---------------------------------------------|
+while (true) do
+    useCoins(3031)--gold
+    useCoins(3035)--platinum
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\08- HUD Lines Guide.lua
+SIZE: 952
+<<<CONTENT>>>
+local HUDText = HUD.CreateTextDisplay(1, 40, "-----------------------------", 128,128,128)
+local HUDText = HUD.CreateTextDisplay(1, 60, "-----------------------------", 128,128,128)
+local HUDText_3 = HUD.CreateTextDisplay(1, 80, "-----------------------------", 128,128,128)
+local HUDText_4 = HUD.CreateTextDisplay(1, 100, "-----------------------------", 128,128,128)
+local HUDText_5 = HUD.CreateTextDisplay(1, 120, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 140, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 160, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 180, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 200, "-----------------------------", 128,128,128)
+
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\09- Quiver - Prismatic.lua
+SIZE: 4792
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Quiver              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Minimizer = false                                                   --~ Minimize the Quiver if it is opened or not.
+Quiver = "Red Quiver"                                               --~ The Quiver name.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Backpacks :------------|-~___________________________________________________|
+Arrow_Backpack_1 = "Fur Backpack"                                   --~ Arrow_Backpack name, BP_1, The First Backpack.
+Arrow_Backpack_2 = "Expedition Backpack"                            --~ Arrow_Backpack name, BP_2, The Second Backpack.
+Bolt_Backpack    = "Mushroom Backpack"                              --~ Bolt_Backpack name, BP_3.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Arrows_IDs :-----------|-~___________________________________________________|
+Arrow_ID  = {35901}                                                 --~ Diamond Arrow.
+Arrows_ID = 35901                                                   --~ Diamond Arrows, The same as Arrow_ID.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Bolts_IDs :------------|-~___________________________________________________|
+Bolt_ID  = {16141}                                                  --~ Prismatic Bolt.
+Bolts_ID = 16141                                                    --~ Prismatic Bolts., The same as Bolt_ID.
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| Scripts |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------------| Quiver Opener        |---------------------------------------------|
+Module.New("Quiver Opener",         function(Module)
+    local Quiver_BP = Container(Quiver)
+
+    if not Quiver_BP:isOpen()
+        then
+        Self.UseItemFromEquipment("shield")
+
+        elseif Quiver_BP:isOpen()
+        and Minimizer
+        then
+            Quiver_BP:Minimize()
+        end
+    end)
+-----------------------------------------------------| Quiver Suppliments_1 |---------------------------------------------|
+Module.New("Quiver Suppliments_1",  function(Module)
+    local BP_1 = Container(Arrow_Backpack_1)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_1:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_1:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_2 |---------------------------------------------|
+Module.New("Quiver Suppliments_2",  function(Module)
+    local BP_2 = Container(Arrow_Backpack_2)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_2:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_2:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_3 |---------------------------------------------|
+Module.New("Quiver Suppliments_3",  function(Module)
+    local BP_3 = Container(Bolt_Backpack)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_3:iItems()
+    do
+        if (table.contains(Bolt_ID, item.id))
+            then
+
+                if Self.ItemCount(Bolts_ID, Quiver, false) <= 90
+                    then
+                        BP_3:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\4.4- Ezodus High\09- Quiver - Spectral.lua
+SIZE: 4790
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Quiver              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+Minimizer = false                                                   --~ Minimize the Quiver if it is opened or not.
+Quiver = "Red Quiver"                                               --~ The Quiver name.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Backpacks :------------|-~___________________________________________________|
+Arrow_Backpack_1 = "Fur Backpack"                                   --~ Arrow_Backpack name, BP_1, The First Backpack.
+Arrow_Backpack_2 = "Expedition Backpack"                            --~ Arrow_Backpack name, BP_2, The Second Backpack.
+Bolt_Backpack    = "Mushroom Backpack"                              --~ Bolt_Backpack name, BP_3.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Arrows_IDs :-----------|-~___________________________________________________|
+Arrow_ID  = {35901}                                                 --~ Diamond Arrow.
+Arrows_ID = 35901                                                   --~ Diamond Arrows, The same as Arrow_ID.
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Bolts_IDs :------------|-~___________________________________________________|
+Bolt_ID  = {35902}                                                  --~ Spectral Bolt.
+Bolts_ID = 35902                                                    --~ Spectral Bolts., The same as Bolt_ID.
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| Scripts |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------------| Quiver Opener        |---------------------------------------------|
+Module.New("Quiver Opener",         function(Module)
+    local Quiver_BP = Container(Quiver)
+
+    if not Quiver_BP:isOpen()
+        then
+        Self.UseItemFromEquipment("shield")
+
+        elseif Quiver_BP:isOpen()
+        and Minimizer
+        then
+            Quiver_BP:Minimize()
+        end
+    end)
+-----------------------------------------------------| Quiver Suppliments_1 |---------------------------------------------|
+Module.New("Quiver Suppliments_1",  function(Module)
+    local BP_1 = Container(Arrow_Backpack_1)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_1:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_1:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_2 |---------------------------------------------|
+Module.New("Quiver Suppliments_2",  function(Module)
+    local BP_2 = Container(Arrow_Backpack_2)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_2:iItems()
+    do
+        if (table.contains(Arrow_ID, item.id))
+            then
+                if Self.ItemCount(Arrows_ID, Quiver, false) <= 90
+                    then
+                        BP_2:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)
+-----------------------------------------------------| Quiver Suppliments_3 |---------------------------------------------|
+Module.New("Quiver Suppliments_3",  function(Module)
+    local BP_3 = Container(Bolt_Backpack)
+    local Quiver_BP = Container(Quiver)
+
+    for spot, item in BP_3:iItems()
+    do
+        if (table.contains(Bolt_ID, item.id))
+            then
+
+                if Self.ItemCount(Bolts_ID, Quiver, false) <= 90
+                    then
+                        BP_3:MoveItemToContainer(spot, Container.New(Quiver):Index(), 1, 100)
+                    end
+                    wait (100)
+                end
+            end
+        end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\00- Ring Changer [Delete].lua
+SIZE: 5981
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+local Creature   = Creature.GetByID(Self.ID())                       --~ Fixed Local Input, Not to Edit or Change
+local HP_Percent = (Self.Health() / Self.MaxHealth()) * 100          --~ Fixed Local Input, Not to Edit or Change
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Control              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 46                                               --~ {Delete.Button_NO.46} - {Registered.Hotkey}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|              Rings             |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Normal_R_ID = 25698                                                  --~ Butterfly Ring
+-- - - - - - - - - -- ~--------------------: Special.Rings :---------|-~__________________________________________________|
+Automaion_State = false                                              --~ Equip Energy Ring if HP% <= {HP_Equip}
+-- - - - - - - - ~--------: Percent_Edge:----------------------------|-~__________________________________________________|
+HP_Equip  = 65                                                       --~ HP% Percent to Equip Energy Ring
+HP_Dequip = 80                                                       --~ HP% Percent to Unequip Energy Ring
+--_____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____._____.|
+--NOTE: Without setting {Energy_Ring_HP [Safer, Dequiper]} limits numbers, BOTH {Special_Rings} module won't be performed.
+--NOTE: Even if you won't use {Energy_Ring}, you'll also have to set the HP {Percent_Edge} of rings, for {Dwarven_Ring}.
+--NOTE: Don't let any those above IDs are empty, you if you don't have a specific item, just put NINEs -> 99999 (Infinity).
+--NOTE: Remove its module if you won't use rings.
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+-----------------------------------------------| Runner      |------------------------------------------------------------|
+Module.New ('Ring Changer',    function(Module)
+    if Automaion_State
+        and Creature:HealthPercent() <= HP_Equip
+        and Self.ItemCount (3051) > 0 --~ Energy Ring
+        and Self.Ring().id ~= 3088    --~ Equiped Energy Ring
+        then
+        Self.Equip (3051, "ring")     --~ Energy Ring
+
+    elseif Automaion_State
+        and Creature:HealthPercent() >= HP_Dequip
+        and Self.ItemCount (Normal_R_ID) > 0
+        and Self.Ring().id ~= Normal_R_ID
+        then
+        Self.Equip (Normal_R_ID, "ring")
+    end
+    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Ring Changer"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Ring Changer")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Ring Changer"
+                    HudUpdateState()
+                    print("OFF:  Ring Changer")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Ring Changer"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 170, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 170, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\01- Advanced Healer [RP].lua
+SIZE: 5555
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Index              |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Cast_Healing  = true                                                 --~ Auto Casting Healing Spell.
+Mana_Potion   = true                                                 --~ Auto Healing Mana Potion.
+Health_Potion = true                                                 --~ Auto Healing Health Potion.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Cast Healing Spell       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Healing_Spell_1 = "Exura San"                                        --~ Name of Spell_1 (Lower).
+Healing_Spell_2 = "Exura Gran San"                                   --~ Name of Spell_2 (Higher).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Healing_Percentage_1 = 80                                            --~ Health Percentage to Cast (Healing_Spell_1).
+Healing_Percentage_2 = 70                                            --~ Health Percentage to Cast (Healing_Spell_2).
+-- - - - - - - - - -- ~--------------------: Preset.(1) :------------|-~__________________________________________________|
+Mana_Required_1 = 160                                                --~ Mana (Healing_Spell_1) Needed to Cast Spell.
+Mana_Required_2 = 210                                                --~ Mana (Healing_Spell_2) Needed to Cast Spell.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|          Health Potion         |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Health_ID = 23374                                                    --~ Health Potion ID , (Ultimate Spirit Potion).
+Health_Percentage = 65                                               --~ Health Percentage to Start Heal.
+HP_Safe_Percentage = 75                                              --~ Health Percentage to Start (Mana Potion) Module.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Mana Potion          |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_ID = 238                                                        --~ Mana Potion ID, (Great Mana Potion).
+Mana_Percentage = 50                                                 --~ Mana Percentage to Heal.
+
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|       Fixed Local Inputs       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+
+ Self.ManaPercent = function ()
+    return math.abs(Self.Mana() / (Self.MaxMana() * 0.01))
+end
+
+Self.HealthPercent = function ()
+    return math.abs(Self.Health() / (Self.MaxHealth() * 0.01))
+end
+
+
+--________________________________________________________________________________________________________________________|
+
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+
+
+-----------------------------------------------------| Cast Healing_1       |---------------------------------------------|
+Module.New("Cast Healing_1", function(Module)
+    if Cast_Healing == true
+        and Self.HealthPercent() <= Healing_Percentage_1
+        and Self.Mana() >= Mana_Required_1
+        then
+        Self.Say(Healing_Spell_1)
+    end
+end)
+-----------------------------------------------------| Cast Healing_2       |---------------------------------------------|
+Module.New("Cast Healing_2", function(Module)
+    if Cast_Healing == true
+        and Self.HealthPercent() <= Healing_Percentage_2
+        and Self.Mana() >= Mana_Required_2
+        then
+        Self.Say(Healing_Spell_2)
+    end
+end)
+-----------------------------------------------------| Health Potion        |---------------------------------------------|
+Module.New("Health Potion", function(Module)
+    if Health_Potion == true
+        and Self.HealthPercent() <= Health_Percentage
+        and Self.ItemCount(Health_ID) >= 1
+        then
+        Module.Stop ("Mana Potion")
+        Self.UseItemWithMe(Health_ID)
+    end
+
+    if Self.HealthPercent() >= HP_Safe_Percentage
+        then
+        Module.Start ("Mana Potion")
+    end
+end)
+-----------------------------------------------------| Mana Potion          |---------------------------------------------|
+Module.New("Mana Potion", function(Module)
+    if Mana_Potion == true
+        and Self.ManaPercent() <= Mana_Percentage
+        and Self.ItemCount(Mana_ID) >= 1
+        then
+        Self.UseItemWithMe(Mana_ID)
+    end
+end)
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 50, "ON: Advanced Healer [RP]", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Advanced Healer [RP]")
+end)
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\02- Holy Missle - [Insert].lua
+SIZE: 3599
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3182                                                       --~ Holy Missle Rune - [RP].
+Hotkey_Controller = 45                                               --~ {Insert_45.Button}   {Registered.Hotkey}.
+Automaion_State = false                                              --~ Automatic Operation and Execution.
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Holy Missle [RP]', function(Module)
+    if Automaion_State
+    and Self.TargetID() ~= 0
+    then
+        Self.UseItemWithTarget(Rune_ID)
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Holy Missle"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Holy Missle")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Holy Missle"
+                    HudUpdateState()
+                    print("OFF:  Holy Missle")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}   --~ Green Color
+local colorD = {r=255, g=255, b=0} --~ Yellow Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Holy Missle"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 90, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 90, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\03- T.Damage [RP] - [Home].lua
+SIZE: 4868
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Spells_List = {"Exori Gran Con", "Exori Con"}                        --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Ambient            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Monster_Range = 9                                                    --~ Minimun Monsters_Range for execution >= Number
+Monster_Count = 1                                                    --~ Minimun Monsters_Count for execution >= Number
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 36                                               --~ {Home_36.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--------------------------------------------------------------------------------------------------------------------------|
+Module.New ('Targted Damage [RP]', function(Module)
+    if  Automaion_State
+    and Self.TargetID() ~= 0
+    and #Self.GetTargets(Monster_Range) >= Monster_Count
+    and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+    then           
+        for spellIndex = 1, #Spells_List
+        do
+            Self.Cast(Spells_List[spellIndex])
+        end
+    end
+end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Targted Damage [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Targted Damage [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Targted Damage [RP]"
+                    HudUpdateState()
+                    print("OFF:  Targted Damage [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Targted Damage [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 110, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 110, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\04- Selective Ava Shooter - [PageUp].lua
+SIZE: 6943
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Spells Index List       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Rune_ID = 3161                                                       --~ The Rune_ID to shot with san damage, Avalanche.
+Area_Spells_list     = {"Exevo Mas San"}                             --~ Spells arranged from the strongest to the weakest
+Targeted_Spells_list = {"Exori Gran Con", "Exori Con"}               --~ Spells arranged from the strongest to the weakest
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|        Self Mana Percent       |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Mana_Percent  = 10                                                   --~ Minimun amount of mana percentage ratio to cast
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 33                                               --~ {PageUp_33.Button} - {Registered.Hotkey}
+------------------------------------|          Performenance         |----------------------------------------------------
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 2,                                    --~ Number == of monsters to cast Targeted_Spells_list
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to cast Area_Spells_list
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+--________________________________________________________________________________________________________________________|
+}
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|       Functions & Modules      |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--________________________________________________________________________________________________________________________|
+------------------------------------|      Selective Ava Shooter [RP]    |----------------------------------------------------|
+Module.New ('Selective Ava Shooter [RP]', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Self.TargetID() ~= 0
+            and Count < Configuration.Creatures_Count_1
+            and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+            then
+                for spellIndex = 1, #Targeted_Spells_list
+                do
+                    Self.Cast(Targeted_Spells_list[spellIndex])
+                end
+
+            elseif Automaion_State
+                and Self.TargetID() ~= 0
+                and Count >= Configuration.Creatures_Count_2
+                and #Self.GetTargets(3) >= Configuration.Creatures_Count_2
+                and Mana_Percent <= (( Self.Mana() * 100 ) / Self.MaxMana())
+                then
+                    for spellIndex = 1, #Area_Spells_list
+                    do
+                        Self.Cast(Area_Spells_list[spellIndex])
+                        wait (100)
+                        Self.UseItemWithTarget(Rune_ID)
+                    end
+                end
+            end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Selective Ava Shooter [RP]"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Selective Ava Shooter [RP]")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Selective Ava Shooter [RP]"
+                    HudUpdateState()
+                    print("OFF:  Selective Ava Shooter [RP]")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Selective Ava Shooter [RP]"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 70, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 70, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\05- Targeting Function - [PageD].lua
+SIZE: 3404
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|             Control            |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Hotkey_Controller = 34                                               --~ {PageDown_33.Button}   {Registered.Hotkey}
+Automaion_State = false                                              --~ Automatic Operation and Execution of Module
+--________________________________________________________________________________________________________________________|
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*| Function |*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*|
+--------------------------------------------------------------------------------------------------------------------------|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Targeting"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Targeting")
+                    Automaion_State = true
+                    Targeting.Start()
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Targeting"
+                    HudUpdateState()
+                    print("OFF:  Targeting")
+                    Automaion_State = false
+                    Targeting.Stop()
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Targeting"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 130, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 130, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\06- Weapon Changer - [End].lua
+SIZE: 5929
+<<<CONTENT>>>
+--________________________________________________________________________________________________________________________|
+-- - - - - - - - - -- ~--------------------: Special.Shield :--------|-~__________________________________________________|
+Bow_ID = 22866                                                       --~ The Bow_ID Weapon - (Rift Bow)
+Crossbow_ID = 14768                                                  --~ The Crossow_ID Weapon - (Thorn Spitter)
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|           Hotkey Function      |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~|
+Automaion_State = false                                              --~ Automatic Hotkey Performance and Auto Execution.
+Hotkey_Controller = 35                                               --~ {END.Button} NO.35 {Registered.Hotkey}
+--________________________________________________________________________________________________________________________|
+--~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|   Ambient Configuration |=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=|
+local Configuration = {
+--____________________________________________________________|___________________________________________________________|
+      Creatures_Count_1 = 1,                                    --~ Number == of monsters to start execution - Crossbow
+      Creatures_Count_2 = 2,                                    --~ Number >= of monsters to start execution - Bow
+--____________________________________________________________|___________________________________________________________|
+      Radius_Range    = 9,                                    --~ Radius_Range distance to consider monsters in count.
+}
+--________________________________________________________________________________________________________________________|
+
+--*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.*.|
+--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Scripts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------| Weapon Changer  |--------------------------------------------------------|
+Module.New ('Weapon Changer', function(Module)
+    local Count = 0
+
+    for _, c in Creature.iMonsters(Configuration.Radius_Range)
+    do
+        if c:isAlive()
+        and c:isOnScreen()
+        then
+            Count = Count +1
+        end
+    end
+            if  Automaion_State
+            and Count <= Configuration.Creatures_Count_1
+            then
+                while Self.Weapon().id ~= Crossbow_ID
+                    and Self.ItemCount (Crossbow_ID) > 0
+                    do Self.Equip (Crossbow_ID, "weapon")
+                    end
+
+                elseif Automaion_State
+                    and Count >= Configuration.Creatures_Count_2
+                    then
+                        while Self.Weapon().id ~= Bow_ID
+                            and Self.ItemCount (Bow_ID) > 0
+                            do Self.Equip (Bow_ID, "weapon")
+                            end
+                        end
+                    end)
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------| Hotkeys Register     |---------------------------------------------|
+if not Hotkeys.Register(Hotkey_Controller)
+    then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkey_Controller .. ") is Valid")
+end
+--________________________________________________________________________________________________________________________|
+-----------------------------------------------------|    Press Handler     |---------------------------------------------|
+function pressHandler(key, control, shift)
+    if key == Hotkey_Controller
+        then
+            if Automaion_State == false
+                then
+                    Active_State = "ON:  Weapon Changer"
+                    DeActive_State = ""
+                    HudUpdateState()
+                    print("ON:  Weapon Changer")
+                    Automaion_State = true
+                else
+                    Active_State = ""
+                    DeActive_State = "OFF:  Weapon Changer"
+                    HudUpdateState()
+                    print("OFF:  Weapon Changer")
+                    Automaion_State = false
+                end
+            end
+        end
+--________________________________________________________________________________________________________________________|
+Hotkeys.AddPressHandler(pressHandler)
+---------------------------------------------------------|
+local HUDData = {}
+local data = {}
+HUDData = data
+local colorA = {r=0, g=255, b=0}  --~ Green Color
+local colorD = {r=255, g=0, b=0}  --~ Red Color
+data.Active_State   = ""
+data.DeActive_State = "OFF:  Weapon Changer"
+-------------------------------------------------------------------------------------------------------------------------
+data.Active   = HUD.CreateTextDisplay(10, 150, data.Active_State, colorA.r, colorA.g, colorA.b)
+data.DeActive = HUD.CreateTextDisplay(10, 150, data.DeActive_State, colorD.r, colorD.g, colorD.b)
+-------------------------------------------------------------------------------------------------------------------------
+function HudUpdateState()
+HUDData.Active:SetText(Active_State)
+HUDData.DeActive:SetText(DeActive_State)
+end
+-------------------------------------------------------------------------------------------------------------------------<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\07- Gold Changer.lua
+SIZE: 1067
+<<<CONTENT>>>
+--It's change gold to platinum and platinum to crystal when count is 100 --
+function useCoins(id)  
+    local cont = Container.GetFirst()  
+    while (cont:isOpen()) do  
+        for spot = 0, cont:ItemCount() do  
+            local item = cont:GetItemData(spot)  
+            if (item.id == id) then  
+                if (item.count == 100) then
+                    cont:UseItem(spot, True)
+                    return true
+                end
+            end  
+        end  
+
+        cont = cont:GetNext()  
+    end  
+     
+    return false  
+end  
+-----------------------------------------------------| HUD Active           |---------------------------------------------|
+local HUDText = HUD.CreateTextDisplay(10, 190, "ON: Gold Changer", 255,255,255)
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("ON: Gold Changer")
+end)
+-----------------------------------------------------| Modules              |---------------------------------------------|
+while (true) do
+    useCoins(3031)--gold
+    useCoins(3035)--platinum
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\XenoBot\Scripts\5- RP Oberon\08- HUD Lines Guide.lua
+SIZE: 952
+<<<CONTENT>>>
+local HUDText = HUD.CreateTextDisplay(1, 40, "-----------------------------", 128,128,128)
+local HUDText = HUD.CreateTextDisplay(1, 60, "-----------------------------", 128,128,128)
+local HUDText_3 = HUD.CreateTextDisplay(1, 80, "-----------------------------", 128,128,128)
+local HUDText_4 = HUD.CreateTextDisplay(1, 100, "-----------------------------", 128,128,128)
+local HUDText_5 = HUD.CreateTextDisplay(1, 120, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 140, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 160, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 180, "-----------------------------", 128,128,128)
+local HUDText_6 = HUD.CreateTextDisplay(1, 200, "-----------------------------", 128,128,128)
+
+Module.New("HUD Lines Guide", function()
+    HUDText:SetText("-----------------------------")
+end)
+<<<FILE_END>>>

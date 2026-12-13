@@ -1,0 +1,1976 @@
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Player Attacking (PK).lua
+SIZE: 347
+<<<CONTENT>>>
+BattleMessageProxy.OnReceive('Leave_If_Player_Atta ck', function(proxy, message)
+damage, creature = string.match(message, 'You lose (%d+) %a+ due to an attack by (.+).')
+if Creature.New(creature):isPlayer() then
+print("Leave Respawn or Player Attacking you.")
+		Targeting.Stop()
+		Looter.Stop()
+Walker.Goto("Pk")
+wait(2000, 3000)
+end
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Position Stuck.lua
+SIZE: 160
+<<<CONTENT>>>
+while (true) do
+	local pos = Self.Position()
+	wait(10000)
+	if Self.DistanceFromPosition(pos.x, pos.y, pos.z) == 0
+		then
+		Walker.Goto("Escape")
+	end
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Private Message Control.lua
+SIZE: 1418
+<<<CONTENT>>>
+Module.New('Script Control', function(Sender)
+    if talk == true
+        then
+            Self.PrivateMessage("Samoxx", "Botting [Samoxx] Script Drakens Wall")
+            wait (500)
+            Self.PrivateMessage("Samox", "Botting [Samoxx] Script Drakens Wall")
+            wait (500)
+            Self.PrivateMessage("Mini Samoxx", "Botting [Samoxx] Script Drakens Wall")
+            wait (500)
+            Self.PrivateMessage("Samoxx Knight", "Botting [Samoxx] Script Drakens Wall")
+            wait (500)
+            Self.PrivateMessage("Samoxx Mort", "Botting [Samoxx] Script Drakens Wall")
+        end
+        Sender:Delay(20000)
+    end)
+
+PrivateMessageProxy.OnReceive("Replier1", function (_, speaker, level, text)
+    if speaker == "Samoxx"
+        or "Samox"
+        or "Mini Samoxx"
+        or "Samoxx Knight"
+        or "Samoxx Mort"
+        then
+
+            if text == "Shutup"
+                then
+                talk = false
+            end
+
+            if text == "Talk"
+                then
+                talk = true
+            end
+
+            if text == "Stop"
+                then
+                Cavebot.Stop()
+            end
+
+            if text == "Start"
+                then
+                Cavebot.Start()
+            end
+
+            if text == "Exit"
+                then
+                os.exit()
+            end
+        end
+    end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\SSA Equiper.lua
+SIZE: 150
+<<<CONTENT>>>
+Module.New ('SSA Equiper',     function(Module)
+    if Self.Amulet().id ~= 3081
+        then
+        Self.Equip (3081, "amulet")
+    end
+    end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Safe Shooter for Rp.lua
+SIZE: 4444
+<<<CONTENT>>>
+-- Main Config --
+
+selfConfig = { -- {spell, reqmana, mcout, safe, reqtarget}
+	    {spell = 'exevo mas san', mana = 160, mcount = 2, safe = false, reqtarget = false}, -- priority 1
+	    {spell = 'exori san', mana = 20, mcount = 1, safe = false, reqtarget = true}, -- priority 2
+	    {spell = 'exori con', mana = 25, mcount = 1, safe = true, reqtarget = true} -- priority 3
+    }
+
+selfSelfDistance = 5 -- distance to reset timer
+
+selfSafeTimer = 6 -- in seconds, time to start use unsafe spells
+
+selfBlockedCreatures = {'Ghost', 'Phantasm', 'Ghoul'} -- function dont count this monsters.
+
+selfAttackAllies = true -- guildmembers, partymembers, and selfFriends.
+
+selfFriends = {'Mihelox', 'Befefe'} -- function will ignore friends and count timer.
+
+selfShowTimer = true -- show selftimer at hud
+
+selfCastDelay = 1 -- default 1 - 1 second.
+
+-- Function Class --
+selfAoeMask = {{1, 0}, {2, 0}, {3, 0}, {-1, 0}, {-2, 0}, {-3, 0}, {0, 1}, {0, 2}, {0, 3}, {0, -1}, {0, -2}, {0, -3}, {1, -1}, {1, -2}, {1, -3}, {2, -1}, {2, -2}, {3, -1}, {1, 1}, {1, 2}, {1, 3}, {2, 1}, {2, 2}, {3, 1}, {-1, 1}, {-1, 2}, {-1, 3}, {-2, 1}, {-2, 1}, {-3, 1}, {-1, -1}, {-1, -2}, {-1, -3}, {-2, -1}, {-2, -2}, {-3, -1}} 
+selfTimer = 0
+selfTimeLimit = 1
+selfUpdateTime = os.clock()
+selfCastTime = os.clock()
+selfSayTime = os.clock()
+selfPosition = {}
+table.insert(selfPosition, {Self.Position().x, Self.Position().y, Self.Position().z})
+selfCheckTime = os.clock()
+
+if selfShowTimer then
+    TextTimerHUD = HUD.CreateTextDisplay(283, 15, "SafeTimer: ", 255, 255, 255)
+    TimerHUD = HUD.CreateTextDisplay(375, 15, selfTimer.."", 0, 255, 0)
+end
+
+print('Safe Shooter by Mihelox v2 [RP]')
+
+function selfMonstersAround()
+	count = 0
+	selfPos = Self.Position()
+	for _, c in Creature.iMonsters(7) do
+		for _, x in ipairs(selfAoeMask) do
+			if c:Position().x == selfPos.x+x[1] and c:Position().y == selfPos.y+x[2] then
+		        if not table.find(selfBlockedCreatures, c:Name()) then
+			        count = count + 1
+			    end
+			end
+		end
+	end
+	return count
+end
+
+function selfPlayersAround(dist)
+	count = 0
+	for _, c in Creature.iPlayers(dist) do
+		if selfAttackAllies then
+			if not table.find(selfFriends, c:Name()) and not c:isGuildmate() and not c:isWarAlly() and not c:isPartyMember() then
+			    count = count + 1
+			end
+		else
+			count = count + 1
+		end
+	end
+	return count
+end
+
+function Timer()
+	if selfPlayersAround(selfSelfDistance) == 0 then
+		if os.clock()-selfUpdateTime > selfTimeLimit then
+			selfTimer = selfTimer + 1
+		    selfUpdateTime = os.clock()
+		end
+	else
+		selfTimer = 0
+		selfUpdateTime = os.clock()
+	end
+	TimerHUD:SetText(selfTimer .."")
+end
+
+function selfIsMoving()
+	self = Self.Position()
+	for _, v in ipairs(selfPosition) do
+	    if v[1] ~= self.x or v[2] ~= self.y or v[3] ~= self.z then
+	        if os.clock()-selfCheckTime >= .01 then
+	    	    for i = 1, #selfPosition do
+		            table.remove(selfPosition, i)
+		        end
+			    table.insert(selfPosition, {Self.Position().x, Self.Position().y, Self.Position().z})
+			    selfCheckTime = os.clock()
+			    return true
+			end
+		end
+	end
+	wait(50, 100)
+	return false	
+end
+
+function Shooter()
+	Timer()
+	selfMana = Self.Mana()
+	for _, x in ipairs(selfConfig) do
+		if selfMonstersAround() >= x.mcount and selfMana >= x.mana then
+			if not x.safe then
+			    if selfTimer >= selfSafeTimer and Self.CanCastSpell(x.spell) and not selfIsMoving() then
+			    	if x.reqtarget then
+			    		if Self.TargetID() > 0 then
+				            if os.clock()-selfCastTime >= selfCastDelay then
+					            Self.Say(x.spell)
+					            selfCastTime = os.clock()
+					        end
+					    end
+					else
+						if os.clock()-selfCastTime >= selfCastDelay then
+							Self.Say(x.spell)
+							selfCastTime = os.clock()
+						end
+					end
+				end
+			else
+				if Self.CanCastSpell(x.spell) and x.safe then
+				    if x.reqtarget then
+				        if Self.TargetID() > 0 then 
+					        if os.clock()-selfCastTime >= selfCastDelay then
+						        Self.Say(x.spell)
+						        selfCastTime = os.clock()
+						    end
+						end
+					else
+						if os.clock()-selfCastTime >= selfCastDelay then
+							Self.Say(x.spell)
+							selfCastTime = os.clock()
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Run Class --
+
+Module.New('Shooter', function()
+	Shooter()<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Show Recent Private Messages.lua
+SIZE: 2951
+<<<CONTENT>>>
+--[[
+    This is a XenoBot example script, intended to
+    teach new users about the scripting API and
+    act as script that is usable in actual play.
+   
+    recentPrivateMessageHUD.lua - displays a HUD
+    showing your most recent private messages.
+ 
+    ** DO NOT EDIT THIS FILE. INSTEAD, COPY IT TO
+    "Documents\XenoBot\Scripts" AND EDIT THE COPY. **
+]]--
+ 
+--set the title of the HUD
+local title = "Prywatne wiadomosci:"
+local showTitle = true
+ 
+--set the number of messages to show
+local messageCount = 4
+ 
+--set the maximum message length (including sender name)
+local messageLength = 60
+ 
+--set the top left x and y coordinates of the HUD
+local location =
+{
+    x = 0,
+    y = 250
+}
+ 
+--set the colors for the HUD
+local colors =
+{
+    message = {95, 247, 247},
+    title = {225, 225, 225},
+}
+ 
+-------------------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------------------
+ 
+--this creates the title HUD
+if (showTitle == true) then
+    local HUDTitle = HUD.CreateTextDisplay(location.x, location.y, title, unpack(colors.title))
+    location.y = location.y + 20 -- just offsets the y axis to below the header
+end
+ 
+--loop from 1 until messageCount, creating HUD objects for each
+local HUDData = {}
+for index = 1, messageCount do
+    local data = {}
+   
+    -- no message yet
+    data.message = ""
+   
+    --create the label HUD
+    data.label = HUD.CreateTextDisplay(
+                            location.x,
+                            -- +12 pixels to the y axis for every item
+                            location.y + ((index - 1) * 12),
+                            data.message,
+                            -- text color
+                            unpack(colors.message)
+                        )
+                       
+    --store the data to use later
+    HUDData[index] = data
+end
+ 
+--this is a proxy event which gets invoked when a private message is received
+PrivateMessageProxy.OnReceive("pmProxy", function (proxy, speaker, level, text)
+    --create the message from the data
+    local message = speaker .. " [" .. level .. "]: " .. text
+   
+    --if the message is too long, this will shorten it
+    if (string.len(message) > messageLength) then
+        message = string.sub(message, 0, messageLength - 3) .. "..."
+    end
+   
+    --this will move each message "up" (from index 4 to 3, 3 to 2, 2 to 1, etc)
+    for index = 1, messageCount-1 do
+        HUDData[index].message = HUDData[index+1].message
+        HUDData[index].label:SetText(HUDData[index].message)
+    end
+   
+    --this will put the new message in the last index
+    HUDData[messageCount].message = message
+    HUDData[messageCount].label:SetText(message)
+end)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Simple Counter.lua
+SIZE: 589
+<<<CONTENT>>>
+local Ring_Ring_ID = 3051 -- id ring
+
+local Monster_List = {"Crypt Shambler", "Mummy", "Ghost"}
+
+local Monster_Count = 3 -- How many monsters until you equip the special ring?
+
+local Monster_Range = 2 -- Range of the monsters until you equip the special ring?
+
+
+
+Module.New("RingEquip", function(module)
+
+    local mob = Self.GetTargets(Monster_Range)
+
+    local mobCount = 0
+
+    for i = 1, #mob do
+
+        if table.contains(Monster_List, mob[i]:Name()) then
+
+            mobCount = mobCount + 1
+
+        end
+
+    end
+
+    if mobCount >= Monster_Count
+    
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Sleep Math Random.txt
+SIZE: 23
+<<<CONTENT>>>
+sleep(math.random(x,y))<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Spell Cool down.txt
+SIZE: 202
+<<<CONTENT>>>
+Self GetSpellCooldown
+VIEW SOURCE
+Self.GetSpellCooldown(spell)
+Returns true if the cool down for the specific spell is 0, false if not.
+parameter spell The spell to check cool down.
+returns boolean<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Test 5.lua
+SIZE: 6488
+<<<CONTENT>>>
+lua code:
+
+
+--[[
+
+
+
+ITEMS ARRAY
+
+
+
+]]
+
+local items = {
+
+  {['name'] = 'elven scouting glass', ['price'] = 50000},
+
+  {['name'] = 'arrow', ['price'] = 200},
+
+  {['name'] = 'melon', ['price'] = 500},
+
+  {['name'] = 'scroll', ['price'] = 2333},
+
+  {['name'] = 'bread', ['price'] = 400},
+
+  {['name'] = 'gold coin', ['price'] = 40}
+
+  }
+
+local lootDuration = 10  -- how much item lasts in hud ( counted in monsters with worthy loot ), change to 9999 to get items count from whole session.
+
+local dropColor = {r = 60, g = 200, b = 15} -- if you like, change the color of items.
+
+
+
+--[[
+
+8 888888888o.          ,o888888o.     b.             8 8888888 8888888888 
+
+8 8888    `^888.    . 8888     `88.   888o.          8       8 8888       
+
+8 8888        `88. ,8 8888       `8b  Y88888o.       8       8 8888       
+
+8 8888         `88 88 8888        `8b .`Y888888o.    8       8 8888       
+
+8 8888          88 88 8888         88 8o. `Y888888o. 8       8 8888       
+
+8 8888          88 88 8888         88 8`Y8o. `Y88888o8       8 8888       
+
+8 8888         ,88 88 8888        ,8P 8   `Y8o. `Y8888       8 8888       
+
+8 8888        ,88' `8 8888       ,8P  8      `Y8o. `Y8       8 8888       
+
+8 8888    ,o88P'    ` 8888     ,88'   8         `Y8o.`       8 8888       
+
+8 888888888P'          `8888888P'     8            `Yo       8 8888       
+
+                                                             
+
+8 8888888888   8 888888888o.       8 8888 8888888 8888888888 
+
+8 8888         8 8888    `^888.    8 8888       8 8888       
+
+8 8888         8 8888        `88.  8 8888       8 8888       
+
+8 8888         8 8888         `88  8 8888       8 8888       
+
+8 888888888888 8 8888          88  8 8888       8 8888       
+
+8 8888         8 8888          88  8 8888       8 8888       
+
+8 8888         8 8888         ,88  8 8888       8 8888       
+
+8 8888         8 8888        ,88'  8 8888       8 8888       
+
+8 8888         8 8888    ,o88P'    8 8888       8 8888       
+
+8 888888888888 8 888888888P'       8 8888       8 8888       
+
+                                                                                      
+
+8 888888888o   8 8888888888   8 8888         ,o888888o.  `8.`888b                 ,8' 
+
+8 8888    `88. 8 8888         8 8888      . 8888     `88. `8.`888b               ,8'  
+
+8 8888     `88 8 8888         8 8888     ,8 8888       `8b `8.`888b             ,8'   
+
+8 8888     ,88 8 8888         8 8888     88 8888        `8b `8.`888b     .b    ,8'    
+
+8 8888.   ,88' 8 888888888888 8 8888     88 8888         88  `8.`888b    88b  ,8'     
+
+8 8888888888   8 8888         8 8888     88 8888         88   `8.`888b .`888b,8'      
+
+8 8888    `88. 8 8888         8 8888     88 8888        ,8P    `8.`888b8.`8888'       
+
+8 8888      88 8 8888         8 8888     `8 8888       ,8P      `8.`888`8.`88'        
+
+8 8888    ,88' 8 8888         8 8888      ` 8888     ,88'        `8.`8' `8,`'         
+
+8 888888888P   8 888888888888 8 888888888888 `8888888P'           `8.`   `8'          
+
+
+
+]]
+
+--[[
+
+
+
+VARIABLES
+
+
+
+]]
+
+local looted = {}   -- Array which handle whole worth item looted.
+
+local tmpLooted = {}  -- Array with items looted recently.
+
+local counter = 0 -- my way to do it.
+
+local lastCounter = 0
+
+local defaultColor = {r = 255, g = 200, b = 50} -- total random numbers
+
+local hudx, hudY = 50, 30
+
+local lootHUDs = {}
+
+local duration = 0
+
+--[[
+
+
+
+INCREMENTATION
+
+
+
+]]
+
+-- here is       [MENTION=56468]shadowart[/MENTION] 's function, its just increments difference beetwen lines. First its positioning hud on last spot then increment value for the next one if argument is true.
+
+local hudy = function(add)
+
+  local last = hudY
+
+  if add then
+
+    hudY = hudY + 25
+
+  end
+
+  return last
+
+end
+
+HUD.New(hudx, hudy(true), "Recently Looted: ", defaultColor.r, defaultColor.g, defaultColor.b)  -- Making header HUD.
+
+
+
+--[[
+
+
+
+TABLE FIND
+
+
+
+]]
+
+local tableFind = function(table, item)
+
+for index, value in pairs(table) do
+
+	if value.itemek == item then
+
+		return true
+
+	end
+
+end
+
+end
+
+--[[
+
+
+
+ADDITEM FUNCTION
+
+
+
+]]
+
+local addItem = function(index)
+
+local hud = lootHUDs[index]
+
+	if hud then
+
+		if tmpLooted[index].count >= 1 then
+
+			hud.name:SetText(tmpLooted[index].count .. "x  " .. tmpLooted[index].itemek)
+
+			hud.img:SetItemID(Item.GetID(tmpLooted[index].itemek))
+
+		end
+
+	else
+
+		local hud = {}
+
+		hud.posy = hudy(false) + (index * 20)
+
+		hud.img = HUD.New(hudx - 30, hud.posy, Item.GetID(tmpLooted[index].itemek), dropColor.r, dropColor.g, dropColor.b)
+
+		hud.img:SetItemSize(10)
+
+		hud.name = HUD.New(hudx, hud.posy, tmpLooted[index].count .. "x  " .. tmpLooted[index].itemek, dropColor.r, dropColor.g, dropColor.b)
+
+		lootHUDs[index] = hud
+
+	end
+
+end
+
+--[[
+
+
+
+CLEARING HUD
+
+
+
+]]
+
+local clearHUDs = function()
+
+	for index = 1, #lootHUDs do
+
+		local hud = lootHUDs[index]
+
+			if hud then
+
+				hud.name:SetText('')
+
+				hud.img:SetItemID(296)
+
+			end
+
+	end
+
+end
+
+--[[
+
+
+
+TALBE SORTER 
+
+
+
+]]
+
+local tableSort = function(a, b)
+
+return a.price > b.price
+
+end
+
+--[[
+
+
+
+DURATION INCREMENTATION
+
+
+
+]]
+
+local refreshTable = function()
+
+for index, item in pairs(tmpLooted) do
+
+	if item.dur >= lootDuration then
+
+		item.count = item.count - 1
+
+	end
+
+end
+
+end
+
+--[[
+
+
+
+LOOT PROXY 
+
+
+
+]]
+
+local lootProxy = function(_, message)
+
+-- tmpLooted = {}
+
+refreshTable()
+
+lastCounter = counter
+
+counter = 0
+
+clearHUDs()
+
+local monster, loot = message:match('%a+%s%a+%s%a+%s(.+):%s(.+).')
+
+	for _, item in ipairs(items) do
+
+		if loot:find(item['name']) then
+
+			if not tableFind(tmpLooted, item['name'])then
+
+					table.insert(tmpLooted, {itemek = item['name'], dur = 1, price = item['price'], count = 1})
+
+			else
+
+				for index, itemm in pairs(tmpLooted) do
+
+					if itemm.itemek == item['name'] then
+
+						itemm.count = itemm.count + 1
+
+					end
+
+				end
+
+			end
+
+			table.insert(looted, item['name'])
+
+			counter = counter + 1
+
+		end
+
+	end
+
+	table.sort(tmpLooted, tableSort)
+
+		for index, item in pairs(tmpLooted) do
+
+			addItem(index)
+
+		end
+
+		if loot then
+
+					for index, item in pairs(tmpLooted) do
+
+						item.dur = item.dur + 1
+
+					end
+
+				end
+
+
+
+end
+
+LootMessageProxy.OnReceive("_", lootProxy)<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Training Statues.lua
+SIZE: 852
+<<<CONTENT>>>
+local trainerIDs = {
+
+    ["distance"] = 16201,
+
+    ["sword"] = 16198,
+
+    ["magic"] = 16202,
+
+    ["axe"] = 16199,
+
+    ["club"] = 16200
+
+}
+
+
+
+function logoutTrainer(skill)
+
+    local skill = skill:lower()
+
+    local trainerID = trainerIDs[skill]
+
+    
+
+    if trainerID then
+
+        local pos = Self.Position()
+
+        for dx = -7, 7 do
+
+            for dy = -5, 5 do
+
+                if Map.GetTopUseItem(pos.x+dx, pos.y+dy, pos.z).id == trainerID then
+
+                    Self.UseItemFromGround(pos.x+dx, pos.y+dy, pos.z)
+
+                    wait(5000, 7000)
+
+                    os.exit()
+
+                end
+
+            end
+
+        end
+
+    end
+
+
+
+    -- Catches both the situation when the user supplies an invalid skill, and the case when no trainer is visible.
+
+    os.exit()
+
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Use Special Flask on Ground.lua
+SIZE: 829
+<<<CONTENT>>>
+function useVialOnGround(x, y, z)
+
+    local vialID = 2874
+
+    for index, container in Container.iContainers() do
+
+        for slot, item in container:iItems() do
+
+            if (item.id == vialID) then
+
+                local status = container:UseItemWithGround(slot, x, y, z)
+
+                wait(1000)
+
+                if (status) then
+
+                    return container:MoveItemToGround(slot, Self.Position().x, Self.Position().y, Self.Position().z)
+
+                end
+
+            end
+
+        end
+
+    end
+
+    return false
+
+end
+
+
+
+registerNativeEventListener(WALKER_SELECTLABEL, 'onLabel')
+
+
+
+function onLabel(name)
+
+    if (name == "useFlask") then
+
+        local position = {32370, 32235, 7}
+
+        useVialOnGround(unpack(position))
+
+        return
+
+    end
+
+end<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Use vial on ground 2.lua
+SIZE: 1068
+<<<CONTENT>>>
+function Container:UseVialOnGround(x, y, z)
+
+	self = type(self) == 'table' and self or Container.New(self)
+
+	return (function(container, x, y, z)
+
+	    local vialID = 2874
+
+	    local container = type(container) == 'table' and container or Container.New(container)
+
+	        for slot, item in container:iItems() do
+
+	            if (item.id == vialID) then
+
+	                local status = container:UseItemWithGround(slot, x, y, z)
+
+	                wait(1000)
+
+	                if (status) then
+
+	                    return container:MoveItemToGround(slot, Self.Position().x, Self.Position().y, Self.Position().z)
+
+	                end
+
+	            end
+
+	        end
+
+	    return false
+
+	end)(self._index, x, y, z)
+
+end
+
+
+
+
+
+--[[ USAGE ]]--
+
+
+
+local position = {32370, 32235, 7}
+
+
+
+local containerWithBlood = Container.New("Crystal Backpack")
+
+containerWithBlood:UseVialOnGround(unpack(position))
+
+
+
+local containerWithOil = Container.New("Zaoan Chess Box")
+
+containerWithOil:UseVialOnGround(unpack(position))
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Use vial on ground.lua
+SIZE: 750
+<<<CONTENT>>>
+function useVialOnGround(x, y, z)
+
+	local vialID = 2874
+
+	for index, container in Container.iContainers() do
+
+	    for slot, item in container:iItems() do
+
+	        if (item.id == vialID) then
+
+	        	local status = container:UseItemWithGround(slot, x, y, z)
+
+	        	wait(1000)
+
+	        	if (status) then
+
+	        		return container:MoveItemToGround(slot, Self.Position().x, Self.Position().y, Self.Position().z)
+
+	        	end
+
+	        end
+
+	    end
+
+	end
+
+	return false
+
+end
+
+
+
+registerNativeEventListener(WALKER_SELECTLABEL, 'onLabel')
+
+
+
+function onLabel(name)
+
+	if (name == "useFlask") then
+
+		local position = {32370, 32235, 7}
+
+		useVialOnGround(unpack(position))
+
+		return
+
+	end
+
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Withdraw 0 ALL.lua
+SIZE: 7263
+<<<CONTENT>>>
+local items = {24392, 20205, 20207, 20202, 20206, 3246, 6529, 6530, 11686, 11687, 11689, 3387, 3398, 3396, 8864, 8863, 8862, 3555, 9596, 9594, 9598, 3389, 661, 662, 664, 667, 669, 672, 673, 680, 681, 683, 686, 688, 691, 692, 780, 781, 783, 786, 788, 791, 792, 795, 796, 798, 803, 805, 808, 809, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 828, 829, 830, 2958, 2991, 3002, 3006, 3007, 3008, 3010, 3016, 3017, 3018, 3019, 3025, 3055, 3063, 3290, 3314, 3315, 3326, 3328, 3330, 3332, 3333, 3334, 3339, 3340, 3342, 3344, 3356, 3360, 3364, 3386, 3397, 3404, 3408, 3420, 3421, 3435, 3436, 3440, 3441, 3442, 3550, 3554, 3556, 5461, 5710, 5741, 5810, 5917, 5918, 6095, 6096, 6131, 6299, 6553, 7379, 7380, 7381, 7382, 7383, 7384, 7386, 7387, 7388, 7389, 7390, 7392, 7402, 7403, 7404, 7406, 7408, 7414, 7415, 7418, 7422, 7424, 7426, 7427, 7429, 7430, 7432, 7434, 7437, 7438, 7449, 7452, 7456, 7457, 7460, 7461, 7462, 7463, 7464, 8022, 8027, 8045, 8049, 8050, 8052, 8057, 8061, 8063, 9013, 9014, 9017, 9302, 9303, 9304, 10457, 11674, 16163, 16164, 17828, 17829, 17852, 666, 685, 785, 802, 3045, 3048, 3051, 3052, 3053, 3054, 3065, 3067, 3069, 3070, 3077, 3078, 3084, 3085, 3097, 3098, 3281, 3299, 3307, 3318, 3322, 3324, 3369, 3370, 3371, 3373, 3383, 3384, 3428, 3429, 3432, 3434, 3574, 7407, 7411, 7413, 7419, 7421, 7428, 8082, 8083, 8084, 16117, 16118, 660, 674, 679, 693, 779, 793, 794, 810, 3046, 3049, 3050, 3056, 3060, 3061, 3062, 3071, 3072, 3073, 3075, 3081, 3082, 3083, 3091, 3092, 3093, 3271, 3279, 3280, 3284, 3301, 3302, 3313, 3320, 3380, 3381, 3382, 3385, 3391, 3392, 3415, 3416, 3418, 3419, 3439, 3567, 7391, 7410, 7412, 7436, 7451, 7454, 8092, 8093, 8094, 16096, 16115, 12683, 20198, 20199, 20200, 20201, 647, 2933, 3044, 3058, 3735, 3736, 3741, 5479, 5804, 5809, 5875, 5876, 5877, 5878, 5879, 5881, 5882, 5883, 5884, 5885, 5890, 5891, 5893, 5894, 5895, 5896, 5897, 5898, 5899, 5902, 5905, 5906, 5909, 5910, 5911, 5912, 5913, 5914, 5919, 5920, 5921, 5922, 5925, 5930, 5948, 5954, 6491, 6525, 6534, 6535, 6536, 6537, 6539, 6540, 6546, 8031, 8143, 9040, 9053, 9054, 9055, 9631, 9633, 9634, 9635, 9636, 9637, 9638, 9639, 9640, 9641, 9642, 9643, 9644, 9645, 9646, 9647, 9648, 9649, 9650, 9651, 9652, 9657, 9658, 9659, 9660, 9661, 9662, 9663, 9665, 9666, 9667, 9668, 9683, 9684, 9685, 9686, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 10196, 10272, 10273, 10274, 10275, 10276, 10277, 10278, 10279, 10280, 10281, 10282, 10283, 10291, 10292, 10293, 10295, 10296, 10297, 10299, 10300, 10301, 10302, 10303, 10304, 10305, 10306, 10307, 10308, 10309, 10311, 10312, 10313, 10314, 10316, 10317, 10318, 10319, 10320, 10321, 10397, 10404, 10405, 10407, 10408, 10409, 10410, 10411, 10413, 10414, 10415, 10417, 10418, 10420, 10444, 10449, 10450, 10452, 10453, 10454, 10455, 10456, 11443, 11444, 11445, 11446, 11448, 11449, 11450, 11451, 11452, 11453, 11454, 11455, 11456, 11457, 11458, 11463, 11464, 11465, 11466, 11467, 11469, 11470, 11471, 11472, 11473, 11474, 11475, 11476, 11477, 11478, 11479, 11480, 11481, 11482, 11483, 11484, 11485, 11486, 11487, 11488, 11489, 11490, 11491, 11492, 11493, 11510, 11511, 11512, 11513, 11514, 11515, 11539, 11652, 11658, 11659, 11660, 11661, 11666, 11671, 11672, 11673, 11680, 11684, 11702, 11703, 12541, 12730, 12737, 14008, 14009, 14010, 14011, 14012, 14013, 14017, 14041, 14044, 14076, 14077, 14078, 14079, 14080, 14081, 14082, 14083, 14753, 16130, 16131, 16132, 16133, 16134, 16135, 16137, 16139, 16140, 17461, 17462, 17826, 17847, 17848, 17850, 17853, 17854, 17855, 18924, 18925, 18926, 18927, 18928, 18929, 18930, 18993, 18994, 18995, 18996, 18997, 19110, 19111, 9028, 3062, 3076, 8042, 8043, 8044, 8064, 8072, 8073, 8074, 8075, 9103, 10438, 10439, 10451, 4033, 10323, 10384, 10385, 10386, 10387, 10388, 10389, 10390, 10391, 10392, 10404, 10405, 10406, 10408, 10410, 10412, 10414, 10416, 10418, 11651, 11657, 11659, 11660, 11661, 3004, 3026, 3027, 3028, 3029, 3030, 3032, 3033, 9057, 9058, 16119, 16120, 16121, 16122, 16123, 16124, 16125, 16126, 16127, 281, 282, 7439, 7440, 7443, 7876, 3041, 3038, 3039, 3036, 3037}   -- ItemIDs to be picked up
+
+local NextBP = false
+Module.New ('Backpack Opener',    function(Module)
+    Container.New("0")
+	local BPtoNext = Container.New(0)
+		 if NextBP
+            and (BPtoNext:EmptySlots() == 0
+            and Item.isContainer(BPtoNext:GetItemData(BPtoNext:ItemCapacity()-1).id))
+            
+            then
+            BPtoNext:UseItem(BPtoNext:ItemCapacity()-1, true)
+		end
+end)
+
+local DepoWith = false
+Module.New("Depot Withdraw", function()
+	Container.New("0")
+	Container.New("1")
+	local bpto = Container.New(0)
+	local depo = Container.New(1)
+		if DepoWith then
+			for spot, item in depo:iItems() do
+				if (table.contains(items, item.id)) then
+					depo:MoveItemToContainer(spot, bpto, bpto:ItemCapacity()-1)
+				break
+				end
+			end
+		end
+end)
+
+
+--Hotkeys
+Hotkeys.END = true -- NEXTBP
+Hotkeys.INSERT = true -- WITHDRAW 
+Hotkeys.PAGEUP = true -- resumeall
+Hotkeys.PAGEDOWN = true -- pauseall
+
+if Hotkeys.END == true then
+Hotkeys.END = 0x23
+end
+if Hotkeys.INSERT == true then
+Hotkeys.INSERT = 0x2D
+end
+if Hotkeys.PAGEUP == true then
+Hotkeys.PAGEUP = 0x21
+end
+if Hotkeys.PAGEDOWN == true then
+Hotkeys.PAGEDOWN = 0x22
+end
+
+if not Hotkeys.Register(Hotkeys.END) then
+    print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkeys.END .. ") is Valid")
+elseif not Hotkeys.Register(Hotkeys.INSERT) then
+	print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkeys.INSERT .. ") is Valid")
+elseif not Hotkeys.Register(Hotkeys.PAGEUP) then
+	print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkeys.PAGEUP .. ") is Valid")	
+	
+elseif not Hotkeys.Register(Hotkeys.PAGEDOWN) then
+	print ("XenoBot couldn't enable hotkey\nmake sure that\nHotkey_Enabled (" .. Hotkeys.PAGEDOWN .. ") is Valid")		
+end
+
+function pressHandler(key, control, shift)    
+	if key == Hotkeys.END and NextBP then
+        print ("Next BP OFF")
+		NextBP = false
+	
+	elseif key == Hotkeys.END and not NextBP then
+        print ("Next BP ON")	
+		NextBP = true
+	end
+	
+	if key == Hotkeys.INSERT and DepoWith then
+		print ("Withdraw Itens OFF")
+		DepoWith = false
+
+	elseif key == Hotkeys.INSERT and not DepoWith then
+		print ("Withdraw Itens ON")
+		DepoWith = true
+	end
+	
+	if key == Hotkeys.PAGEUP then
+		print ("Bot RESUMIDO!")
+        Walker.Start()
+		Looter.Start()
+		Targeting.Start()
+    end
+	
+	if key == Hotkeys.PAGEDOWN then
+		print ("Bot PAUSADO!")        
+		Walker.Stop()
+		Looter.Stop()
+		Targeting.Stop()
+	
+    end
+end
+Hotkeys.AddPressHandler(pressHandler)
+
+
+--LABEL FUNCTIONS
+registerEventListener(WALKER_SELECTLABEL, "onWalkerSelectLabel")
+
+function onWalkerSelectLabel(labelName)
+Container.New("1")
+local LootBP = "Orange Backpack"
+local depo1 = Container.New(1)
+	
+	if (labelName == "Bps") then
+	Self.CloseContainers()
+	Self.OpenMainBackpack()
+	
+	elseif (labelName == "RashidWith") then
+	Self.OpenDepot()
+	depo1:UseItem(depo1:ItemCapacity()-1, true)
+	end
+end
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Zayat can suck me.lua
+SIZE: 5241
+<<<CONTENT>>>
+local items = {3246, 3043, 3035, 6529, 6530, 11686, 11687, 11689, 3387, 3398, 3396, 8864, 8863, 8862, 3555, 9596, 9594, 9598, 3389, 661, 662, 664, 667, 669, 672, 673, 680, 681, 683, 686, 688, 691, 692, 780, 781, 783, 786, 788, 791, 792, 795, 796, 798, 803, 805, 808, 809, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 828, 829, 830, 2958, 2991, 3002, 3006, 3007, 3008, 3010, 3016, 3017, 3018, 3019, 3025, 3055, 3063, 3290, 3314, 3315, 3326, 3328, 3330, 3332, 3333, 3334, 3339, 3340, 3342, 3344, 3356, 3360, 3364, 3386, 3397, 3404, 3408, 3420, 3421, 3435, 3436, 3440, 3441, 3442, 3550, 3554, 3556, 5461, 5710, 5741, 5810, 5917, 5918, 6095, 6096, 6131, 6299, 6553, 7379, 7380, 7381, 7382, 7383, 7384, 7386, 7387, 7388, 7389, 7390, 7392, 7402, 7403, 7404, 7406, 7408, 7414, 7415, 7418, 7422, 7424, 7426, 7427, 7429, 7430, 7432, 7434, 7437, 7438, 7449, 7452, 7456, 7457, 7460, 7461, 7462, 7463, 7464, 8022, 8027, 8045, 8049, 8050, 8052, 8057, 8061, 8063, 9013, 9014, 9017, 9302, 9303, 9304, 10457, 11674, 16163, 16164, 17828, 17829, 17852, 666, 685, 785, 802, 3045, 3048, 3051, 3052, 3053, 3054, 3065, 3067, 3069, 3070, 3077, 3078, 3084, 3085, 3097, 3098, 3281, 3299, 3307, 3318, 3322, 3324, 3369, 3370, 3371, 3373, 3383, 3384, 3428, 3429, 3432, 3434, 3574, 7407, 7411, 7413, 7419, 7421, 7428, 8082, 8083, 8084, 16117, 16118, 660, 674, 679, 693, 779, 793, 794, 810, 3046, 3049, 3050, 3056, 3060, 3061, 3062, 3071, 3072, 3073, 3075, 3081, 3082, 3083, 3091, 3092, 3093, 3271, 3279, 3280, 3284, 3301, 3302, 3313, 3320, 3380, 3381, 3382, 3385, 3391, 3392, 3415, 3416, 3418, 3419, 3439, 3567, 7391, 7410, 7412, 7436, 7451, 7454, 8092, 8093, 8094, 16096, 16115, 12683, 20198, 20199, 20200, 20201, 647, 2933, 3044, 3058, 3735, 3736, 3741, 5479, 5804, 5809, 5875, 5876, 5877, 5878, 5879, 5881, 5882, 5883, 5884, 5885, 5890, 5891, 5893, 5894, 5895, 5896, 5897, 5898, 5899, 5902, 5905, 5906, 5909, 5910, 5911, 5912, 5913, 5914, 5919, 5920, 5921, 5922, 5925, 5930, 5948, 5954, 6491, 6525, 6534, 6535, 6536, 6537, 6539, 6540, 6546, 8031, 8143, 9040, 9053, 9054, 9055, 9631, 9633, 9634, 9635, 9636, 9637, 9638, 9639, 9640, 9641, 9642, 9643, 9644, 9645, 9646, 9647, 9648, 9649, 9650, 9651, 9652, 9657, 9658, 9659, 9660, 9661, 9662, 9663, 9665, 9666, 9667, 9668, 9683, 9684, 9685, 9686, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 10196, 10272, 10273, 10274, 10275, 10276, 10277, 10278, 10279, 10280, 10281, 10282, 10283, 10291, 10292, 10293, 10295, 10296, 10297, 10299, 10300, 10301, 10302, 10303, 10304, 10305, 10306, 10307, 10308, 10309, 10311, 10312, 10313, 10314, 10316, 10317, 10318, 10319, 10320, 10321, 10397, 10404, 10405, 10407, 10408, 10409, 10410, 10411, 10413, 10414, 10415, 10417, 10418, 10420, 10444, 10449, 10450, 10452, 10453, 10454, 10455, 10456, 11443, 11444, 11445, 11446, 11448, 11449, 11450, 11451, 11452, 11453, 11454, 11455, 11456, 11457, 11458, 11463, 11464, 11465, 11466, 11467, 11469, 11470, 11471, 11472, 11473, 11474, 11475, 11476, 11477, 11478, 11479, 11480, 11481, 11482, 11483, 11484, 11485, 11486, 11487, 11488, 11489, 11490, 11491, 11492, 11493, 11510, 11511, 11512, 11513, 11514, 11515, 11539, 11652, 11658, 11659, 11660, 11661, 11666, 11671, 11672, 11673, 11680, 11684, 11702, 11703, 12541, 12730, 12737, 14008, 14009, 14010, 14011, 14012, 14013, 14017, 14041, 14044, 14076, 14077, 14078, 14079, 14080, 14081, 14082, 14083, 14753, 16130, 16131, 16132, 16133, 16134, 16135, 16137, 16139, 16140, 17461, 17462, 17826, 17847, 17848, 17850, 17853, 17854, 17855, 18924, 18925, 18926, 18927, 18928, 18929, 18930, 18993, 18994, 18995, 18996, 18997, 19110, 19111, 9028, 3062, 3076, 8042, 8043, 8044, 8064, 8072, 8073, 8074, 8075, 9103, 10438, 10439, 10451, 4033, 10323, 10384, 10385, 10386, 10387, 10388, 10389, 10390, 10391, 10392, 10404, 10405, 10406, 10408, 10410, 10412, 10414, 10416, 10418, 11651, 11657, 11659, 11660, 11661, 3004, 3026, 3027, 3028, 3029, 3030, 3032, 3033, 9057, 9058, 16119, 16120, 16121, 16122, 16123, 16124, 16125, 16126, 16127, 281, 282, 7439, 7440, 7443, 7876, 3041, 3038, 3039, 3036, 3037}   -- ItemIDs to be picked up
+
+local NextBP = true
+Module.New ('Backpack Opener',    function(Module)
+    Container.New("0")
+	local BPtoNext = Container.New(0)
+		 if NextBP
+            and (BPtoNext:EmptySlots() == 0
+            and Item.isContainer(BPtoNext:GetItemData(BPtoNext:ItemCapacity()-1).id))
+            
+            then
+            BPtoNext:UseItem(BPtoNext:ItemCapacity()-1, true)
+		end
+end)
+
+
+Module.New("Depot Withdraw", function()
+	Container.New("0")
+	Container.New("1")
+	local bpto = Container.New(0)
+	local depo = Container.New(1)
+		if depo:isOpen() then
+			for spot, item in depo:iItems() do
+				if (table.contains(items, item.id)) then
+					depo:MoveItemToContainer(spot, bpto, spotchecker)
+				break
+				end
+			end
+		end
+end)
+	
+
+local bpchecker = true
+Module.New("bpchecker", function()
+Container.New("0")
+local bptocheck = Container.New(0)
+if bpchecker then
+
+	if bptocheck:isOpen() then
+		if bptocheck:EmptySlots() > 15 then
+		checkbp = true
+		else
+		checkbp = false
+	end
+end
+end
+end)	
+
+
+Module.New("spotchecker", function()
+if checkbp then
+spotchecker = 17
+else
+spotchecker = 0
+end
+end)
+
+
+
+
+	
+	<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\ZayatHUD.lua
+SIZE: 20245
+<<<CONTENT>>>
+---------------------------------------------
+----------------- CONFIG --------------------
+---------------------------------------------
+
+local function fileExists(name)
+	local f = io.open(name)
+	if not f then
+		return false
+	end
+	f:close()
+	return true
+end
+
+
+local configText = [[
+-- Do you want to measure exp and profit per stamina hour or per real hour?
+measurePerStamina = false
+
+-- Accurate market prices are necessary for correct profits calculations.
+-- Some examples have been provided to demonstrate the format, but you should probably edit them to fit your world.
+MarketPrices = {
+	["sword ring"] = 100,
+	["great health potion"] = 80,
+	["life ring"] = 500,
+    ["spider silk"] = 1500,
+	["medicine pouch"] = 200
+}]]
+local configName = "../Configs/CONFIG - ZayatHUD.ini"
+
+local MarketPrices = {
+	["sword ring"] = 100,
+	["great health potion"] = 80,
+	["life ring"] = 500,
+    ["spider silk"] = 2000,
+	["medicine pouch"] = 200,
+	["cluster of solace"] = 20000,
+	["broken dream"] = 5000,
+	["crystal coin"] = 0,
+	["gold coin"] = 0,
+	["vexclaw talon"] = 250000,
+	["some grimeleech wings"] = 500000
+}
+
+if not fileExists(configName) then
+	local f = io.open(configName, "w+")
+	if f then
+		f:write(configText)
+		f:close()
+		local noConfigMsg = "This is the first time you're using this HUD. A config file has been created for you, use it to change market prices of items that you won't sell to npcs."
+		print(noConfigMsg)
+	end
+
+end
+
+dofile(configName)
+
+---------------------------------------------
+-------------- END OF CONFIG ----------------
+---------------------------------------------
+
+do -- Item data
+	WornSoftID = 6530
+	ActiveSoftID = 3549
+	SoftID = 6529
+	
+	Durations = {
+		[Item.GetID("Sword Ring")] = 30 * 60,
+		[Item.GetID("Club Ring")] = 30 * 60,
+		[Item.GetID("Axe Ring")] = 30 * 60,
+		[Item.GetID("Energy Ring")] = 10 * 60,
+		[Item.GetID("Stealth Ring")] = 10 * 60,
+		[Item.GetID("Life Ring")] = 20 * 60,
+		[Item.GetID("Ring of Healing")] = 7.5 * 60,
+		[Item.GetID("Prismatic Ring")] = 60 * 60,
+		[Item.GetID("Time Ring")] = 10 * 60,
+	}
+
+	-- If we loot one of these items something fishy is going on, so invalidate the whole count.
+	InvalidationItems = {
+		Item.GetID("shovel"),
+		Item.GetID("light shovel"),
+		Item.GetID("rope"),
+		Item.GetID("elvenhair rope"),
+		Item.GetID("fishing rod"),
+		SoftID,
+	}
+
+	Supplies = {
+		-- Arrows
+		[Item.GetID("arrow")] = true,
+		[Item.GetID("burst arrow")] = true,
+		[Item.GetID("crystalline arrow")] = true,
+		[Item.GetID("earth arrow")] = true,
+		[Item.GetID("envenomed arrow")] = true,
+		[Item.GetID("flaming arrow")] = true,
+		[Item.GetID("flash arrow")] = true,
+		[Item.GetID("onyx arrow")] = true,
+		[Item.GetID("poison arrow")] = true,
+		[Item.GetID("shiver arrow")] = true,
+		[Item.GetID("simple arrow")] = true,
+		[Item.GetID("sniper arrow")] = true,
+		[Item.GetID("tarsal arrow")] = true,
+
+		-- Bolts
+		[Item.GetID("bolt")] = true,
+		[Item.GetID("drill bolt")] = true,
+		[Item.GetID("infernal bolt")] = true,
+		[Item.GetID("piercing bolt")] = true,
+		[Item.GetID("power bolt")] = true,
+		[Item.GetID("prismatic bolt")] = true,
+		[Item.GetID("vortex bolt")] = true,
+
+		-- Throwing weapons
+		[Item.GetID("enchanted spear")] = true,
+		[Item.GetID("glooth spear")] = true,
+		[Item.GetID("hunting spear")] = true,
+		[Item.GetID("mean paladin spear")] = true,
+		[Item.GetID("royal spear")] = true,
+		[Item.GetID("spear")] = true,
+		[Item.GetID("assassin star")] = true,
+		[Item.GetID("snowball")] = true,
+		[Item.GetID("small stone")] = true,
+		[Item.GetID("throwing knife")] = true,
+		[Item.GetID("throwing star")] = true,
+		[Item.GetID("viper star")] = true,
+
+		-- Amulets
+		[Item.GetID("gill necklace")] = true,
+		[Item.GetID("prismatic necklace")] = true,
+		[Item.GetID("protection amulet")] = true,
+
+		-- Misc
+		[Item.GetID("scarab coin")] = true,
+	}
+
+	PassiveID = {[ActiveSoftID] = SoftID, [WornSoftID] = SoftID}
+	for passive, _ in pairs(Durations) do
+		PassiveID[Item.GetRingActiveID(passive)] = passive
+	end
+	
+	function IsRing(item)
+		return Durations[item]
+	end
+	
+	function IsSupply(item)
+		local name = Item.GetName(item):lower()
+		return Supplies[item] or name:match("rune") or name:match("mana") or name:match("health") or name:match("spirit potion")
+	end
+
+	function GetCost(id)
+		return Item.GetCost(id)
+	end
+	
+	function GetValue(id)
+		return MarketPrices[Item.GetName(id)] or (IsSupply(id) and Item.GetCost(id)) or Item.GetValue(id)
+	end
+end
+
+do -- Actual HUD
+	local Hudx = 50
+	local HudY = 30
+
+	local function Hudy(inc)
+		local t = HudY
+		if inc then
+			HudY = HudY + 15
+		end
+		return t
+	end
+
+	local headerColor = {r=240, g=240, b=240}
+	local descColor   = {r=200, g=200, b=200}
+	local textColor   = {r=150, g=150, b=150}
+	
+	local StartTime = os.time()
+	local StartExp = Self.Experience()
+	local ElapsedTime = 0
+	local OldStamina = Self.Stamina()
+	local ElapsedStamina = 0
+	local TimeStep = 1
+	local Balance = "?"
+	local Wasted = 0
+	local Looted = 0
+		
+	local function FixTime(TotalSeconds)
+		local seconds = math.floor(TotalSeconds % 60)
+		local minutes = math.floor(TotalSeconds/60 % 60)
+		local hours = math.floor(TotalSeconds/3600)
+		return string.format("%02.f", hours)..":"..string.format("%02.f", minutes)..":"..string.format("%02.f", seconds)
+	end
+
+	----------------------------------------------
+	
+	local function UpdatePing()
+		Ping:SetText(Self.Ping() .. " ms")
+	end
+	
+	----------------------------------------------
+	
+	local function UpdateLevel()
+		Level:SetText(tostring(Self.Level()))
+	end
+
+	----------------------------------------------
+	
+	local function UpdateStamina()
+		local stamina = Self.Stamina()
+		local diff = OldStamina - stamina
+		OldStamina = stamina
+		ElapsedStamina = ElapsedStamina + diff
+		local staminaH = math.floor(stamina/60)
+		local staminaM = stamina % 60
+		Stamina:SetText(staminaH..":".. string.format("%02.f", staminaM))
+	end
+
+	----------------------------------------------
+	
+	local function UpdateSessionLength()
+		local OldTime = ElapsedTime
+		ElapsedTime = os.difftime(os.time(), StartTime)
+		TimeStep = ElapsedTime - OldTime
+		SessionLen:SetText(FixTime(ElapsedTime))
+	end
+
+	----------------------------------------------
+	local function getTimeMeasure()
+		if measurePerStamina then
+			return " k/sh", math.max(ElapsedStamina, 1) *60
+		else
+			return " k/h", math.max(ElapsedTime, 1)
+		end
+	end
+	
+	----------------------------------------------
+	local function expForLevel(x)
+		return 50/3*(x*x*x - 6*x*x + 17*x - 12)
+	end
+
+	local function UpdateExp()
+		local suffix, elapsed = getTimeMeasure()
+		SExp:SetText(math.floor((Self.Experience() - StartExp)/elapsed * 36)/10 .. suffix)
+	end
+
+	----------------------------------------------
+
+	local function UpdateTimeToLevel()
+		local nextLevelExp = expForLevel(Self.Level() + 1)
+		local missingExp = nextLevelExp - Self.Experience()
+		local expRate = (Self.Experience() - StartExp) / math.max(ElapsedTime, 1)
+		if expRate == 0 then
+			LvlTime:SetText("--")
+		else
+			local sToLevel = math.ceil(missingExp/expRate)
+			local mToLevel = math.ceil(sToLevel/60)
+			local hToLevel = math.floor(sToLevel/3600)
+			LvlTime:SetText(string.format("%02.f:%02.f", hToLevel, mToLevel % 60))
+		end
+	end
+
+	----------------------------------------------
+	
+	NpcMessageProxy.OnReceive("Gets Bank Balance", function(proxy, npcName, message)
+		local balance = string.match(message, "Your account balance is (.+) gold.")
+		if balance then
+			Balance:SetText(balance)
+		end
+	end)
+	
+	----------------------------------------------
+	
+	local OldCounts = {}
+	local NewCounts = {}
+
+	local function IgnoreItem(id)
+		return id == 0 or table.find({283, 284, 285}, id) or Item.isContainer(id)
+	end
+	
+	local CorpseNames = {"the", "demonic", "dead", "slain", "dissolved", "remains", "elemental", "split"}
+	local function IsCorpse(cont)
+		if Item.isCorpse(cont:ID()) then return true end
+		local name = cont:Name():lower()
+		for _, CPartName in ipairs(CorpseNames) do
+			if name:find(CPartName) then
+				return true
+			end
+		end
+		return false
+	end
+	
+	local function CountItems()
+		NewCounts = {}
+		
+		veryUnsafeFunctionEnterCriticalMode()
+		
+		-- Count equipped
+		local slots = {Self.Head, Self.Armor, Self.Legs, Self.Amulet, Self.Feet, Self.Ring, Self.Weapon, Self.Shield, Self.Ammo}
+        for i = 1, #slots do
+            local slot = slots[i]()
+			
+			if not IgnoreItem(slot.id) then
+				NewCounts[slot.id] = (NewCounts[slot.id] or 0) +  math.max(slot.count, 1)
+			end
+        end
+		
+		-- Count in backpacks
+		for i = 0, 16 do
+			local cont = Container(i)
+			if cont:isOpen() and not IsCorpse(cont) and cont:Name() ~= "Browse Field" then
+				for spot = 0, cont:ItemCount() - 1 do
+					local item = cont:GetItemData(spot)
+					if not IgnoreItem(item.id) then
+						NewCounts[item.id] = (NewCounts[item.id] or 0) + item.count
+					end
+				end
+			end
+		end
+
+		veryUnsafeFunctionExitCriticalMode()
+		
+		-- Handle changing ring and feet ids
+		for activeID, passiveID in pairs(PassiveID) do
+			NewCounts[passiveID] = (NewCounts[passiveID] or 0) + (NewCounts[activeID] or 0)
+			NewCounts[activeID] = nil
+		end
+		-- Handle worn soft boots
+		NewCounts[SoftID] = (NewCounts[SoftID] or 0) + (NewCounts[WornSoftID] or 0)
+	end
+	
+	local function GetCountDifference()
+		local diff = {}
+		OldCounts = NewCounts
+		CountItems()
+		
+		for id, count in pairs(NewCounts) do
+			diff[id] = count
+		end
+		
+		for id, count in pairs(OldCounts) do
+			diff[id] = (diff[id] or 0) - count
+		end
+		
+		for id, count in pairs(diff) do
+			if diff[id] == 0 then 
+				diff[id] = nil 
+			end
+		end
+		
+		return diff
+	end
+
+	local LootedHUDs = {}
+	local WastedHUDs = {}
+	
+
+	local NewlyLooted = 0
+	local NewlyWasted = 0
+	
+	local function MoveHUDs()
+		if NewlyLooted > 0 then
+			WastedHeader.posy = WastedHeader.posy + 15 * (NewlyLooted)
+			WastedHeader.hud:SetPosition(Hudx + 80, WastedHeader.posy + 5)
+			
+			TotalWasted.posy = TotalWasted.posy + 15 * (NewlyLooted)
+			TotalWasted.hud:SetPosition(Hudx + 80, TotalWasted.posy+15) 
+			
+			TotalWastedTitle.posy = TotalWasted.posy + 15 * (NewlyLooted)
+			TotalWastedTitle.hud:SetPosition(Hudx, TotalWasted.posy+15)
+			
+			for id, hud in pairs(WastedHUDs) do
+				hud.posy = hud.posy + 15 * (NewlyLooted)
+				hud.name:SetPosition(Hudx, hud.posy)
+				hud.img:SetPosition(Hudx-25, hud.posy-5)
+				hud.hud:SetPosition(Hudx+145, hud.posy)
+			end
+		end
+	end
+
+	local function AddLoot(id, new)
+		local newVal = new * GetValue(id)
+		Looted = Looted + newVal
+
+		local hud = LootedHUDs[id]
+		if hud then
+			hud.count = hud.count + new
+			hud.hud:SetText(hud.count .." (".. GetValue(id) * hud.count .." gp)")
+		else
+			local hud = {}
+			hud.count = new
+			NewlyLooted = NewlyLooted + 1
+			hud.posy = TotalLoot.posy
+			hud.img = HUD.New(Hudx-25, hud.posy-5, id, textColor.r, textColor.g, textColor.b)
+			hud.img:SetItemSize(10)
+			hud.name = HUD.New(Hudx, hud.posy, Item.GetName(id), descColor.r, descColor.g, descColor.b)
+			hud.hud = HUD.New(Hudx+145, hud.posy, new .." (".. newVal .." gp)", textColor.r, textColor.g, textColor.b)
+			LootedHUDs[id] = hud
+			
+			TotalLoot.posy = TotalLoot.posy + 15
+			TotalLoot.hud:SetPosition(Hudx + 80, TotalLoot.posy + 15)
+			TotalLootTitle.hud:SetPosition(Hudx, TotalLoot.posy + 15)
+		end
+	end
+
+	local function AddWaste(id, new)
+		local newCost = new * GetCost(id)
+		Wasted = Wasted + newCost
+		
+		local hud = WastedHUDs[id]
+		if hud then
+			hud.count = hud.count + new
+			hud.hud:SetText(hud.count .." (".. GetCost(id) * hud.count .." gp)")
+		else
+			local hud = {}
+			hud.count = new
+			NewlyWasted = NewlyWasted + 1
+			hud.posy = TotalWasted.posy
+			hud.img = HUD.New(Hudx-25, hud.posy-5, id, textColor.r, textColor.g, textColor.b)
+			hud.img:SetItemSize(10)
+			hud.name = HUD.New(Hudx, hud.posy, Item.GetName(id), descColor.r, descColor.g, descColor.b)
+			hud.hud = HUD.New(Hudx+145, hud.posy, new .." (".. newCost .." gp)", textColor.r, textColor.g, textColor.b)
+			WastedHUDs[id] = hud
+			
+			TotalWasted.posy = TotalWasted.posy + 15
+			TotalWasted.hud:SetPosition(Hudx + 80, TotalWasted.posy + 20)
+			TotalWastedTitle.hud:SetPosition(Hudx, TotalWasted.posy + 20)
+		end
+	end
+	
+	local function IdOnScreen(ids)
+		local myPos = Self.Position()
+		for dx = -7, 7 do
+			for dy = -5, 5 do
+				local pos = {x = myPos.x + dx, y = myPos.y + dy, z = myPos.z}
+				if table.find(ids, Map.GetTopUseItem(pos.x, pos.y, pos.z).id) then
+					return true
+				end
+			end
+		end
+		return false
+	end	
+	
+	local function TrainerOnScreen()
+		return IdOnScreen({16201, 16198, 16202, 16199, 16200})
+	end
+	
+	local function DepotOnScreen()
+		return IdOnScreen({3497, 3498, 3499, 3500})
+	end
+	
+	local function HasCloseNPC()
+		for _, c in Creature.iNpcs() do
+			if c:isOnScreen() then
+				return true
+			end
+		end
+		return false
+	end
+	
+	local lastTalkedToNPC = 0
+	NpcMessageProxy:OnReceive("Spoke With NPC Detector", function(_)
+		lastTalkedToNPC = os.time()
+	end)
+
+	local LastResetTime = 0
+	Signal.OnReceive("Reset", function(_, _)
+	   LastResetTime = os.time()
+	end)
+
+
+	local function IsResetting()
+		return os.difftime(os.time(), LastResetTime) < 10
+	end
+	
+	local function IsRefilling()
+		return (XenoBot.IsInRealTibia() and HasCloseNPC()) or os.difftime(os.time(), lastTalkedToNPC) < 10 or DepotOnScreen() or TrainerOnScreen() or IsResetting()
+	end	
+	
+	local function UpdateRing()
+		local PassiveRing = PassiveID[Self.Ring().id]
+		if PassiveRing then
+			local id = PassiveRing
+			local hud = WastedHUDs[id]
+			
+			if not hud then
+				NewlyWasted = NewlyWasted + 1
+				hud = {}
+				hud.time = 0
+				hud.posy = TotalWasted.posy
+				hud.img = HUD.New(Hudx-25, hud.posy-5, id, textColor.r, textColor.g, textColor.b)
+				hud.img:SetItemSize(10)
+				hud.name = HUD.New(Hudx, hud.posy, Item.GetName(id), descColor.r, descColor.g, descColor.b)
+				hud.hud = HUD.New(Hudx+145, hud.posy, "00:00:00" .." (".. 0 .." gp)", textColor.r, textColor.g, textColor.b)
+				WastedHUDs[id] = hud
+				TotalWasted.posy = TotalWasted.posy + 15
+				TotalWasted.hud:SetPosition(Hudx + 80, TotalWasted.posy + 20)
+				TotalWastedTitle.hud:SetPosition(Hudx, TotalWasted.posy + 20)		
+			end
+			hud.time = hud.time + TimeStep
+			local factor = GetValue(id) / Durations[id]
+			local cost = math.floor(hud.time * factor)
+			Wasted = Wasted + TimeStep * factor
+			hud.hud:SetText(FixTime(hud.time).." (".. cost .." gp)")
+		end
+	end
+	
+	local function UpdateSoftBoots()
+		if Self.Feet().id == ActiveSoftID then
+			local SoftHUD = WastedHUDs[ActiveSoftID]
+			
+			if not SoftHUD then
+				NewlyWasted = NewlyWasted + 1
+				SoftHUD = {}
+				SoftHUD.time = 0
+				SoftHUD.posy = TotalWasted.posy
+				SoftHUD.img = HUD.New(Hudx-25, SoftHUD.posy-5, ActiveSoftID, textColor.r, textColor.g, textColor.b)
+				SoftHUD.img:SetItemSize(10)
+				SoftHUD.name = HUD.New(Hudx, SoftHUD.posy, "Soft Boots", descColor.r, descColor.g, descColor.b)
+				SoftHUD.hud = HUD.New(Hudx+145, SoftHUD.posy, "00:00:00" .." (".. 0 .." gp)", textColor.r, textColor.g, textColor.b)
+				WastedHUDs[ActiveSoftID] = SoftHUD
+				TotalWasted.posy = TotalWasted.posy + 15
+				TotalWasted.hud:SetPosition(Hudx + 80, TotalWasted.posy + 20)
+				TotalWastedTitle.hud:SetPosition(Hudx, TotalWasted.posy + 20)
+			end
+			
+			SoftHUD.time = SoftHUD.time + TimeStep
+			local cost = math.floor(SoftHUD.time * 0.694444)
+			Wasted = Wasted + TimeStep * 0.694444
+			SoftHUD.hud:SetText(FixTime(SoftHUD.time).." (".. cost .." gp)")			
+		end
+	end
+	
+	local function ChangeIsWithinLimits(id, change)
+		if id == Item.GetID("gold coin") then
+			return change < 300
+		elseif Item.isStackable(id) then
+			return change < 10
+		else
+			return change < 3
+		end
+	end
+	
+	local totalNewItemLimit = (Self.Level() < 100 and 5 or (Self.Level() < 200 and 7 or 9))
+	local function ValidateDiff(diff, new)
+		local totalNewCount = 0
+		-- If we discovered too many of any one item we invalidate the diff
+		for id, count in pairs(diff) do
+			if (count > 0 and not ChangeIsWithinLimits(id, count)) or 
+			   (count < 0 and IsSupply(id) and not ChangeIsWithinLimits(id, -1*count)) or 
+			   (count < 0 and not IsSupply(id) and new[id] and not ChangeIsWithinLimits(id, new[id])) then
+				return false
+			end
+			if count > 0 then
+				totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or count)
+			elseif count < 0 and not IsSupply(id) then
+				totalNewCount = totalNewCount + (Item.isStackable(id) and 1 or new[id] or 0)
+			end
+		end
+		-- If we discovered too many new items in total we invalidate the diff
+		if totalNewCount > totalNewItemLimit then
+			return false
+		end
+		-- If we discovered a new tool we invalidate the diff
+		for _, id in ipairs(InvalidationItems) do
+			local change = diff[id]
+			if change and change ~= 0 then
+				return false
+			end
+		end
+		return true
+	end
+	
+	local function UpdateProfit()
+		NewlyLooted = 0
+		NewlyWasted = 0
+		local diff = GetCountDifference()
+		
+		if not IsRefilling() and ValidateDiff(diff, NewCounts) then
+			for id, count in pairs(diff) do
+				if count > 0 then
+					AddLoot(id, count)
+				elseif count < 0 and IsSupply(id) then
+					AddWaste(id, 0-count)
+				elseif count < 0 and NewCounts[id] and NewCounts[id] > 0 and not IsRing(id) then
+					AddLoot(id, NewCounts[id])
+				end
+			end
+			
+			TotalLoot.hud:SetText(Looted .. " gp")
+			TotalWasted.hud:SetText(math.floor(Wasted) .. " gp")
+
+			local suffix, elapsed = getTimeMeasure()
+			SProfit:SetText(math.floor((Looted - Wasted)/elapsed * 36)/10 .. suffix)
+		end
+		
+		UpdateSoftBoots()
+		UpdateRing()
+		MoveHUDs()
+	end
+	
+	----------------------------------------------
+	
+	local function UpdateHUD()
+		UpdatePing()
+		UpdateLevel()
+		UpdateStamina()
+		UpdateSessionLength()
+		UpdateExp()
+		UpdateTimeToLevel()
+		UpdateProfit()
+	end
+	
+	----------------------------------------------
+
+	function InitHUD()
+		
+		-- Header
+		HUD.New(Hudx + 60, Hudy(true), "ZayatHUD", headerColor.r, headerColor.g, headerColor.b)
+		
+		-- Ping
+		HUD.New(Hudx, Hudy(false), "Ping: ", descColor.r, descColor.g, descColor.b)
+		Ping = HUD.New(Hudx + 145, Hudy(true), "", textColor.r, textColor.g, textColor.b)
+		
+		-- Level
+		HUD.New(Hudx, Hudy(false), "Level: ", descColor.r, descColor.g, descColor.b)
+		Level = HUD.New(Hudx + 145, Hudy(true), "", textColor.r, textColor.g, textColor.b)
+		
+		-- Stamina
+		HUD.New(Hudx, Hudy(false), "Stamina: ", descColor.r, descColor.g, descColor.b)
+		Stamina = HUD.New(Hudx + 145, Hudy(true), "", textColor.r, textColor.g, textColor.b)
+		
+		-- SessionLength
+		HUD.New(Hudx, Hudy(false), "Session Length: ", descColor.r, descColor.g, descColor.b)
+		SessionLen = HUD.New(Hudx + 145, Hudy(true), "", textColor.r, textColor.g, textColor.b)
+		
+		-- Balance
+		HUD.New(Hudx, Hudy(false), "Balance: ", descColor.r, descColor.g, descColor.b)
+		Balance = HUD.New(Hudx + 145, Hudy(true), "?", textColor.r, textColor.g, textColor.b)
+		Hudy(true)
+		
+		-- Exp/h	
+		HUD.New(Hudx, Hudy(false), "Exp: ", descColor.r, descColor.g, descColor.b)
+		SExp = HUD.New(Hudx + 145, Hudy(true), "", textColor.r, textColor.g, textColor.b)
+
+		-- Time to level
+		HUD.New(Hudx, Hudy(false), "Time to level: ", descColor.r, descColor.g, descColor.b)
+		LvlTime = HUD.New(Hudx + 145, Hudy(true), "", textColor.r, textColor.g, textColor.b)
+
+		-- Profit
+		HUD.New(Hudx, Hudy(false), "Profit: ", descColor.r, descColor.g, descColor.b)
+		SProfit = HUD.New(Hudx + 145, Hudy(true), "0 k/sh", textColor.r, textColor.g, textColor.b)
+		
+		-- Counts
+		Hudy(true)
+		LootHeader = {hud = HUD.New(Hudx+80, Hudy(false) + 5, "LOOT ",headerColor.r, headerColor.g, headerColor.b), posy =  Hudy(false)}
+		Hudy(true)
+		
+		Hudy(true)
+		TotalLootTitle = {hud = HUD.New(Hudx, Hudy(false), "Looted: ", descColor.r, descColor.g, descColor.b), posy =  Hudy(false)}
+		TotalLoot =      {hud = HUD.New(Hudx+80, Hudy(false), "0 gp", descColor.r, descColor.g, descColor.b), posy =  Hudy(false)}
+		Hudy(true)
+		
+		Hudy(true)
+		WastedHeader = {hud = HUD.New(Hudx+80, Hudy(false) + 5, "WASTE ",headerColor.r, headerColor.g, headerColor.b), posy =  Hudy(false)}
+		Hudy(true)
+		
+		Hudy(true)
+		TotalWastedTitle = {hud = HUD.New(Hudx, Hudy(false), "Wasted: ", descColor.r, descColor.g, descColor.b), posy =  Hudy(false)}
+		TotalWasted =      {hud = HUD.New(Hudx+80, Hudy(false), "0 gp", descColor.r, descColor.g, descColor.b), posy =  Hudy(false)}
+		Hudy(true)
+		
+		CountItems()
+	end
+
+	InitHUD()
+	Module("HUD", function(update)
+		UpdateHUD()
+		update:Delay(990)
+	end)
+end
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\[Avani] Screenshot Taker.lua
+SIZE: 1994
+<<<CONTENT>>>
+--		//////////////////////////////////
+--		//    ___                   _ 	//
+--		//   / _ \                 (_)	//
+--		//  / /_\ \_   ____ _ _ __  _ 	//
+--		//  |  _  \ \ / / _` | '_ \| |	//
+--		//  | | | |\ V / (_| | | | | |	//
+--		//  \_| |_/ \_/ \__,_|_| |_|_|	//
+--		//                            	//
+--		//////////////////////////////////
+---------------------------------------------------------------
+------------------------  SETTINGS  ---------------------------
+---------------------------------------------------------------
+	LevelUp   	= true -- Will take a screenshot when leveling up
+	Death		= true -- Will take a screenshot upon death
+	Stamina		= true -- Will take a screenshot if below 14:00 stamina
+	Skull		= true -- Will take a screenshot when you get a skull
+---------------------------------------------------------------
+-------------  DO NOT CHANGE ANYTHING BELOW  ------------------
+---------------------------------------------------------------
+Level = Self.Level()
+Name = Self.Name()
+
+function takeScreenshot()
+	if Name ~= Self.Name() then
+		Level = Self.Level()
+		Name = Self.Name()
+	end
+	if (LevelUp == true) then
+		if Self.Level() > Level then
+			wait(200)
+			screenshot(Self.Name() ..  "_level_" .. Self.Level())
+			wait(1000)
+			Level = Self.Level()
+		end
+	end
+	if (Death == true) then
+		if Self.Health() == 0 then
+			screenshot(Self.Name() .. "_death_" .. os.date("%H.%M"))
+			wait(1000)
+			Death = false
+		end
+	end
+	if (Stamina == true) then
+		if Self.Stamina() < 840 then
+			screenshot(Self.Name() .. "_LowStamina_" .. os.date("%H.%M"))
+			wait(1000)
+			Stamina = false
+		end
+	end
+	if (Skull == true) then
+		if (Self.Skull() ~= 0) and (activeSkull == false) then
+			screenshot(Self.Name() .. "_Skull_" .. os.date("%H.%M"))
+			wait(1000)
+			activeSkull = true
+		elseif (Self.Skull() == 0) and (activeSkull == true) then
+			activeSkull = false
+		end
+	end
+end
+
+while true do 
+	takeScreenshot()
+end
+
+<<<FILE_END>>>
+<<<FILE_START>>>
+PATH: XenoBot_X\Scripting\LUA Extended\Anoyns Magebomb for Xenobot v12.0\README.txt
+SIZE: 129
+<<<CONTENT>>>
+Contact Methods:
+
+Note: Responses to email will be faster
+
+Email anoyn@hotmail.com
+or 
+private message anoyn on xenobot.net<<<FILE_END>>>
